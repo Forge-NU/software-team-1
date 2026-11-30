@@ -6,10 +6,10 @@ import { colors } from '@/theme/colors';
 import { typography } from '@/theme/typography';
 import type { MapSpot } from '@/components/MapView';
 
-const SIZE = 30;
+const SIZE = 20;
 const OUTLINE_WIDTH = 2;
 const RING_WIDTH = 3;
-const LABEL_MAX_WIDTH = 120;
+const LABEL_MAX_WIDTH = 100;
 const LABEL_MAX_LINES = 2;
 const LABEL_GAP = 2;
 const HALO_WIDTH = 1.5;
@@ -102,7 +102,7 @@ function LabelText({ style, children }: { style: TextProps['style']; children: s
 const styles = StyleSheet.create({
     wrapper: {
         alignItems: 'center',
-        maxWidth: LABEL_MAX_WIDTH + LABEL_PADDING * 2,
+        maxWidth: LABEL_MAX_WIDTH + LABEL_PADDING * 1.25,
     },
     outline: {
         width: SIZE,
