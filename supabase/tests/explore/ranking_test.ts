@@ -71,7 +71,7 @@ Deno.test('rankSpots', async (t) => {
 
   await t.step('a 3-hour-old packed post is not current but still shows its rating', () => {
     const [result] = rankSpots([spot('Snell', { posts: [post(180, 5, 5)] })], HERE)
-    assertEquals(result.is_current, false)
+    assertEquals(result.freshness, 'stale')
     assertEquals(result.crowd_level, 'Packed')
     assertEquals(result.noise_level, 'Very loud')
     assertEquals(result.last_updated_at, post(180, 5, 5).created_at)
@@ -84,6 +84,7 @@ Deno.test('rankSpots', async (t) => {
     ]
     const result = rankSpots(rows, { ...HERE, limit: 1 })
     assertEquals(names(result), ['Stale'])
+    assertEquals(result[0].freshness, 'outdated')
     assertEquals(result[0].score >= 0, true)
   })
 
@@ -93,9 +94,9 @@ Deno.test('rankSpots', async (t) => {
       spot('Empty Cafe'),
     ]
     const result = rankSpots(rows, HERE)
-    assertEquals(result.map((s) => [s.name, s.is_current, s.crowd_level, s.noise_level]), [
-      ['Snell', true, 'Quiet', 'Silent'],
-      ['Empty Cafe', false, null, null],
+    assertEquals(result.map((s) => [s.name, s.freshness, s.crowd_level, s.noise_level]), [
+      ['Snell', 'current', 'Quiet', 'Silent'],
+      ['Empty Cafe', 'outdated', null, null],
     ])
   })
 

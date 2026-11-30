@@ -35,15 +35,17 @@ interface LevelProps {
  * Uses the Figma wording ("Nearly empty", "Some seats", "Busy") rather than the lookup label,
  * so it can't repeat a noise word like "Quiet".
  */
-export function CrowdBadge({ levelId }: { levelId: number }) {
+export function CrowdBadge({ levelId, stale = false }: { levelId: number; stale?: boolean }) {
   const tone = CROWD_TONES[crowdTone(levelId)];
   const text = crowdLabel(levelId);
+  const textColor: ColorName = stale ? 'textSecondary' : tone.text;
+  const surface = stale ? 'border border-border bg-surface' : tone.surface;
 
   return (
-    <View className={`flex-row items-center gap-xxs rounded-pill px-xs py-xxs ${tone.surface}`}>
+    <View className={`flex-row items-center gap-xxs rounded-pill px-xs py-xxs ${surface}`}>
       <View className={`h-2 w-2 rounded-pill ${tone.dot}`} />
-      <Feather name="users" size={12} color={colors[tone.text]} />
-      <Text variant="captionStrong" color={tone.text}>
+      <Feather name={stale ? 'clock' : 'users'} size={12} color={colors[textColor]} />
+      <Text variant="captionStrong" color={textColor}>
         {text}
       </Text>
     </View>

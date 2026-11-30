@@ -216,7 +216,7 @@ function toSpotSummary(
   origin: SearchOrigin
 ): SpotSummary {
   // Only show crowd and noise if the post is recent.
-  const status = spot.is_current
+  const status = spot.freshness === 'current'
     ? crowdStatus(spot.crowd_level_id)
     : null
 
@@ -228,11 +228,11 @@ function toSpotSummary(
     status: status?.label ?? null,
     statusTone: status?.tone,
 
-    reportedAt: spot.is_current
+    reportedAt: spot.freshness === 'current'
       ? spot.last_updated_at
       : null,
 
-    noiseLabel: spot.is_current
+    noiseLabel: spot.freshness === 'current'
       ? spot.noise_level
       : null,
 

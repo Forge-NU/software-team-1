@@ -1,8 +1,8 @@
-// Pure mapping for saved spots. Only type imports and constants, so the backend
+// Pure mapping for saved spots. Only pure, React-free imports, so the backend
 // tests can run it (same approach as exploreRanking.ts).
 
 import type { Address, Location } from '../types/location.ts'
-import { RECENT_MINUTES } from './exploreRanking.ts'
+import { spotFreshness, type SpotFreshness } from './spotFormat.ts'
 
 type LocationFields = Pick<
   Location,
@@ -13,8 +13,7 @@ type AddressFields = Pick<Address, 'street_one' | 'city'>
 export interface SavedSpot extends LocationFields, AddressFields {
   /** When the user saved it. */
   saved_at: string
-  /** False means "no recent updates": crowd and noise are null. Same rule as Explore. */
-  is_current: boolean
+  freshness: SpotFreshness
   crowd_level_id: number | null
   crowd_level: string | null
   noise_level_id: number | null
@@ -51,13 +50,10 @@ function latest(posts: SavedSpotPost[]): SavedSpotPost | null {
  */
 export function toSavedSpots(rows: SavedSpotRow[], now: Date): SavedSpot[] {
   const nowMs = now.getTime()
-  const windowMs = RECENT_MINUTES * 60_000
-
   return rows.flatMap((row) => {
     const loc = row.location
     if (!loc) return []
     const post = latest(loc.post.filter((p) => Date.parse(p.created_at) <= nowMs))
-    const current = post && nowMs - Date.parse(post.created_at) < windowMs ? post : null
 
     return [
       {
@@ -70,11 +66,11 @@ export function toSavedSpots(rows: SavedSpotRow[], now: Date): SavedSpot[] {
         street_one: loc.address?.street_one ?? null,
         city: loc.address?.city ?? null,
         saved_at: row.created_at,
-        is_current: current != null,
-        crowd_level_id: current?.crowd_level_id ?? null,
-        crowd_level: current?.crowd_level?.label ?? null,
-        noise_level_id: current?.noise_level_id ?? null,
-        noise_level: current?.noise_level?.label ?? null,
+        freshness: spotFreshness(post?.created_at ?? null, nowMs),
+        crowd_level_id: post?.crowd_level_id ?? null,
+        crowd_level: post?.crowd_level?.label ?? null,
+        noise_level_id: post?.noise_level_id ?? null,
+        noise_level: post?.noise_level?.label ?? null,
         last_updated_at: post?.created_at ?? null,
       },
     ]

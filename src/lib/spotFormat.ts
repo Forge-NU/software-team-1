@@ -2,6 +2,7 @@
 
 const METERS_PER_MILE = 1609.344
 export const RECENT_MINUTES = 90
+export const STALE_STATUS_HOURS = 24
 
 /** "0.3 mi". With `long`, "0.3 miles" for screen readers. */
 /** "1 photo", "3 photos". Pass `pluralWord` for irregular plurals. */
@@ -31,6 +32,14 @@ export function formatTimeAgo(iso: string, now = Date.now(), long = false): stri
 export function isRecent(iso: string | null, now = Date.now(), recentMinutes = RECENT_MINUTES): boolean {
   if (!iso) return false
   return now - Date.parse(iso) < recentMinutes * 60_000
+}
+
+export type SpotFreshness = 'current' | 'stale' | 'outdated'
+
+export function spotFreshness(lastUpdatedAt: string | null, now = Date.now()): SpotFreshness {
+  if (isRecent(lastUpdatedAt, now)) return 'current'
+  if (isRecent(lastUpdatedAt, now, STALE_STATUS_HOURS * 60)) return 'stale'
+  return 'outdated'
 }
 
 export type CrowdTone = 'low' | 'moderate' | 'high'

@@ -3,7 +3,7 @@
 
 import type { Address, Location } from '../types/location.ts'
 import { getMostCommonValues } from './mostCommon.ts';
-import { isRecent, RECENT_MINUTES } from './spotFormat.ts';
+import { isRecent, RECENT_MINUTES, spotFreshness, type SpotFreshness } from './spotFormat.ts';
 
 // searchRanking.ts and savedSpotRows.ts import it from here.
 export { RECENT_MINUTES }
@@ -67,8 +67,7 @@ export interface LocationRow extends LocationFields {
 
 export interface ExploreSpot extends LocationFields, Pick<Address, 'street_one' | 'city'> {
   distance_meters: number
-  /** False means "no recent updates": crowd and noise are null. */
-  is_current: boolean
+  freshness: SpotFreshness
   crowd_level_id: number | null
   crowd_level: string | null
   noise_level_id: number | null
@@ -128,7 +127,7 @@ export function rankSpots(rows: LocationRow[], opts: RankOptions): ExploreSpot[]
 
     if (f.quiet) {
       const quietPolicy = row.area.some((a) => /quiet|silent/i.test(a.noise_policy ?? ''))
-      const noise = rankings?.noise_level_id ?? null
+      const noise = isCurrent ? rankings?.noise_level_id ?? null : null
       if (noise == null ? !quietPolicy : noise > QUIET_NOISE_LEVEL_ID) continue
     }
 
@@ -149,7 +148,7 @@ export function rankSpots(rows: LocationRow[], opts: RankOptions): ExploreSpot[]
       street_one: row.address?.street_one ?? null,
       city: row.address?.city ?? null,
       distance_meters: distance,
-      is_current: isCurrent,
+      freshness: spotFreshness(post?.created_at ?? null, now),
       crowd_level_id: rankings?.crowd_level_id ?? null,
       crowd_level: rankings?.crowd_level?.label ?? null,
       noise_level_id: rankings?.noise_level_id ?? null,
