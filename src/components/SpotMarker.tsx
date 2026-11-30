@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Marker } from 'react-native-maps';
-import { Text } from '@/components/ui/Text';
+import { Text, type TextProps } from '@/components/ui/Text';
 import { colors } from '@/theme/colors';
 import { typography } from '@/theme/typography';
 import type { MapSpot } from '@/components/MapView';
@@ -12,8 +12,17 @@ const RING_WIDTH = 3;
 const LABEL_MAX_WIDTH = 120;
 const LABEL_MAX_LINES = 2;
 const LABEL_GAP = 2;
-const LABEL_PADDING_VERTICAL = 1;
-const ONE_LINE_MARKER_HEIGHT = SIZE + LABEL_GAP + typography.caption.lineHeight + LABEL_PADDING_VERTICAL * 2;
+const HALO_WIDTH = 1.5;
+const HALO_DIAGONAL = HALO_WIDTH / Math.SQRT2;
+const HALO_OFFSETS = [
+    [HALO_WIDTH, 0], [-HALO_WIDTH, 0], [0, HALO_WIDTH], [0, -HALO_WIDTH],
+    [HALO_DIAGONAL, HALO_DIAGONAL], [-HALO_DIAGONAL, HALO_DIAGONAL],
+    [HALO_DIAGONAL, -HALO_DIAGONAL], [-HALO_DIAGONAL, -HALO_DIAGONAL],
+] as const;
+const SHADOW_RADIUS = 3;
+// Keeps the halo and shadow inside the marker, since Android crops the marker image to its bounds
+const LABEL_PADDING = SHADOW_RADIUS;
+const ONE_LINE_MARKER_HEIGHT = SIZE + LABEL_GAP + typography.caption.lineHeight + LABEL_PADDING;
 
 interface SpotMarkerProps<T extends MapSpot> {
     location: T;
@@ -54,18 +63,46 @@ export default function SpotMarker<T extends MapSpot>({ location, onPress }: Spo
                 <View style={styles.outline}>
                     <View style={styles.dot} />
                 </View>
-                <Text variant="caption" numberOfLines={LABEL_MAX_LINES} style={styles.label}>
-                    {location.name}
-                </Text>
+                <View style={styles.labelPadding}>
+                    {/* React Native can't stroke text, so the halo is copies of the label offset in each direction */}
+                    <View>
+                        <LabelText style={[styles.labelCopy, styles.labelShadow]}>{location.name}</LabelText>
+                        {HALO_OFFSETS.map(([x, y]) => (
+                            <LabelText
+                                key={`${x},${y}`}
+                                style={[styles.labelCopy, styles.labelHalo, { left: x, right: -x, top: y }]}
+                            >
+                                {location.name}
+                            </LabelText>
+                        ))}
+                        <Text variant="caption" numberOfLines={LABEL_MAX_LINES} style={styles.label}>
+                            {location.name}
+                        </Text>
+                    </View>
+                </View>
             </View>
         </Marker>
+    );
+}
+
+function LabelText({ style, children }: { style: TextProps['style']; children: string }) {
+    return (
+        <Text
+            variant="caption"
+            numberOfLines={LABEL_MAX_LINES}
+            style={[styles.label, style]}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+        >
+            {children}
+        </Text>
     );
 }
 
 const styles = StyleSheet.create({
     wrapper: {
         alignItems: 'center',
-        maxWidth: LABEL_MAX_WIDTH,
+        maxWidth: LABEL_MAX_WIDTH + LABEL_PADDING * 2,
     },
     outline: {
         width: SIZE,
@@ -81,15 +118,28 @@ const styles = StyleSheet.create({
         borderRadius: SIZE / 2,
         backgroundColor: colors.primary,
     },
+    labelPadding: {
+        marginTop: LABEL_GAP - LABEL_PADDING,
+        padding: LABEL_PADDING,
+    },
     label: {
-        marginTop: LABEL_GAP,
         maxWidth: LABEL_MAX_WIDTH,
         textAlign: 'center',
         color: colors.textPrimary,
-        backgroundColor: colors.surface,
-        overflow: 'hidden',
-        paddingHorizontal: 4,
-        paddingVertical: LABEL_PADDING_VERTICAL,
-        borderRadius: 4,
+    },
+    labelCopy: {
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        top: 0,
+    },
+    labelHalo: {
+        color: colors.surface,
+    },
+    labelShadow: {
+        color: colors.surface,
+        textShadowColor: `${colors.shadow}59`,
+        textShadowOffset: { width: 0, height: 1 },
+        textShadowRadius: SHADOW_RADIUS,
     },
 });
