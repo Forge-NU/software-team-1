@@ -1,6 +1,11 @@
 import { useEffect, useRef, type ComponentProps } from 'react';
 import { Platform, StyleSheet, View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
-import MapView, { type MKPointOfInterestCategoryType, type Region, type UserLocationChangeEvent } from 'react-native-maps';
+import MapView, {
+    type MapStyleElement,
+    type MKPointOfInterestCategoryType,
+    type Region,
+    type UserLocationChangeEvent,
+} from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { isSharedValue, useAnimatedProps, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import SpotMarker from '@/components/SpotMarker';
@@ -41,6 +46,11 @@ const POINTS_OF_INTEREST: MKPointOfInterestCategoryType[] = [
     'hospital',
     'stadium',
 ];
+
+/** The same filter for Google Maps, which groups places differently and keeps everything not hidden here */
+const GOOGLE_MAP_STYLE: MapStyleElement[] = ['poi.business', 'poi.school', 'poi.government', 'poi.place_of_worship'].map(
+    (featureType) => ({ featureType, stylers: [{ visibility: 'off' }] }),
+);
 
 const AnimatedMapView = Animated.createAnimatedComponent(MapView);
 
@@ -132,6 +142,7 @@ export default function MapViewComponent<T extends MapSpot>(props: MapViewCompon
                     onUserLocationChange={handleUserLocationChange}
                     animatedProps={animatedMapProps}
                     pointsOfInterestFilter={POINTS_OF_INTEREST}
+                    customMapStyle={GOOGLE_MAP_STYLE}
                 >
                     {props.locations?.map((location) => (
                         <SpotMarker
