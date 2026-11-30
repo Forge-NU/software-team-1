@@ -1,14 +1,19 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Callout, Marker } from 'react-native-maps';
+import { Marker } from 'react-native-maps';
 import { Text } from '@/components/ui/Text';
 import { colors } from '@/theme/colors';
+import { typography } from '@/theme/typography';
 import type { MapSpot } from '@/components/MapView';
 
 const SIZE = 30;
 const OUTLINE_WIDTH = 2;
 const RING_WIDTH = 3;
 const LABEL_MAX_WIDTH = 120;
+const LABEL_MAX_LINES = 2;
+const LABEL_GAP = 2;
+const LABEL_PADDING_VERTICAL = 1;
+const ONE_LINE_MARKER_HEIGHT = SIZE + LABEL_GAP + typography.caption.lineHeight + LABEL_PADDING_VERTICAL * 2;
 
 interface SpotMarkerProps<T extends MapSpot> {
     location: T;
@@ -28,32 +33,31 @@ export default function SpotMarker<T extends MapSpot>({ location, onPress }: Spo
         return () => clearTimeout(id);
     }, []);
 
+    const [height, setHeight] = useState(ONE_LINE_MARKER_HEIGHT);
+
     return (
         <Marker
             coordinate={{ latitude: location.latitude, longitude: location.longitude }}
-            // Anchor on the dot (top half of the marker+label stack), not the label
-            anchor={{ x: 0.5, y: 0.35 }}
+            anchor={{ x: 0.5, y: SIZE / 2 / height }}
+            // Apple Maps ignores anchor and centers the marker on the coordinate instead
+            centerOffset={{ x: 0, y: height / 2 - SIZE / 2 }}
             tracksViewChanges={tracksViewChanges}
-            title={location.name}
             onPress={() => onPress?.(location)}
             accessibilityLabel={location.name}
         >
-            <View style={styles.wrapper}>
+            {/* iOS sizes the tap area from the first child view, so the wrapper must not be flattened away */}
+            <View
+                collapsable={false}
+                style={styles.wrapper}
+                onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
+            >
                 <View style={styles.outline}>
                     <View style={styles.dot} />
                 </View>
-                <Text variant="caption" numberOfLines={1} style={styles.label}>
+                <Text variant="caption" numberOfLines={LABEL_MAX_LINES} style={styles.label}>
                     {location.name}
                 </Text>
             </View>
-            {/* Callout as a backup when the custom label is hard to read at small zoom */}
-            <Callout tooltip={false}>
-                <View style={styles.callout}>
-                    <Text variant="bodyStrong" numberOfLines={2}>
-                        {location.name}
-                    </Text>
-                </View>
-            </Callout>
         </Marker>
     );
 }
@@ -78,19 +82,14 @@ const styles = StyleSheet.create({
         backgroundColor: colors.primary,
     },
     label: {
-        marginTop: 2,
+        marginTop: LABEL_GAP,
         maxWidth: LABEL_MAX_WIDTH,
         textAlign: 'center',
         color: colors.textPrimary,
         backgroundColor: colors.surface,
         overflow: 'hidden',
         paddingHorizontal: 4,
-        paddingVertical: 1,
+        paddingVertical: LABEL_PADDING_VERTICAL,
         borderRadius: 4,
-    },
-    callout: {
-        maxWidth: 180,
-        paddingHorizontal: 4,
-        paddingVertical: 2,
     },
 });
