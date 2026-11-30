@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ComponentProps } from 'react';
 import { Platform, StyleSheet, View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
-import MapView, { type Region, type UserLocationChangeEvent } from 'react-native-maps';
+import MapView, { type MKPointOfInterestCategoryType, type Region, type UserLocationChangeEvent } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { isSharedValue, useAnimatedProps, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import SpotMarker from '@/components/SpotMarker';
@@ -28,6 +28,19 @@ const APPROXIMATE_DELTA = 0.08;
 const METERS_PER_DEGREE = 111_000;
 
 const BORDER_RADIUS = 24;
+
+/**
+ * Apple Maps places kept for finding your way around. Categories that can be study spots
+ * (universities, libraries, cafes, restaurants) are left out so they don't duplicate or crowd our markers.
+ */
+const POINTS_OF_INTEREST: MKPointOfInterestCategoryType[] = [
+    'publicTransport',
+    'park',
+    'landmark',
+    'museum',
+    'hospital',
+    'stadium',
+];
 
 const AnimatedMapView = Animated.createAnimatedComponent(MapView);
 
@@ -118,6 +131,7 @@ export default function MapViewComponent<T extends MapSpot>(props: MapViewCompon
                     showsMyLocationButton={false}
                     onUserLocationChange={handleUserLocationChange}
                     animatedProps={animatedMapProps}
+                    pointsOfInterestFilter={POINTS_OF_INTEREST}
                 >
                     {props.locations?.map((location) => (
                         <SpotMarker
