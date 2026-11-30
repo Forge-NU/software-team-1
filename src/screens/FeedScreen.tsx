@@ -156,21 +156,7 @@ export default function FeedScreen({ onOpenSpot }: FeedScreenProps) {
   return (
     <View className="flex-1 bg-background">
       {/* The tab's native header shows the title; Refresh goes in its right slot */}
-      <Stack.Screen
-        options={{
-          headerRight: () => (
-            <Pressable
-              onPress={refresh}
-              disabled={refreshing}
-              hitSlop={12}
-              accessibilityRole="button"
-              accessibilityLabel="Refresh feed"
-            >
-              <Text variant="caption">Refresh</Text>
-            </Pressable>
-          ),
-        }}
-      />
+      <Stack.Screen />
       <FlatList
         data={posts}
         keyExtractor={(post) => String(post.post_id)}
