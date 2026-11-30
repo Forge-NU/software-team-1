@@ -70,8 +70,8 @@ export function SpotCard({ spot, rank, onPress, now = Date.now(), className = ''
     >
 
       <View className="flex-1 gap-xs">
-        <View className="flex-row items-center gap-xs">
-          <Text variant="bodyStrong" numberOfLines={1} className="flex-1">
+        <View className="flex-row items-start gap-xs">
+          <Text variant="bodyStrong" numberOfLines={2} className="flex-1">
             {spot.name}
           </Text>
           <Text variant="caption" color="textSecondary">
