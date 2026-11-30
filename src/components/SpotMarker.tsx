@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
-import { Marker } from 'react-native-maps';
+import { Marker, type MapMarker } from 'react-native-maps';
 import { Text, type TextProps } from '@/components/ui/Text';
 import { colors } from '@/theme/colors';
 import { typography } from '@/theme/typography';
@@ -23,9 +23,7 @@ const SHADOW_RADIUS = 3;
 // Keeps the halo and shadow inside the marker, since Android crops the marker image to its bounds
 const LABEL_PADDING = SHADOW_RADIUS;
 const ONE_LINE_MARKER_HEIGHT = SIZE + LABEL_GAP + typography.caption.lineHeight + LABEL_PADDING;
-// MapKit treats markers as larger than drawn when checking collisions, so the name's marker sits this much lower
-// to stop it colliding with its own circle, and its text is drawn back up by the same amount
-const APPLE_LABEL_COLLISION_OFFSET = 12;
+const COLLAPSED_SIZE = 9;
 
 interface SpotMarkerProps<T extends MapSpot> {
     location: T;
@@ -35,50 +33,57 @@ interface SpotMarkerProps<T extends MapSpot> {
 /**
  * A map marker for a study spot, centered on the spot's coordinates.
  * Shows the location name under the pin so spots are identifiable on the map.
+ * On iOS, MapKit hides markers that collide and leaves a smaller dot where there's room for one
  */
 export default function SpotMarker<T extends MapSpot>(props: SpotMarkerProps<T>) {
-    return Platform.OS === 'ios' ? <AppleSpotMarker {...props} /> : <CombinedSpotMarker {...props} />;
-}
-
-/**
- * The circle and name are separate markers so MapKit can hide names that collide while the map moves.
- * The circle is required, so MapKit always shows it.
- */
-function AppleSpotMarker<T extends MapSpot>({ location, onPress }: SpotMarkerProps<T>) {
-    const [labelHeight, setLabelHeight] = useState<number>(typography.caption.lineHeight);
-    const coordinate = { latitude: location.latitude, longitude: location.longitude };
-
+    if (Platform.OS !== 'ios') return <FullSpotMarker {...props} />;
     return (
         <>
-            <Marker
-                coordinate={coordinate}
-                displayPriority="required"
-                onPress={() => onPress?.(location)}
-                accessibilityLabel={location.name}
-            >
-                {/* iOS sizes the tap area from the first child view, so the wrapper must not be flattened away */}
-                <View collapsable={false} style={styles.outline}>
-                    <View style={styles.dot} />
-                </View>
-            </Marker>
-            <Marker
-                coordinate={coordinate}
-                displayPriority="high"
-                // Apple Maps centers the marker on the coordinate, so this moves the name below the circle
-                centerOffset={{ x: 0, y: SIZE / 2 + LABEL_GAP + labelHeight / 2 + APPLE_LABEL_COLLISION_OFFSET }}
-                onPress={() => onPress?.(location)}
-            >
-                <View collapsable={false} onLayout={(e) => setLabelHeight(e.nativeEvent.layout.height)}>
-                    <View style={styles.appleLabel}>
-                        <SpotLabel name={location.name} />
-                    </View>
-                </View>
-            </Marker>
+            <CollapsedSpotMarker {...props} />
+            <FullSpotMarker {...props} />
         </>
     );
 }
 
-function CombinedSpotMarker<T extends MapSpot>({ location, onPress }: SpotMarkerProps<T>) {
+/**
+ * Deselects the marker once tapped, since MapKit keeps showing a selected marker on top of everything,
+ * which would stop a tapped dot from giving way to its full marker
+ */
+function useMarkerPress<T extends MapSpot>({ location, onPress }: SpotMarkerProps<T>) {
+    const ref = useRef<MapMarker>(null);
+    const handlePress = () => {
+        ref.current?.hideCallout();
+        onPress?.(location);
+    };
+    return { ref, handlePress };
+}
+
+/**
+ * A small dot left behind when MapKit hides the full marker for lack of space.
+ * It's low priority, so the full marker on top hides it whenever that one is shown
+ */
+function CollapsedSpotMarker<T extends MapSpot>(props: SpotMarkerProps<T>) {
+    const { location } = props;
+    const { ref, handlePress } = useMarkerPress(props);
+    // NOTE: Setting MapKit's collisionMode to none on this marker would let it always show without hiding names, but
+    // react-native-maps doesn't expose it, so that needs a patched library and a custom dev build instead of Expo Go
+    return (
+        <Marker
+            ref={ref}
+            coordinate={{ latitude: location.latitude, longitude: location.longitude }}
+            displayPriority="low"
+            zIndex={-1}
+            onPress={handlePress}
+            accessibilityLabel={location.name}
+        >
+            <View collapsable={false} style={styles.collapsedDot} />
+        </Marker>
+    );
+}
+
+function FullSpotMarker<T extends MapSpot>(props: SpotMarkerProps<T>) {
+    const { location } = props;
+    const { ref, handlePress } = useMarkerPress(props);
     // Custom marker labels only paint while tracksViewChanges is true; turn it off after
     // the first frame so Android doesn't redraw every marker every frame.
     const [tracksViewChanges, setTracksViewChanges] = useState(true);
@@ -91,12 +96,18 @@ function CombinedSpotMarker<T extends MapSpot>({ location, onPress }: SpotMarker
 
     return (
         <Marker
+            ref={ref}
             coordinate={{ latitude: location.latitude, longitude: location.longitude }}
             anchor={{ x: 0.5, y: SIZE / 2 / height }}
+            // Apple Maps ignores anchor and centers the marker on the coordinate instead
+            centerOffset={{ x: 0, y: height / 2 - SIZE / 2 }}
+            // Lets MapKit hide the whole marker when it collides with another
+            displayPriority="high"
             tracksViewChanges={tracksViewChanges}
-            onPress={() => onPress?.(location)}
+            onPress={handlePress}
             accessibilityLabel={location.name}
         >
+            {/* iOS sizes the tap area from the first child view, so the wrapper must not be flattened away */}
             <View
                 collapsable={false}
                 style={styles.wrapper}
@@ -161,13 +172,18 @@ const styles = StyleSheet.create({
         backgroundColor: colors.surface,
         padding: RING_WIDTH,
     },
+    collapsedDot: {
+        width: COLLAPSED_SIZE,
+        height: COLLAPSED_SIZE,
+        borderRadius: COLLAPSED_SIZE / 2,
+        borderWidth: 1.5,
+        borderColor: colors.surface,
+        backgroundColor: colors.primaryDark,
+    },
     dot: {
         flex: 1,
         borderRadius: SIZE / 2,
         backgroundColor: colors.primary,
-    },
-    appleLabel: {
-        transform: [{ translateY: -APPLE_LABEL_COLLISION_OFFSET }],
     },
     labelPadding: {
         marginTop: LABEL_GAP - LABEL_PADDING,
