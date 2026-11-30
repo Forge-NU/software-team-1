@@ -1,5 +1,5 @@
-import React, { type ReactNode } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import React, { useRef, useState, type ReactNode } from 'react';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
 import ReanimatedSwipeable, {
   type SwipeableMethods,
 } from 'react-native-gesture-handler/ReanimatedSwipeable';
@@ -22,6 +22,8 @@ interface SwipeToDeleteProps {
 /**
  * Swipe left to reveal a red trash button. Tapping it asks to confirm, then deletes.
  * Screen readers get a "Delete update" action instead of the swipe.
+ * Only one delete runs at a time: from the first tap until it's cancelled, fails or
+ * succeeds, further taps do nothing and the row stays put showing a spinner.
  */
 export function SwipeToDelete({
   children,
@@ -29,31 +31,61 @@ export function SwipeToDelete({
   enabled = true,
   borderRadius = radius.lg,
 }: SwipeToDeleteProps) {
+  // A ref updates right away, so a quick double tap can't get past it before a re-render
+  const pending = useRef(false);
+  const [deleting, setDeleting] = useState(false);
+
   if (!enabled) return <>{children}</>;
 
+  const release = (close?: () => void) => {
+    pending.current = false;
+    close?.();
+  };
+
   const confirmDelete = (close?: () => void) => {
-    Alert.alert("Delete this update?", "Its photos will be deleted too. This can't be undone.", [
-      { text: 'Cancel', style: 'cancel', onPress: close },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: () =>
-          onDelete().catch(() => {
-            close?.();
-            Alert.alert("Couldn't delete update", 'Check your connection and try again.');
-          }),
-      },
-    ]);
+    if (pending.current) return;
+    pending.current = true;
+
+    Alert.alert(
+      "Delete this update?",
+      "Its photos will be deleted too. This can't be undone.",
+      [
+        { text: 'Cancel', style: 'cancel', onPress: () => release(close) },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            setDeleting(true);
+            try {
+              // On success the parent removes this row, so there's nothing to reset
+              await onDelete();
+            } catch {
+              setDeleting(false);
+              release(close);
+              Alert.alert("Couldn't delete update", 'Check your connection and try again.');
+            }
+          },
+        },
+      ],
+      // Android: tapping outside the dialog counts as Cancel
+      { cancelable: true, onDismiss: () => release(close) }
+    );
   };
 
   const renderRightActions = (_progress: unknown, _translation: unknown, methods: SwipeableMethods) => (
     <Pressable
       onPress={() => confirmDelete(methods.close)}
+      disabled={deleting}
       accessibilityRole="button"
-      accessibilityLabel="Delete update"
+      accessibilityLabel={deleting ? 'Deleting update' : 'Delete update'}
+      accessibilityState={{ disabled: deleting, busy: deleting }}
       style={styles.action}
     >
-      <Feather name="trash-2" size={22} color={colors.textOnPrimary} />
+      {deleting ? (
+        <ActivityIndicator color={colors.textOnPrimary} />
+      ) : (
+        <Feather name="trash-2" size={22} color={colors.textOnPrimary} />
+      )}
     </Pressable>
   );
 
@@ -68,6 +100,8 @@ export function SwipeToDelete({
         rightThreshold={ACTION_WIDTH / 2}
         overshootRight={false}
         friction={2}
+        // Can't be swiped shut while the delete is running
+        enabled={!deleting}
         containerStyle={[styles.container, { borderRadius }]}
       >
         {children}

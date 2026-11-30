@@ -50,6 +50,17 @@ function groupByDay(photos: RecentPhoto[]): DayGroup[] {
   return groups;
 }
 
+/**
+ * Where the requested photo is in the list, or null to just show the grid. Null when no
+ * photo was asked for, the id isn't a valid number (e.g. a hand-edited link), or the photo
+ * isn't among the recent ones (older than the newest few dozen, or since deleted).
+ */
+export function indexOfPhoto(photos: RecentPhoto[], photoId: number | undefined): number | null {
+  if (photoId === undefined || !Number.isInteger(photoId)) return null;
+  const index = photos.findIndex((photo) => photo.photo_id === photoId);
+  return index >= 0 ? index : null;
+}
+
 /** A spot's recent photos as an even grid, grouped by day, newest first, each tagged with who posted it. */
 export default function PhotoGalleryScreen({
   locationId,
@@ -70,6 +81,8 @@ export default function PhotoGalleryScreen({
   const loadGallery = useCallback(async () => {
     setLoading(true);
     setError(null);
+    // An index from a previous load could point past the end of the new list
+    setViewing(null);
 
     try {
       const [locationData, photoData] = await Promise.all([
@@ -82,10 +95,10 @@ export default function PhotoGalleryScreen({
 
       if (!locationData) {
         setError('This spot could not be found.');
+      } else {
+        // Opens straight on the requested photo if it's here; otherwise the grid shows as usual
+        setViewing(indexOfPhoto(photoData, initialPhotoId));
       }
-
-      const start = photoData.findIndex((photo) => photo.photo_id === initialPhotoId);
-      if (start >= 0) setViewing(start);
     } catch (err) {
       console.error('Failed to load photo gallery:', err);
       setError('Could not load photos. Please try again.');
