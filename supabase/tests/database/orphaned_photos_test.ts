@@ -2,6 +2,7 @@ import { assertEquals } from 'jsr:@std/assert@1'
 import { assertPgError, type Db, seed, STUDENT, withDb } from './db.ts'
 
 const INSUFFICIENT_PRIVILEGE = '42501'
+const INVALID_PARAMETER = '22023'
 
 /** Puts a file in storage, uploaded `hoursAgo` hours ago. */
 const upload = (db: Db, bucket: string, path: string, hoursAgo: number) =>
@@ -69,6 +70,34 @@ Deno.test('orphaned_photos', async (t) => {
       await upload(db, 'review-photos', `${STUDENT}/old-review.jpg`, 48)
 
       assertEquals(await orphans(db), [`review-photos/${STUDENT}/old-review.jpg`])
+    }))
+
+  await t.step('rejects a min_age that is not positive', () =>
+    withDb(async (db) => {
+      for (const minAge of ['-24 hours', '0 seconds']) {
+        await assertPgError(db.query(`select * from public.orphaned_photos($1::interval)`, [minAge]), INVALID_PARAMETER)
+      }
+      await assertPgError(db.query(`select * from public.orphaned_photos(null)`), INVALID_PARAMETER)
+    }))
+
+  await t.step('rejects a max_rows below 1', () =>
+    withDb(async (db) => {
+      for (const maxRows of [0, -5]) {
+        await assertPgError(
+          db.query(`select * from public.orphaned_photos(max_rows => $1)`, [maxRows]),
+          INVALID_PARAMETER,
+        )
+      }
+      await assertPgError(db.query(`select * from public.orphaned_photos(max_rows => null)`), INVALID_PARAMETER)
+    }))
+
+  await t.step('max_rows limits how many files come back, oldest first', () =>
+    withDb(async (db) => {
+      await seed(db)
+      await upload(db, 'post-photos', `${STUDENT}/newer.jpg`, 30)
+      await upload(db, 'post-photos', `${STUDENT}/oldest.jpg`, 72)
+      const rows = await db.query<{ name: string }>(`select name from public.orphaned_photos(max_rows => 1)`)
+      assertEquals(rows.map((row) => row.name), [`${STUDENT}/oldest.jpg`])
     }))
 
   await t.step('only the service role can call it', () =>
