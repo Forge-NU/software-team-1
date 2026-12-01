@@ -36,6 +36,7 @@ export default function RootLayout() {
         <ProfileProvider>
           <FiltersProvider>
             <RootNavigator />
+            <DisplayNamePrompt />
             <StatusBar style="dark" />
           </FiltersProvider>
         </ProfileProvider>
