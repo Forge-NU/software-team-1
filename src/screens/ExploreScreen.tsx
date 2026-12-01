@@ -1,7 +1,5 @@
-import { useState } from 'react';
 import { Feather } from '@expo/vector-icons';
 import {
-    RefreshControl,
     ScrollView,
     StyleSheet,
     Text,
@@ -45,38 +43,20 @@ export default function ExploreScreen({
 
     // One fetch for the whole screen: the map and the list both render these `spots`.
     // Refetches when filters change (including chip removal).
+    // No pull-to-refresh here: the redesigned Explore sheet makes that gesture
+    // fight sheet height changes; map-area refresh can land later separately.
     const { spots, loading, error, refresh } = useExploreSpots({
         filters: exploreFilters,
         sort: EXPLORE_SORT,
         latitude,
         longitude,
     });
-    const [refreshing, setRefreshing] = useState(false);
-
-    const onRefresh = async () => {
-        setRefreshing(true);
-        try {
-            await refresh();
-        } finally {
-            setRefreshing(false);
-        }
-    };
 
     return (
         // One scroll for the whole page (search, map, chips, results). The tab's native header
         // shows the title, and iOS insets the content for the glass header and tab bar, so it
         // starts below the header and the last card can still scroll clear of the tab bar
-        <ScrollView
-            style={styles.container}
-            contentInsetAdjustmentBehavior="automatic"
-            refreshControl={
-                <RefreshControl
-                    refreshing={refreshing}
-                    onRefresh={onRefresh}
-                    tintColor={colors.primaryDark}
-                />
-            }
-        >
+        <ScrollView style={styles.container} contentInsetAdjustmentBehavior="automatic">
             {/* F-11: Search bar */}
             <TouchableOpacity
                 style={styles.searchButton}
