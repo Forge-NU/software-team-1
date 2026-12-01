@@ -1,4 +1,3 @@
-
 import { Feather } from '@expo/vector-icons';
 import {
     Platform,
@@ -43,6 +42,8 @@ export default function ExploreScreen({
 
     // One fetch for the whole screen: the map and the list both render these `spots`.
     // Refetches when filters change (including chip removal).
+    // No pull-to-refresh here: the redesigned Explore sheet makes that gesture
+    // fight sheet height changes; map-area refresh can land later separately.
     const { spots, loading, error, refresh } = useExploreSpots({
         filters: exploreFilters,
         sort: EXPLORE_SORT,
