@@ -721,6 +721,16 @@ isOneToOne: false
               "author_name": string,"caption": string,"created_at": string,"crowd_level": string,"crowd_level_id": number,"location_id": number,"location_name": string,"noise_level": string,"noise_level_id": number,"photo_path": string,"post_id": number,"user_id": string
             }[]
                            },
+"get_location_posts":
+{ Args: { "p_crowd_level_ids"?: (number)[],"p_cursor_created_at"?: string,"p_cursor_post_id"?: number,"p_limit"?: number,"p_location_id": number,"p_oldest_first"?: boolean }; Returns: {
+              "author_name": string,"caption": string,"created_at": string,"crowd_level_id": number,"downvotes": number,"location_id": number,"my_vote": number,"noise_level_id": number,"photo_created_at": string,"photo_id": number,"photo_path": string,"post_id": number,"seating_id": number,"upvotes": number,"user_id": string,"vote_score": number,"wifi_mbps": number
+            }[]
+                           },
+"get_my_check_ins":
+{ Args: { "p_cursor_created_at"?: string,"p_cursor_post_id"?: number,"p_limit"?: number }; Returns: {
+              "created_at": string,"crowd_level_id": number,"location_id": number,"location_name": string,"noise_level_id": number,"photo_count": number,"post_id": number,"vote_score": number
+            }[]
+                           },
 "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
@@ -744,6 +754,11 @@ isOneToOne: false
         isOneToOne: false
         isSetofReturn: true
       } },
+"orphaned_photos":
+{ Args: { "max_rows"?: number,"min_age"?: string }; Returns: {
+              "bucket_id": string,"created_at": string,"name": string
+            }[]
+                           },
 "refresh_overall_ratings":
 { Args: { "p_seating_id": number }; Returns: undefined
                            },
@@ -769,6 +784,11 @@ isOneToOne: false
       } },
 "upsert_osm_places":
 { Args: { "places": Json }; Returns: number[]
+                           },
+"vote_summaries":
+{ Args: { "p_post_ids": (number)[] }; Returns: {
+              "downvotes": number,"my_vote": number,"post_id": number,"upvotes": number,"vote_score": number
+            }[]
                            }
           }
           Enums: {
