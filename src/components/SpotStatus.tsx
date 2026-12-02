@@ -4,7 +4,14 @@ import { Feather } from '@expo/vector-icons';
 
 import { Text } from '@/components/ui';
 import { NOISE_LEVELS, type NoiseLevelId } from '@/constants/lookups';
-import { crowdLabel, crowdTone, type CrowdTone } from '@/lib/spotFormat';
+import {
+  crowdLabel,
+  crowdTone,
+  freshnessStatus,
+  freshnessText,
+  type CrowdTone,
+  type FreshnessStatus,
+} from '@/lib/spotFormat';
 import { colors, type ColorName } from '@/theme';
 
 type IconName = ComponentProps<typeof Feather>['name'];
@@ -35,17 +42,15 @@ interface LevelProps {
  * Uses the Figma wording ("Nearly empty", "Some seats", "Busy") rather than the lookup label,
  * so it can't repeat a noise word like "Quiet".
  */
-export function CrowdBadge({ levelId, stale = false }: { levelId: number; stale?: boolean }) {
+export function CrowdBadge({ levelId }: { levelId: number }) {
   const tone = CROWD_TONES[crowdTone(levelId)];
   const text = crowdLabel(levelId);
-  const textColor: ColorName = stale ? 'textSecondary' : tone.text;
-  const surface = stale ? 'border border-border bg-surface' : tone.surface;
 
   return (
-    <View className={`flex-row items-center gap-xxs rounded-pill px-xs py-xxs ${surface}`}>
+    <View className={`flex-row items-center gap-xxs rounded-pill px-xs py-xxs ${tone.surface}`}>
       <View className={`h-2 w-2 rounded-pill ${tone.dot}`} />
-      <Feather name={stale ? 'clock' : 'users'} size={12} color={colors[textColor]} />
-      <Text variant="captionStrong" color={textColor}>
+      <Feather name="users" size={12} color={colors[tone.text]} />
+      <Text variant="captionStrong" color={tone.text}>
         {text}
       </Text>
     </View>
@@ -66,13 +71,37 @@ export function NoiseTag({ levelId, label }: LevelProps) {
   );
 }
 
+const FRESHNESS_STYLES: Record<FreshnessStatus, { icon: IconName; color: ColorName }> = {
+  fresh: { icon: 'check-circle', color: 'freshnessFresh' },
+  aging: { icon: 'clock', color: 'freshnessAging' },
+  outdated: { icon: 'alert-circle', color: 'freshnessOutdated' },
+  none: { icon: 'minus-circle', color: 'freshnessNone' },
+};
+
+/**
+ * How old the spot's latest report is: a small icon + caption that sits under the condition pills.
+ * Deliberately no pill or fill, so it never reads as another crowd or noise level.
+ */
+export function FreshnessIndicator({ lastUpdatedAt, now }: { lastUpdatedAt: string | null; now: number }) {
+  const { icon, color } = FRESHNESS_STYLES[freshnessStatus(lastUpdatedAt, now)];
+
+  return (
+    <View className="flex-row items-center gap-xxs">
+      <Feather name={icon} size={12} color={colors[color]} />
+      <Text variant="caption" color={color}>
+        {freshnessText(lastUpdatedAt, now)}
+      </Text>
+    </View>
+  );
+}
+
 /** Shown instead of crowd and noise when a spot has no post in the recent window. */
-export function NoRecentUpdatesBadge() {
+export function NoRecentUpdatesBadge({ label = 'No recent updates' }: { label?: string }) {
   return (
     <View className="flex-row items-center gap-xxs self-start rounded-pill border border-border bg-surface px-xs py-xxs">
       <Feather name="clock" size={12} color={colors.textSecondary} />
       <Text variant="captionStrong" color="textSecondary">
-        No recent updates
+        {label}
       </Text>
     </View>
   );

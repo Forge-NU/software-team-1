@@ -1,9 +1,9 @@
 import { Pressable, View } from 'react-native';
 
-import { CrowdBadge, NoiseTag, NoRecentUpdatesBadge } from '@/components/SpotStatus';
+import { CrowdBadge, FreshnessIndicator, NoiseTag, NoRecentUpdatesBadge } from '@/components/SpotStatus';
 import { Text } from '@/components/ui';
 import type { ExploreSpot } from '@/lib/exploreRanking';
-import { crowdLabel, formatDistance, formatTimeAgo } from '@/lib/spotFormat';
+import { crowdLabel, formatDistance, freshnessStatus, freshnessText } from '@/lib/spotFormat';
 
 /** The fields a card needs. Any ExploreSpot works; other screens can build this shape too. */
 export type SpotCardData = Pick<
@@ -11,7 +11,6 @@ export type SpotCardData = Pick<
   | 'location_id'
   | 'name'
   | 'distance_meters'
-  | 'freshness'
   | 'crowd_level_id'
   | 'crowd_level'
   | 'noise_level_id'
@@ -25,39 +24,42 @@ export interface SpotCardProps {
   rank?: number;
   /** Gets the spot's location_id. Open spot detail from here, e.g. router.push('/spot/[id]'). */
   onPress?: (locationId: number) => void;
-  /** Pass useNow() from a parent so "updated X min ago" keeps counting. Defaults to render time. */
+  /** Pass useNow() from a parent so "Updated X min ago" and its fresh/aging/outdated status keep counting. Defaults to render time. */
   now?: number;
   /** Layout only (margins) */
   className?: string;
 }
 
-function showsCrowd(spot: SpotCardData) {
-  return spot.freshness !== 'outdated' && spot.crowd_level_id != null;
-}
+/** A spot nobody has reported on yet keeps its pill + prompt instead of a freshness line. */
+const NO_REPORTS_LABEL = 'No reports yet';
+const CHECK_IN_PROMPT = 'Check in to be the first!';
 
-function updatedText(spot: SpotCardData, now: number, long = false) {
-  if (!spot.last_updated_at) return 'Updates never. Check in to be the first!';
-  const ago = formatTimeAgo(spot.last_updated_at, now, long);
-  return `Updated ${ago}`;
-}
-
-function crowdText(spot: SpotCardData) {
-  if (!showsCrowd(spot)) return 'No recent updates';
-  const crowd = `${crowdLabel(spot.crowd_level_id!)} crowd`;
-  return spot.freshness === 'stale' ? `Outdated report: ${crowd}` : crowd;
+/** Crowd changes fast, so its pill is hidden once the report is outdated. Noise is kept (it rarely changes). */
+function showsCrowd(spot: SpotCardData, now: number) {
+  const status = freshnessStatus(spot.last_updated_at, now);
+  return status !== 'outdated' && status !== 'none' && spot.crowd_level_id != null;
 }
 
 function accessibilityLabel(spot: SpotCardData, rank: number | undefined, now: number) {
   const parts = [
     `${rank != null ? `${rank}. ` : ''}${spot.name}, ${formatDistance(spot.distance_meters, true)} away`,
-    [crowdText(spot), spot.noise_level && `${spot.noise_level} noise`].filter(Boolean).join(', '),
-    updatedText(spot, now, true),
+    [
+      showsCrowd(spot, now) && `${crowdLabel(spot.crowd_level_id!)} crowd`,
+      spot.noise_level && `${spot.noise_level} noise`,
+    ]
+      .filter(Boolean)
+      .join(', '),
+    spot.last_updated_at ? freshnessText(spot.last_updated_at, now, true) : `${NO_REPORTS_LABEL}. ${CHECK_IN_PROMPT}`,
   ];
   return parts.filter(Boolean).join('. ');
 }
 
 /** A spot in a list: rank, name, distance, crowdedness and noise, and how fresh that is. */
 export function SpotCard({ spot, rank, onPress, now = Date.now(), className = '' }: SpotCardProps) {
+  const neverReported = !spot.last_updated_at;
+  const crowd = showsCrowd(spot, now) ? <CrowdBadge levelId={spot.crowd_level_id!} /> : null;
+  const noise =
+    spot.noise_level_id != null ? <NoiseTag levelId={spot.noise_level_id} label={spot.noise_level} /> : null;
 
   return (
     <Pressable
@@ -79,19 +81,24 @@ export function SpotCard({ spot, rank, onPress, now = Date.now(), className = ''
           </Text>
         </View>
 
-        <View className="flex-row flex-wrap items-center gap-sm">
-            {showsCrowd(spot) ? (
-              <CrowdBadge levelId={spot.crowd_level_id!} stale={spot.freshness === 'stale'} />
-            ) : (
-              <NoRecentUpdatesBadge />
+        {neverReported ? (
+          <>
+            <NoRecentUpdatesBadge label={NO_REPORTS_LABEL} />
+            <Text variant="caption" color="textSecondary">
+              {CHECK_IN_PROMPT}
+            </Text>
+          </>
+        ) : (
+          <>
+            {(crowd || noise) && (
+              <View className="flex-row flex-wrap items-center gap-sm">
+                {crowd}
+                {noise}
+              </View>
             )}
-            {spot.noise_level_id != null && <NoiseTag levelId={spot.noise_level_id} label={spot.noise_level} />}
-        </View>
-        
-
-        <Text variant="caption" color="textSecondary">
-          {updatedText(spot, now)}
-        </Text>
+            <FreshnessIndicator lastUpdatedAt={spot.last_updated_at} now={now} />
+          </>
+        )}
       </View>
     </Pressable>
   );
