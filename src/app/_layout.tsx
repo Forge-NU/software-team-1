@@ -30,6 +30,7 @@ const DEV_SKIP_AUTH = __DEV__ && process.env.EXPO_PUBLIC_DEV_SKIP_AUTH === 'true
 
 export default function RootLayout() {
   return (
+    // Needed for swipe gestures (e.g. swipe to delete an update)
     <GestureHandlerRootView style={{ flex: 1 }}>
       <AuthProvider>
         <ProfileProvider>

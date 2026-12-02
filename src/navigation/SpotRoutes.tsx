@@ -30,13 +30,15 @@ export function SpotDetailRoute({ base }: { base: TabBase }) {
       <SpotDetailScreen
         locationId={locationId}
         onBack={router.back}
-        onSeeAllPhotos={() => router.push(`${base}/spot/photos/${locationId}`)}
+        onSeeAllPhotos={(_, photoId) =>
+          router.push(`${base}/spot/photos/${locationId}${photoId ? `?photoId=${photoId}` : ''}`)
+        }
         // Starts a fresh check-in at this spot, pushed in this tab
         onCheckIn={(_, name) => {
           startAt({ locationId, name, seatingId: null });
           router.push(checkInHref(base));
         }}
-        onGetDirections={(location) => openDirections(location.latitude, location.longitude)}
+        onGetDirections={openDirections}
       />
     </>
   );
@@ -44,12 +46,16 @@ export function SpotDetailRoute({ base }: { base: TabBase }) {
 
 export function SpotPhotosRoute() {
   const router = useRouter();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, photoId } = useLocalSearchParams<{ id: string; photoId?: string }>();
 
   return (
     <>
       <Stack.Screen options={{ title: 'Recent photos' }} />
-      <PhotoGalleryScreen locationId={Number(id)} onBack={router.back} />
+      <PhotoGalleryScreen
+        locationId={Number(id)}
+        initialPhotoId={photoId ? Number(photoId) : undefined}
+        onBack={router.back}
+      />
     </>
   );
 }
