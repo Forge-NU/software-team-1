@@ -2,11 +2,9 @@
 import React, { useEffect, useState } from 'react'
 import {
     ActivityIndicator,
-    FlatList,
     Pressable,
     StyleSheet,
     Text,
-    TextInput,
     View,
 } from 'react-native'
 import {
@@ -15,7 +13,6 @@ import {
 } from '@expo/vector-icons'
 
 import Badge from './Badge'
-import { useHeaderOverlap } from '../hooks/useHeaderOverlap'
 import {
     getSearchOrigin,
     type SearchOrigin,
@@ -25,16 +22,10 @@ import { searchLocations } from '../lib/spotSearch'
 import { NU_CAMPUS } from '../lib/exploreSource'
 import {
     colors,
-    layout,
     radius,
     spacing,
     typography,
 } from '../theme'
-
-interface SpotSearchProps {
-    onSelect: (spot: SpotSummary) => void
-    variant?: 'explore' | 'checkIn'
-}
 
 // Turn the latest report time into readable text.
 function reportedAgo(iso: string): string {
@@ -330,167 +321,8 @@ export function SpotSearchStatus({
     )
 }
 
-export default function SpotSearch({
-    onSelect,
-    variant = 'explore',
-}: SpotSearchProps) {
-    const headerOverlap = useHeaderOverlap()
-    const [query, setQuery] = useState('')
-    const { results, loading, error, retry } = useSpotSearch(query)
-
-    const trimmed = query.trim()
-
-    const placeholder =
-        variant === 'checkIn'
-            ? 'Where are you checking in?'
-            : 'Search spots or buildings'
-
-    const renderSpot = ({ item }: { item: SpotSummary }) => (
-        <SpotSearchResult spot={item} onPress={onSelect} />
-    )
-
-    // Empty, loading, error, and no-results states.
-    const renderEmpty = () => {
-        if (!trimmed) {
-            return (
-                <View style={styles.emptyState}>
-                    {variant === 'checkIn' ? (
-                        <Text style={styles.emptyTitle}>
-                            Where are you checking in?
-                        </Text>
-                    ) : (
-                        <Text style={styles.emptyTitle}>
-                            Find your next spot
-                        </Text>
-                    )}
-
-                    <Text style={styles.emptyDescription}>
-                        Search for a spot or building by name.
-                    </Text>
-                </View>
-            )
-        }
-
-        return (
-            <SpotSearchStatus query={trimmed} loading={loading} error={error} onRetry={retry} />
-        )
-    }
-
-    return (
-        // The native stack header shows the title and back button. The search field is
-        // pinned, so pad it below the glass header (iOS 26)
-        <View style={[styles.screen, { paddingTop: headerOverlap }]}>
-
-            {/* Figma-style search input */}
-            <View style={styles.searchContainer}>
-                <View style={styles.searchField}>
-                    <TextInput
-                        value={query}
-                        onChangeText={setQuery}
-                        placeholder={placeholder}
-                        placeholderTextColor={colors.textPlaceholder}
-                        autoFocus
-                        autoCorrect={false}
-                        autoCapitalize="none"
-                        returnKeyType="search"
-                        style={styles.searchInput}
-                        accessibilityLabel="Search spots or buildings"
-                    />
-
-                    {query.length > 0 && (
-                        <Pressable
-                            onPress={() => setQuery('')}
-                            hitSlop={10}
-                            accessibilityRole="button"
-                            accessibilityLabel="Clear search"
-                        >
-                            <Feather
-                                name="x"
-                                size={18}
-                                color={colors.textSecondary}
-                            />
-                        </Pressable>
-                    )}
-                </View>
-            </View>
-
-            {/* Search results */}
-            <FlatList
-                data={loading || error ? [] : results}
-                keyExtractor={(item) =>
-                    `${item.locationId}-${item.seatingId ?? 'location'}`
-                }
-                renderItem={renderSpot}
-                keyboardShouldPersistTaps="handled"
-                showsVerticalScrollIndicator={false}
-                contentContainerStyle={styles.resultsList}
-                // Results scroll under the glass tab bar, but the last one can still scroll clear of it
-                contentInsetAdjustmentBehavior="automatic"
-                ItemSeparatorComponent={() => (
-                    <View style={styles.cardSeparator} />
-                )}
-                ListHeaderComponent={
-                    trimmed &&
-                        !loading &&
-                        !error &&
-                        results.length > 0 ? (
-                        <Text style={styles.resultsHeading}>
-                            Results for "{trimmed}"
-                        </Text>
-                    ) : undefined
-                }
-                ListEmptyComponent={renderEmpty}
-            />
-        </View>
-    )
-}
-
 // F-11 UI styles based on the Search Figma.
 const styles = StyleSheet.create({
-    screen: {
-        flex: 1,
-        backgroundColor: colors.surface,
-    },
-
-    // Search field
-    searchContainer: {
-        paddingHorizontal: layout.screenPaddingHorizontal,
-        paddingTop: spacing.lg,
-        paddingBottom: spacing.md,
-    },
-
-    searchField: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        minHeight: 46,
-        borderWidth: 1,
-        borderColor: colors.textPrimary,
-        borderRadius: radius.pill,
-        backgroundColor: colors.surface,
-        paddingHorizontal: spacing.md,
-    },
-
-    searchInput: {
-        ...typography.body,
-        color: colors.textPrimary,
-        flex: 1,
-        paddingVertical: spacing.sm,
-    },
-
-    // Results list
-    resultsList: {
-        flexGrow: 1,
-        paddingHorizontal: layout.screenPaddingHorizontal,
-        paddingBottom: spacing.xl,
-    },
-
-    resultsHeading: {
-        ...typography.heading,
-        color: colors.textPrimary,
-        marginTop: spacing.md,
-        marginBottom: spacing.md,
-    },
-
     // Spot cards
     card: {
         backgroundColor: colors.surface,
@@ -515,10 +347,6 @@ const styles = StyleSheet.create({
     cardPressed: {
         opacity: 0.75,
         backgroundColor: colors.background,
-    },
-
-    cardSeparator: {
-        height: spacing.sm,
     },
 
     cardHeader: {

@@ -10,11 +10,11 @@ import {
 } from '../lib/checkIn'
 
 /**
- * Answers for the check-in in progress: search → photo → details → done.
+ * Answers for the check-in in progress: photo → details → done.
  *
- * Each step is its own screen in the Check in tab's stack (app/(tabs)/check-in), so the
- * answers live here instead. Going back a step, retaking the photo, switching tabs, or a
- * failed upload never loses what the user entered. Only reset() clears them.
+ * Each step is its own screen in the tab's stack (see src/navigation/CheckInRoutes.tsx), so
+ * the answers live here instead. Going back a step, retaking the photo, switching tabs, or a
+ * failed upload never loses what the user entered. Only startAt() and reset() clear them.
  */
 interface CheckInContextValue {
   spot: SpotSummary | null
@@ -33,8 +33,6 @@ interface CheckInContextValue {
   /** Set once the check-in is posted. */
   posted: PostedCheckIn | null
 
-  /** Picks the spot to check in at. Keeps any answers already entered. */
-  chooseSpot: (spot: SpotSummary) => void
   /** Starts a fresh check-in at this spot, e.g. when opened from Spot Detail. */
   startAt: (spot: SpotSummary) => void
   setPhoto: (photo: CheckInPhoto) => void
@@ -138,7 +136,6 @@ export function CheckInProvider({ children }: { children: ReactNode }) {
       progress,
       submitError,
       posted,
-      chooseSpot: setSpot,
       startAt,
       setPhoto,
       setCrowding,
