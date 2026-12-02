@@ -57,6 +57,7 @@ function accessibilityLabel(spot: SpotCardData, rank: number | undefined, now: n
 /** A spot in a list: rank, name, distance, crowdedness and noise, and how fresh that is. */
 export function SpotCard({ spot, rank, onPress, now = Date.now(), className = '' }: SpotCardProps) {
   const neverReported = !spot.last_updated_at;
+  const outdated = freshnessStatus(spot.last_updated_at, now) === 'outdated';
   const crowd = showsCrowd(spot, now) ? <CrowdBadge levelId={spot.crowd_level_id!} /> : null;
   const noise =
     spot.noise_level_id != null ? <NoiseTag levelId={spot.noise_level_id} label={spot.noise_level} /> : null;
@@ -77,10 +78,20 @@ export function SpotCard({ spot, rank, onPress, now = Date.now(), className = ''
           <Text variant="bodyStrong" numberOfLines={2} className="flex-1">
             {spot.name}
           </Text>
-          {crowd && <View className="shrink-0">{crowd}</View>}
+          {neverReported ? (
+            <View className="shrink-0">
+              <NoRecentUpdatesBadge label={NO_REPORTS_LABEL} />
+            </View>
+          ) : outdated ? (
+            <View className="shrink-0">
+              <NoRecentUpdatesBadge />
+            </View>
+          ) : (
+            crowd && <View className="shrink-0">{crowd}</View>
+          )}
         </View>
 
-        {neverReported ? <NoRecentUpdatesBadge label={NO_REPORTS_LABEL} /> : noise}
+        {!neverReported && noise}
 
         {/* Distance and how fresh the report is along the bottom. */}
         <View className="flex-row flex-wrap items-center gap-xs">
