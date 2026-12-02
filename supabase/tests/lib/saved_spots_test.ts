@@ -30,22 +30,27 @@ Deno.test('toSavedSpots', async (t) => {
   await t.step('a recent post is current, with its freshness timestamp', () => {
     const [spot] = toSavedSpots([row([post(minutesAgo(10), 4, 3)])], NOW)
     assertEquals(
-      [spot.is_current, spot.crowd_level_id, spot.noise_level_id, spot.last_updated_at],
-      [true, 4, 3, minutesAgo(10)],
+      [spot.freshness, spot.crowd_level_id, spot.noise_level_id, spot.last_updated_at],
+      ['current', 4, 3, minutesAgo(10)],
     )
   })
 
-  await t.step('an old post is not current, but still gives the freshness timestamp', () => {
-    const [spot] = toSavedSpots([row([post(minutesAgo(200))])], NOW)
+  await t.step('an old post is stale, but still gives its status and freshness timestamp', () => {
+    const [spot] = toSavedSpots([row([post(minutesAgo(200), 4, 3)])], NOW)
     assertEquals(
-      [spot.is_current, spot.crowd_level, spot.noise_level, spot.last_updated_at],
-      [false, null, null, minutesAgo(200)],
+      [spot.freshness, spot.crowd_level_id, spot.noise_level_id, spot.last_updated_at],
+      ['stale', 4, 3, minutesAgo(200)],
     )
+  })
+
+  await t.step('a post older than a day is outdated', () => {
+    const [spot] = toSavedSpots([row([post(minutesAgo(25 * 60))])], NOW)
+    assertEquals(spot.freshness, 'outdated')
   })
 
   await t.step('a spot with no posts has no status and no timestamp', () => {
     const [spot] = toSavedSpots([row([])], NOW)
-    assertEquals([spot.is_current, spot.last_updated_at], [false, null])
+    assertEquals([spot.freshness, spot.last_updated_at], ['outdated', null])
   })
 
   await t.step('the latest post wins, and future posts are ignored', () => {

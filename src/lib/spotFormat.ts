@@ -1,8 +1,8 @@
 // Display helpers for spot cards, map callouts and spot detail. Pure, no React.
 
-import { RECENT_MINUTES } from './exploreRanking'
-
 const METERS_PER_MILE = 1609.344
+export const RECENT_MINUTES = 90
+export const STALE_STATUS_HOURS = 24
 
 /** "0.3 mi". With `long`, "0.3 miles" for screen readers. */
 /** "1 photo", "3 photos". Pass `pluralWord` for irregular plurals. */
@@ -32,6 +32,52 @@ export function formatTimeAgo(iso: string, now = Date.now(), long = false): stri
 export function isRecent(iso: string | null, now = Date.now(), recentMinutes = RECENT_MINUTES): boolean {
   if (!iso) return false
   return now - Date.parse(iso) < recentMinutes * 60_000
+}
+
+export type SpotFreshness = 'current' | 'stale' | 'outdated'
+
+export function spotFreshness(lastUpdatedAt: string | null, now = Date.now()): SpotFreshness {
+  if (isRecent(lastUpdatedAt, now)) return 'current'
+  if (isRecent(lastUpdatedAt, now, STALE_STATUS_HOURS * 60)) return 'stale'
+  return 'outdated'
+}
+
+/**
+ * When a report stops reading as fresh on the card. Crowds change fast, so a report is only
+ * "fresh" for a short while; after `agingHours` it's outdated and the crowd pill is hidden.
+ * Separate from RECENT_MINUTES, which decides what counts as current for ranking.
+ */
+export const FRESHNESS_THRESHOLDS = {
+  freshMinutes: 30,
+  agingHours: STALE_STATUS_HOURS,
+}
+
+export type FreshnessThresholds = typeof FRESHNESS_THRESHOLDS
+
+/** How the card labels a report's age: fresh, getting old, outdated, or no reports at all. */
+export type FreshnessStatus = 'fresh' | 'aging' | 'outdated' | 'none'
+
+/** Worked out from the report time and `now`, so a card left on screen ages without a refetch. */
+export function freshnessStatus(
+  lastUpdatedAt: string | null,
+  now = Date.now(),
+  thresholds: FreshnessThresholds = FRESHNESS_THRESHOLDS,
+): FreshnessStatus {
+  if (!lastUpdatedAt) return 'none'
+  if (isRecent(lastUpdatedAt, now, thresholds.freshMinutes)) return 'fresh'
+  if (isRecent(lastUpdatedAt, now, thresholds.agingHours * 60)) return 'aging'
+  return 'outdated'
+}
+
+/** "Updated 1 min ago", "Update aging · 23 hr ago", "Outdated · 14 days ago", "No recent reports". */
+export function freshnessText(lastUpdatedAt: string | null, now = Date.now(), long = false): string {
+  const status = freshnessStatus(lastUpdatedAt, now)
+  if (status === 'none' || !lastUpdatedAt) return 'No recent reports'
+  const ago = formatTimeAgo(lastUpdatedAt, now, long)
+  const sep = long ? ', ' : ' · '
+  if (status === 'fresh') return `Updated ${ago}`
+  if (status === 'aging') return `Update aging${sep}${ago}`
+  return `Outdated${sep}${ago}`
 }
 
 export type CrowdTone = 'low' | 'moderate' | 'high'
