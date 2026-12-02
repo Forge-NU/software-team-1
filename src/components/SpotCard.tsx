@@ -24,7 +24,7 @@ export interface SpotCardProps {
   rank?: number;
   /** Gets the spot's location_id. Open spot detail from here, e.g. router.push('/spot/[id]'). */
   onPress?: (locationId: number) => void;
-  /** Pass useNow() from a parent so "Updated X min ago" and its fresh/aging/outdated status keep counting. Defaults to render time. */
+  /** Pass useNow() from a parent so "updated X min ago" and its fresh/aging/outdated status keep counting. Defaults to render time. */
   now?: number;
   /** Layout only (margins) */
   className?: string;
@@ -72,33 +72,32 @@ export function SpotCard({ spot, rank, onPress, now = Date.now(), className = ''
     >
 
       <View className="flex-1 gap-xs">
+        {/* Name top left, crowd top right. No crowd just leaves the corner empty. */}
         <View className="flex-row items-start gap-xs">
           <Text variant="bodyStrong" numberOfLines={2} className="flex-1">
             {spot.name}
           </Text>
+          {crowd && <View className="shrink-0">{crowd}</View>}
+        </View>
+
+        {neverReported ? <NoRecentUpdatesBadge label={NO_REPORTS_LABEL} /> : noise}
+
+        {/* Distance and how fresh the report is along the bottom. */}
+        <View className="flex-row flex-wrap items-center gap-xs">
           <Text variant="caption" color="textSecondary">
             {formatDistance(spot.distance_meters)}
           </Text>
-        </View>
-
-        {neverReported ? (
-          <>
-            <NoRecentUpdatesBadge label={NO_REPORTS_LABEL} />
+          <Text variant="caption" color="textSecondary" importantForAccessibility="no">
+            |
+          </Text>
+          {neverReported ? (
             <Text variant="caption" color="textSecondary">
               {CHECK_IN_PROMPT}
             </Text>
-          </>
-        ) : (
-          <>
-            {(crowd || noise) && (
-              <View className="flex-row flex-wrap items-center gap-sm">
-                {crowd}
-                {noise}
-              </View>
-            )}
+          ) : (
             <FreshnessIndicator lastUpdatedAt={spot.last_updated_at} now={now} />
-          </>
-        )}
+          )}
+        </View>
       </View>
     </Pressable>
   );
