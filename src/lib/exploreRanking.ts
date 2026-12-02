@@ -1,91 +1,104 @@
 // Pure filtering and ranking for Explore. Only type imports, so the backend tests can run it.
 
-import type { Address, Location } from '../types/location.ts'
+import type { Address, Location } from "../types/location.ts";
 
-export const RECENT_MINUTES = 90
+export const RECENT_MINUTES = 90;
 
 // Lookup ids from seed_lookups. Update these if those rows change.
 /** noise_level 'Quiet'; Silent and Quiet count as quiet. */
-export const QUIET_NOISE_LEVEL_ID = 2
+export const QUIET_NOISE_LEVEL_ID = 2;
 /** capacity 'Small (2-4)'; this size or larger fits a group. */
-export const GROUP_CAPACITY_ID = 2
+export const GROUP_CAPACITY_ID = 2;
 /** outlet_level 'Some'; Some and Plenty count as having chargers. */
-export const CHARGERS_OUTLET_LEVEL_ID = 2
+export const CHARGERS_OUTLET_LEVEL_ID = 2;
 /** crowd_level runs from 'Empty' to 'Packed'. */
-export const EMPTY_CROWD_LEVEL_ID = 1
-export const PACKED_CROWD_LEVEL_ID = 5
+export const EMPTY_CROWD_LEVEL_ID = 1;
+export const PACKED_CROWD_LEVEL_ID = 5;
 
 export interface ExploreFilters {
-  quiet?: boolean
-  groupStudy?: boolean
-  locationTypes?: string[]
-  chargers?: boolean
-  priceRangeIds?: number[]
+  quiet?: boolean;
+  groupStudy?: boolean;
+  locationTypes?: string[];
+  chargers?: boolean;
+  priceRangeIds?: number[];
 }
 
 export interface RankOptions {
-  latitude: number
-  longitude: number
-  radiusMeters: number
-  filters?: ExploreFilters
-  sort?: 'best' | 'distance'
-  limit?: number
-  now?: Date
+  latitude: number;
+  longitude: number;
+  radiusMeters: number;
+  filters?: ExploreFilters;
+  sort?: "best" | "distance";
+  limit?: number;
+  now?: Date;
 }
 
 type LocationFields = Pick<
   Location,
-  'location_id' | 'name' | 'location_type' | 'campus' | 'price_range_id' | 'latitude' | 'longitude'
->
+  | "location_id"
+  | "name"
+  | "location_type"
+  | "campus"
+  | "price_range_id"
+  | "latitude"
+  | "longitude"
+>;
 
 export interface PostRow {
-  created_at: string
-  crowd_level_id: number
-  noise_level_id: number | null
-  crowd_level: { label: string } | null
-  noise_level: { label: string } | null
-  post_photo: { storage_path: string; created_at: string }[]
+  created_at: string;
+  crowd_level_id: number;
+  noise_level_id: number | null;
+  crowd_level: { label: string } | null;
+  noise_level: { label: string } | null;
+  post_photo: { storage_path: string; created_at: string }[];
 }
 
 export interface LocationRow extends LocationFields {
-  address: Pick<Address, 'street_one' | 'city'> | null
-  area: { noise_policy: string | null }[]
+  address: Pick<Address, "street_one" | "city"> | null;
+  area: { noise_policy: string | null }[];
   seating_area: {
-    seat_type: string
-    capacity_id: number
-    outlet_level_id: number
-  }[]
-  post: PostRow[]
+    seat_type: string;
+    capacity_id: number;
+    outlet_level_id: number;
+  }[];
+  post: PostRow[];
 }
 
-export interface ExploreSpot extends LocationFields, Pick<Address, 'street_one' | 'city'> {
-  distance_meters: number
+export interface ExploreSpot
+  extends LocationFields, Pick<Address, "street_one" | "city"> {
+  distance_meters: number;
   /** False means "no recent updates": crowd and noise are null. */
-  is_current: boolean
-  crowd_level_id: number | null
-  crowd_level: string | null
-  noise_level_id: number | null
-  noise_level: string | null
+  is_current: boolean;
+  crowd_level_id: number | null;
+  crowd_level: string | null;
+  noise_level_id: number | null;
+  noise_level: string | null;
   /** Most recent post, even if it is no longer current. */
-  last_updated_at: string | null
+  last_updated_at: string | null;
   /** Path in the private post-photos bucket; exploreSpots signs it into latest_photo_url. */
-  latest_photo_path: string | null
-  latest_photo_url: string | null
-  score: number
+  latest_photo_path: string | null;
+  latest_photo_url: string | null;
+  thumb_url?: string | null;
+  score: number;
 }
 
-export function distanceMeters(lat1: number, lng1: number, lat2: number, lng2: number): number {
-  const rad = Math.PI / 180
-  const a =
-    Math.sin(((lat2 - lat1) * rad) / 2) ** 2 +
-    Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(((lng2 - lng1) * rad) / 2) ** 2
-  return 2 * 6371000 * Math.asin(Math.sqrt(a))
+export function distanceMeters(
+  lat1: number,
+  lng1: number,
+  lat2: number,
+  lng2: number,
+): number {
+  const rad = Math.PI / 180;
+  const a = Math.sin(((lat2 - lat1) * rad) / 2) ** 2 +
+    Math.cos(lat1 * rad) * Math.cos(lat2 * rad) *
+      Math.sin(((lng2 - lng1) * rad) / 2) ** 2;
+  return 2 * 6371000 * Math.asin(Math.sqrt(a));
 }
 
 function latest<T>(items: T[], time: (item: T) => string): T | null {
-  let best: T | null = null
-  for (const item of items) if (!best || time(item) > time(best)) best = item
-  return best
+  let best: T | null = null;
+  for (const item of items) if (!best || time(item) > time(best)) best = item;
+  return best;
 }
 
 /**
@@ -100,35 +113,69 @@ function latest<T>(items: T[], time: (item: T) => string): T | null {
  * 'best' scores lower crowd (50%), freshness (20%) and closeness (30%), so spots without
  * a current post only score on closeness. 'distance' is nearest first.
  */
-export function rankSpots(rows: LocationRow[], opts: RankOptions): ExploreSpot[] {
-  const f = opts.filters ?? {}
-  const now = (opts.now ?? new Date()).getTime()
-  const windowMs = RECENT_MINUTES * 60_000
-  const spots: ExploreSpot[] = []
+export function rankSpots(
+  rows: LocationRow[],
+  opts: RankOptions,
+): ExploreSpot[] {
+  const f = opts.filters ?? {};
+  const now = (opts.now ?? new Date()).getTime();
+  const windowMs = RECENT_MINUTES * 60_000;
+  const spots: ExploreSpot[] = [];
 
   for (const row of rows) {
     // The radius is applied server side by nearby_locations, which does not return the
     // distance itself. This is only for display and the closeness score.
-    const distance = distanceMeters(opts.latitude, opts.longitude, row.latitude, row.longitude)
-    if (f.locationTypes?.length && !f.locationTypes.includes(row.location_type)) continue
-    if (f.priceRangeIds?.length && (row.price_range_id == null || !f.priceRangeIds.includes(row.price_range_id))) continue
-    if (f.groupStudy && !row.seating_area.some((s) => s.capacity_id >= GROUP_CAPACITY_ID || s.seat_type === 'study_room')) continue
-    if (f.chargers && !row.seating_area.some((s) => s.outlet_level_id >= CHARGERS_OUTLET_LEVEL_ID)) continue
+    const distance = distanceMeters(
+      opts.latitude,
+      opts.longitude,
+      row.latitude,
+      row.longitude,
+    );
+    if (
+      f.locationTypes?.length && !f.locationTypes.includes(row.location_type)
+    ) continue;
+    if (
+      f.priceRangeIds?.length &&
+      (row.price_range_id == null ||
+        !f.priceRangeIds.includes(row.price_range_id))
+    ) continue;
+    if (
+      f.groupStudy && !row.seating_area.some((s) =>
+        s.capacity_id >= GROUP_CAPACITY_ID || s.seat_type === "study_room"
+      )
+    ) continue;
+    if (
+      f.chargers && !row.seating_area.some((s) =>
+        s.outlet_level_id >= CHARGERS_OUTLET_LEVEL_ID
+      )
+    ) continue;
 
-    const post = latest(row.post.filter((p) => Date.parse(p.created_at) <= now), (p) => p.created_at)
-    const age = post ? now - Date.parse(post.created_at) : Infinity
-    const current = post && age < windowMs ? post : null
+    const post = latest(
+      row.post.filter((p) => Date.parse(p.created_at) <= now),
+      (p) => p.created_at,
+    );
+    const age = post ? now - Date.parse(post.created_at) : Infinity;
+    const current = post && age < windowMs ? post : null;
 
     if (f.quiet) {
-      const quietPolicy = row.area.some((a) => /quiet|silent/i.test(a.noise_policy ?? ''))
-      const noise = current?.noise_level_id ?? null
-      if (noise == null ? !quietPolicy : noise > QUIET_NOISE_LEVEL_ID) continue
+      const quietPolicy = row.area.some((a) =>
+        /quiet|silent/i.test(a.noise_policy ?? "")
+      );
+      const noise = current?.noise_level_id ?? null;
+      if (noise == null ? !quietPolicy : noise > QUIET_NOISE_LEVEL_ID) continue;
     }
 
-    const photo = latest(row.post.flatMap((p) => p.post_photo), (p) => p.created_at)
+    const photo = latest(
+      row.post.flatMap((p) => p.post_photo),
+      (p) => p.created_at,
+    );
     const score =
       0.3 * Math.max(0, 1 - distance / Math.max(opts.radiusMeters, 1)) +
-      (current ? (0.5 * (PACKED_CROWD_LEVEL_ID - current.crowd_level_id)) / (PACKED_CROWD_LEVEL_ID - EMPTY_CROWD_LEVEL_ID) + 0.2 * (1 - age / windowMs) : 0)
+      (current
+        ? (0.5 * (PACKED_CROWD_LEVEL_ID - current.crowd_level_id)) /
+            (PACKED_CROWD_LEVEL_ID - EMPTY_CROWD_LEVEL_ID) +
+          0.2 * (1 - age / windowMs)
+        : 0);
 
     spots.push({
       location_id: row.location_id,
@@ -150,11 +197,12 @@ export function rankSpots(rows: LocationRow[], opts: RankOptions): ExploreSpot[]
       latest_photo_path: photo?.storage_path ?? null,
       latest_photo_url: null,
       score,
-    })
+    });
   }
 
   spots.sort((a, b) =>
-    (opts.sort === 'distance' ? 0 : b.score - a.score) || a.distance_meters - b.distance_meters || a.location_id - b.location_id,
-  )
-  return spots.slice(0, Math.min(Math.max(opts.limit ?? 20, 1), 50))
+    (opts.sort === "distance" ? 0 : b.score - a.score) ||
+    a.distance_meters - b.distance_meters || a.location_id - b.location_id
+  );
+  return spots.slice(0, Math.min(Math.max(opts.limit ?? 20, 1), 50));
 }

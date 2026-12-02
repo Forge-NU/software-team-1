@@ -1,10 +1,10 @@
-import React from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import React from "react";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 
-import { formatTimeAgo } from '../../lib/formatTime';
-import type { RecentPhoto } from '../../lib/posts';
-import { colors, radius, spacing, typography } from '../../theme';
-import { spotStyles } from './styles';
+import { formatTimeAgo } from "../../lib/formatTime";
+import type { RecentPhoto } from "../../lib/posts";
+import { colors, radius, spacing, typography } from "../../theme";
+import { spotStyles } from "./styles";
 
 const PHOTO_STRIP_COUNT = 3;
 
@@ -26,27 +26,30 @@ export default function PhotoStrip({ photos, onSeeAll }: PhotoStripProps) {
         </Text>
       </Pressable>
 
-      {stripPhotos.length > 0 ? (
-        <>
-          <View style={styles.row}>
-            {stripPhotos.map((photo) => (
-              <Pressable
-                key={photo.photo_id}
-                onPress={onSeeAll}
-                style={styles.wrapper}
-              >
-                <Image source={{ uri: photo.url }} style={styles.photo} />
-              </Pressable>
-            ))}
-          </View>
+      {stripPhotos.length > 0
+        ? (
+          <>
+            <View style={styles.row}>
+              {stripPhotos.map((photo) => (
+                <Pressable
+                  key={photo.photo_id}
+                  onPress={onSeeAll}
+                  style={styles.wrapper}
+                >
+                  <Image
+                    source={{ uri: photo.thumb_url || photo.url }}
+                    style={styles.photo}
+                  />
+                </Pressable>
+              ))}
+            </View>
 
-          <Text style={styles.meta}>
-            {formatTimeAgo(stripPhotos[0].created_at)}
-          </Text>
-        </>
-      ) : (
-        <Text style={spotStyles.emptyText}>No photos yet.</Text>
-      )}
+            <Text style={styles.meta}>
+              {formatTimeAgo(stripPhotos[0].created_at)}
+            </Text>
+          </>
+        )
+        : <Text style={spotStyles.emptyText}>No photos yet.</Text>}
     </View>
   );
 }
@@ -56,7 +59,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
   },
   row: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: spacing.xs,
   },
   wrapper: {
@@ -65,12 +68,12 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.textPrimary,
-    overflow: 'hidden',
+    overflow: "hidden",
     backgroundColor: colors.border,
   },
   photo: {
-    width: '100%',
-    height: '100%',
+    width: "100%",
+    height: "100%",
   },
   meta: {
     ...typography.small,
