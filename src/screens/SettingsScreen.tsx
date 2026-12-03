@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react'
-import { AppState, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native'
+import { ActionSheetIOS, AppState, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native'
 import { Feather } from '@expo/vector-icons'
 import { useFocusEffect } from 'expo-router'
 import { useProfile } from '../context/ProfileContext'
 import { colors, layout, radius, spacing, typography } from '../theme'
 import { summarizePreferences } from '../lib/profile'
 import { getLocationPermission, LocationPermission, openAppSettings } from '../lib/locationPermisson'
+import { getPreferredMapApp, MAP_CHOICES, MapChoice, setPreferredMapApp } from '../lib/openDirections'
 
 export interface SettingsScreenProps {
   onOpenPreferences: () => void
@@ -63,13 +64,42 @@ export default function SettingsScreen({ onOpenPreferences }: SettingsScreenProp
     }
   }, [])
 
-  // Reload when coming back from the Study preferences screen
+  // iOS only: Android hands directions to the device's default map app
+  const [mapApp, setMapApp] = useState<MapChoice | null | undefined>(undefined)
+
+  const loadMapApp = useCallback(async () => setMapApp(await getPreferredMapApp()), [])
+
+  // Reload when coming back from the Study preferences screen, or after picking a map app from a spot
   useFocusEffect(
     useCallback(() => {
       loadPreferences()
       loadLocationPermission()
-    }, [loadPreferences, loadLocationPermission]),
+      loadMapApp()
+    }, [loadPreferences, loadLocationPermission, loadMapApp]),
   )
+
+  // Only updates the row once the choice is saved, so it never shows something that didn't stick
+  const chooseMapApp = () => {
+    const choices = Object.keys(MAP_CHOICES) as MapChoice[]
+    ActionSheetIOS.showActionSheetWithOptions(
+      {
+        title: 'Default map app',
+        message: 'Used when you tap Get directions on a spot.',
+        options: [...Object.values(MAP_CHOICES), 'Cancel'],
+        cancelButtonIndex: choices.length,
+      },
+      (index) => {
+        const choice = choices[index]
+        if (!choice) return
+        setPreferredMapApp(choice)
+          .then(() => setMapApp(choice))
+          .catch((err) => console.error('Failed to save map app', err))
+      },
+    )
+  }
+
+  const mapAppSubtitle =
+    mapApp === undefined ? 'Loading…' : mapApp ? MAP_CHOICES[mapApp] : 'Not set · You’ll be asked on first use'
 
   // Returning from device settings doesn't refocus the screen, so watch the app state too
   useEffect(() => {
@@ -143,7 +173,12 @@ export default function SettingsScreen({ onOpenPreferences }: SettingsScreenProp
         </View>
 
         <Text style={styles.section}>Personalization</Text>
-        <Row title="Study preferences" subtitle={preferencesSubtitle} onPress={onOpenPreferences} />
+        <View style={styles.stack}>
+          <Row title="Study preferences" subtitle={preferencesSubtitle} onPress={onOpenPreferences} />
+          {Platform.OS === 'ios' && (
+            <Row title="Default map app" subtitle={mapAppSubtitle} onPress={chooseMapApp} />
+          )}
+        </View>
 
         <Text style={styles.section}>Privacy and account</Text>
         <View style={styles.stack}>
