@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react'
-import { ActionSheetIOS, AppState, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native'
+import { ActionSheetIOS, Alert, AppState, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native'
 import { Feather } from '@expo/vector-icons'
 import { useFocusEffect } from 'expo-router'
 import { useProfile } from '../context/ProfileContext'
@@ -84,7 +84,7 @@ export default function SettingsScreen({ onOpenPreferences }: SettingsScreenProp
     ActionSheetIOS.showActionSheetWithOptions(
       {
         title: 'Select your default map app',
-        message: 'This will be used in the future when you tap to get the directions to a Spot',
+        message: 'This will be used when you tap Get directions on a spot.',
         options: [...Object.values(MAP_CHOICES), 'Cancel'],
         cancelButtonIndex: choices.length,
       },
@@ -93,7 +93,10 @@ export default function SettingsScreen({ onOpenPreferences }: SettingsScreenProp
         if (!choice) return
         setPreferredMapApp(choice)
           .then(() => setMapApp(choice))
-          .catch((err) => console.error('Failed to save map app', err))
+          .catch((err) => {
+            console.error('Failed to save map app', err)
+            Alert.alert("Couldn't save your choice", 'Please try again.')
+          })
       },
     )
   }

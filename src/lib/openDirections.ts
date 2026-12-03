@@ -19,7 +19,7 @@ type MapApp = Exclude<MapChoice, 'ask'>;
 // The saved iOS choice, or null when the user hasn't chosen yet (the first prompt saves their pick)
 export async function getPreferredMapApp(): Promise<MapChoice | null> {
   const saved = await AsyncStorage.getItem(MAP_CHOICE_KEY).catch(() => null);
-  return saved && saved in MAP_CHOICES ? (saved as MapChoice) : null;
+  return saved && Object.hasOwn(MAP_CHOICES, saved) ? (saved as MapChoice) : null;
 }
 
 export const setPreferredMapApp = (choice: MapChoice) => AsyncStorage.setItem(MAP_CHOICE_KEY, choice);
