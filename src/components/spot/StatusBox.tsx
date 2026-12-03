@@ -2,9 +2,10 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 
-import { CrowdBadge, NoRecentUpdatesBadge } from '../SpotStatus';
-import { formatTimeAgo } from '../../lib/formatTime';
-import { isStale, noiseLabels, outletLabels } from '../../lib/spot';
+import { CrowdBadge, FreshnessIndicator, NoRecentUpdatesBadge } from '../SpotStatus';
+import { useNow } from '../../hooks/useNow';
+import { noiseLabels, outletLabels } from '../../lib/spot';
+import { authorName, freshnessStatus } from '../../lib/spotFormat';
 import type { PostWithVotes } from '../../lib/votes';
 import { colors, radius, spacing, typography } from '../../theme';
 import { spotStyles, type FeatherName } from './styles';
@@ -35,24 +36,30 @@ function Stat({ icon, label, value }: { icon: FeatherName; label: string; value:
 }
 
 /**
- * What the spot is like right now, from the newest check-in: crowding, noise, and outlets
- * where they sat. Crowding and noise from an outdated report are hidden.
+ * What the spot is like, from the newest check-in however old: crowding, noise, and outlets
+ * where they sat, marked fresh, aging or outdated with when it was reported (as on spot cards).
  * Price and Wi-Fi are under the spot's name; policies are in the amenities.
  */
 export default function StatusBox({ post, outletLevel }: StatusBoxProps) {
-  const fresh = post && !isStale(post.created_at) ? post : null;
-
-  let meta = 'No reports yet';
-  if (fresh) meta = `${formatTimeAgo(fresh.created_at)} · ${fresh.author_name || 'Anonymous'}`;
-  else if (post) meta = `Last report ${formatTimeAgo(post.created_at)}`;
+  const now = useNow();
+  const fresh = freshnessStatus(post?.created_at ?? null, now) === 'fresh';
 
   return (
     <View style={styles.card}>
       <View style={styles.top}>
-        {fresh ? <CrowdBadge levelId={fresh.crowd_level_id} /> : <NoRecentUpdatesBadge />}
-        <Text style={styles.meta} numberOfLines={1}>
-          {meta}
-        </Text>
+        {post ? (
+          <CrowdBadge levelId={post.crowd_level_id} />
+        ) : (
+          <NoRecentUpdatesBadge label="No reports yet" />
+        )}
+        {post && (
+          <View style={styles.meta}>
+            <FreshnessIndicator lastUpdatedAt={post.created_at} now={now} />
+            <Text style={styles.author} numberOfLines={1}>
+              · {authorName(post.author_name)}
+            </Text>
+          </View>
+        )}
       </View>
 
       <View style={styles.grid}>
@@ -60,7 +67,7 @@ export default function StatusBox({ post, outletLevel }: StatusBoxProps) {
           icon="volume-1"
           label="Noise"
           value={
-            fresh?.noise_level_id != null ? noiseLabels[fresh.noise_level_id] ?? UNKNOWN : UNKNOWN
+            post?.noise_level_id != null ? noiseLabels[post.noise_level_id] ?? UNKNOWN : UNKNOWN
           }
         />
         <Stat
@@ -94,6 +101,12 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   meta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xxs,
+    flexShrink: 1,
+  },
+  author: {
     ...typography.caption,
     color: colors.textSecondary,
     flexShrink: 1,

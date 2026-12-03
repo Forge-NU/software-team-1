@@ -53,9 +53,20 @@ export default function SpotDetailScreen({
   const { bottom } = useSafeAreaInsets();
   const [reportingPostId, setReportingPostId] = useState<number | null>(null);
 
+  // The spot's name is the header title; blank until it loads, rather than a generic title
+  const header = (
+    <Stack.Screen
+      options={{
+        title: location?.name ?? '',
+        headerRight: () => <SaveButton saved={saved} onPress={toggleSaved} />,
+      }}
+    />
+  );
+
   if (loading) {
     return (
       <View style={styles.centered}>
+        {header}
         <ActivityIndicator
           size="large"
           color={colors.primaryDark}
@@ -70,6 +81,7 @@ export default function SpotDetailScreen({
   if (!location) {
     return (
       <View style={styles.centered}>
+        {header}
         <Text style={styles.heading}>
           Spot not found
         </Text>
@@ -111,11 +123,7 @@ export default function SpotDetailScreen({
 
   return (
     <View style={styles.container}>
-      <Stack.Screen
-        options={{
-          headerRight: () => <SaveButton saved={saved} onPress={toggleSaved} />,
-        }}
-      />
+      {header}
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}

@@ -1,7 +1,6 @@
 import { Pressable } from 'react-native';
-import { Feather } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 
-import { Text } from '@/components/ui';
 import { colors } from '@/theme';
 
 interface SaveButtonProps {
@@ -10,7 +9,8 @@ interface SaveButtonProps {
   onPress: () => void;
 }
 
-// Button shows as either Save or Saved 
+// Header bookmark: outline when the spot isn't saved, filled when it is.
+// Ionicons rather than Feather, since Feather has no filled bookmark.
 export default function SaveButton({ saved, onPress }: SaveButtonProps) {
   return (
     <Pressable
@@ -20,14 +20,15 @@ export default function SaveButton({ saved, onPress }: SaveButtonProps) {
       accessibilityRole="button"
       accessibilityLabel={saved ? 'Remove from saved spots' : 'Save spot'}
       accessibilityState={{ selected: !!saved, disabled: saved === null }}
-      className={`flex-row items-center gap-xxs rounded-pill px-sm py-xs active:opacity-80 ${
-        saved ? 'bg-primaryLight' : 'border border-border bg-surface'
-      } ${saved === null ? 'opacity-60' : ''}`}
+      className={`h-[44px] w-[44px] items-center justify-center active:opacity-60 ${
+        saved === null ? 'opacity-40' : ''
+      }`}
     >
-      {saved && <Feather name="check" size={14} color={colors.textPrimary} />}
-      <Text variant="bodySmall" color="textPrimary">
-        {saved ? 'Saved' : 'Save'}
-      </Text>
+      <Ionicons
+        name={saved ? 'bookmark' : 'bookmark-outline'}
+        size={22}
+        color={colors.primaryDark}
+      />
     </Pressable>
   );
 }
