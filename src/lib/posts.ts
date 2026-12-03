@@ -278,8 +278,6 @@ export interface FeedOptions {
   cursor?: FeedCursor | null
   /** Posts per page, 1 to 100. Defaults to 20. */
   limit?: number
-  /** Only posts at spots the user has saved. Needs B-6's saved_spot table. */
-  savedOnly?: boolean
 }
 
 interface FeedRow {
@@ -317,7 +315,6 @@ export async function getCampusFeed(options: FeedOptions = {}): Promise<FeedPage
     p_before_created_at: cursor?.createdAt ?? null,
     p_before_post_id: cursor?.postId ?? null,
     p_limit: limit,
-    p_saved_only: options.savedOnly ?? false,
   })
   if (error) throw error
 
