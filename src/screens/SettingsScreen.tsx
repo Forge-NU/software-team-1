@@ -83,8 +83,8 @@ export default function SettingsScreen({ onOpenPreferences }: SettingsScreenProp
     const choices = Object.keys(MAP_CHOICES) as MapChoice[]
     ActionSheetIOS.showActionSheetWithOptions(
       {
-        title: 'Default map app',
-        message: 'Used when you tap Get directions on a spot.',
+        title: 'Select your default map app',
+        message: 'This will be used in the future when you tap to get the directions to a Spot',
         options: [...Object.values(MAP_CHOICES), 'Cancel'],
         cancelButtonIndex: choices.length,
       },
