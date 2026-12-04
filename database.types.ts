@@ -2,26 +2,8 @@
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
 export type Database = {
-
-  "graphql_public": {
-          Tables: {
-            [_ in never]: never
-          }
-          Views: {
-            [_ in never]: never
-          }
-          Functions: {
-            "graphql":
-{ Args: { "extensions"?: Json,"operationName"?: string,"query"?: string,"variables"?: Json }; Returns: Json
-                           }
-          }
-          Enums: {
-            [_ in never]: never
-          }
-          CompositeTypes: {
-            [_ in never]: never
-          }
-        },"public": {
+  
+  "public": {
           Tables: {
             "address": {
                   Row: {
@@ -55,7 +37,7 @@ isOneToOne: true
                     "domain"?: string
                   }
                   Relationships: [
-
+                    
                   ]
                 },"area": {
                   Row: {
@@ -95,7 +77,7 @@ isOneToOne: false
                     "description"?: string | null,"key"?: string,"updated_at"?: string,"value"?: string
                   }
                   Relationships: [
-
+                    
                   ]
                 },"campus": {
                   Row: {
@@ -109,7 +91,7 @@ isOneToOne: false
                     "name"?: string
                   }
                   Relationships: [
-
+                    
                   ]
                 },"capacity": {
                   Row: {
@@ -123,7 +105,7 @@ isOneToOne: false
                     "capacity_id"?: number,"label"?: string
                   }
                   Relationships: [
-
+                    
                   ]
                 },"crowd_level": {
                   Row: {
@@ -137,7 +119,7 @@ isOneToOne: false
                     "crowd_level_id"?: number,"label"?: string
                   }
                   Relationships: [
-
+                    
                   ]
                 },"day": {
                   Row: {
@@ -151,7 +133,7 @@ isOneToOne: false
                     "name"?: string
                   }
                   Relationships: [
-
+                    
                   ]
                 },"day_hours": {
                   Row: {
@@ -299,7 +281,7 @@ isOneToOne: false
                     "name"?: string
                   }
                   Relationships: [
-
+                    
                   ]
                 },"noise_level": {
                   Row: {
@@ -313,7 +295,7 @@ isOneToOne: false
                     "label"?: string,"noise_level_id"?: number
                   }
                   Relationships: [
-
+                    
                   ]
                 },"outlet_level": {
                   Row: {
@@ -327,7 +309,7 @@ isOneToOne: false
                     "label"?: string,"outlet_level_id"?: number
                   }
                   Relationships: [
-
+                    
                   ]
                 },"overall_ratings": {
                   Row: {
@@ -361,7 +343,7 @@ isOneToOne: true
                     "label"?: string,"phone_policy_id"?: number
                   }
                   Relationships: [
-
+                    
                   ]
                 },"post": {
                   Row: {
@@ -445,7 +427,7 @@ isOneToOne: false
                     "label"?: string,"price_range_id"?: number
                   }
                   Relationships: [
-
+                    
                   ]
                 },"review": {
                   Row: {
@@ -531,7 +513,7 @@ isOneToOne: false
                     "name"?: string
                   }
                   Relationships: [
-
+                    
                   ]
                 },"seating_area": {
                   Row: {
@@ -615,7 +597,7 @@ isOneToOne: true
                     "created_at"?: string,"email"?: string,"name"?: string,"user_id"?: string,"user_type"?: string
                   }
                   Relationships: [
-
+                    
                   ]
                 },"vote": {
                   Row: {
@@ -927,13 +909,9 @@ export type CompositeTypes<
   : never
 
 export const Constants = {
-  "graphql_public": {
+  "public": {
           Enums: {
-
-          }
-        },"public": {
-          Enums: {
-
+            
           }
         }
 } as const
