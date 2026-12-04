@@ -20,6 +20,9 @@ export const mockDb: { profile: Profile; checkIns: CheckIn[] } = {
     school: 'Northeastern University',
     memberSince: '2026-10-01T12:00:00',
     savedCount: 1,
+    bio: 'CS student, coffee enthusiast, and always on the hunt for the best study spots in Boston!',
+    checkInCount: 3,
+    upvoteTotal: 6,
   },
   checkIns: [
     {
@@ -29,6 +32,8 @@ export const mockDb: { profile: Profile; checkIns: CheckIn[] } = {
       createdAt: yesterdayAt(11, 56),
       score: 4,
       details: ['Nearly empty', 'Quiet', 'Outlets', '1 photo'],
+      caption: 'such a peaceful spot today!',
+      photoUrl: null,
     },
     {
       postId: 'p2',
@@ -37,6 +42,8 @@ export const mockDb: { profile: Profile; checkIns: CheckIn[] } = {
       createdAt: new Date(2026, 9, 2, 14, 10).toISOString(),
       score: 2,
       details: ['Some seats', 'Quiet', 'Outlets'],
+      caption: 'great for group study :)',
+      photoUrl: null,
     },
     {
       postId: 'p3',
@@ -45,6 +52,8 @@ export const mockDb: { profile: Profile; checkIns: CheckIn[] } = {
       createdAt: new Date(2026, 9, 1, 16, 25).toISOString(),
       score: 0,
       details: ['Busy', 'Moderate', 'Outlets'],
+      caption: null,
+      photoUrl: null,
     },
   ],
 }
