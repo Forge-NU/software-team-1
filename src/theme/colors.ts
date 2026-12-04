@@ -28,8 +28,8 @@ const palette = {
  * - StyleSheet: `colors.primaryDark`
  * - NativeWind: `bg-primaryDark`, `text-textSecondary`, `border-border`
  *
- * Green, amber and red are reserved for crowdedness status (CLAUDE.md), so they
- * are not brand colors. `danger` is only for errors and destructive actions.
+ * Green, amber and red are reserved for crowdedness and report-freshness status
+ * (CLAUDE.md), so they are not brand colors. `danger` is only for errors and destructive actions.
  */
 export const colors = {
     /** "Spotted" wordmark, map pins, light accents */
@@ -63,6 +63,14 @@ export const colors = {
     crowdModerateSurface: palette.amber100,
     crowdHigh: palette.red700,
     crowdHighSurface: palette.red100,
+    /**
+     * Report freshness (FreshnessIndicator). Same hues as crowdedness, but only ever as a small
+     * icon + caption with no pill or fill, so it can't be mistaken for a crowd level.
+     */
+    freshnessFresh: palette.green700,
+    freshnessAging: palette.amber700,
+    freshnessOutdated: palette.red700,
+    freshnessNone: palette.gray500,
 } as const;
 
 export type ColorName = keyof typeof colors;

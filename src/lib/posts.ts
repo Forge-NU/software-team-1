@@ -426,6 +426,7 @@ export interface FeedPage {
 
 export interface FeedOptions {
   cursor?: FeedCursor | null;
+  /** Posts per page, 1 to 100. Defaults to 20. */
   limit?: number;
   savedOnly?: boolean;
 }

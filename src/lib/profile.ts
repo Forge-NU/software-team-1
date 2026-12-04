@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { plural } from './spotFormat'
 import { supabase } from './supabase'
 import { mockDb } from './mocks/profileMocks'
 import { crowdLabels, noiseLabels } from './spot'
@@ -20,9 +21,6 @@ function schoolFromEmail(email: string | null | undefined): string | null {
   return domain ? SCHOOLS_BY_DOMAIN[domain] ?? null : null
 }
 
-function plural(n: number, word: string) {
-  return `${n} ${word}${n === 1 ? '' : 's'}`
-}
 
 // ---------- API ----------
 
@@ -70,6 +68,12 @@ export async function updateDisplayName(name: string): Promise<string> {
 
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) throw new Error('You are signed out. Sign in again to continue.')
+
+  const normalized = trimmed.toLowerCase()
+  const email = user.email?.toLowerCase()
+  if (normalized === 'student' || (email && (normalized === email || normalized === email.split('@')[0]))) {
+    throw new Error('Choose a display name that is not your email, email prefix, or Student.')
+  }
 
   const { error } = await supabase.from('users').update({ name: trimmed }).eq('user_id', user.id)
   if (error) throw error

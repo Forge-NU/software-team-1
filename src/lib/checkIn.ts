@@ -213,7 +213,9 @@ function toSpotSummary(
   origin: SearchOrigin,
 ): SpotSummary {
   // Only show crowd and noise if the post is recent.
-  const status = spot.is_current ? crowdStatus(spot.crowd_level_id) : null;
+  const status = spot.freshness === "current"
+    ? crowdStatus(spot.crowd_level_id)
+    : null;
 
   return {
     locationId: spot.location_id,
@@ -223,9 +225,9 @@ function toSpotSummary(
     status: status?.label ?? null,
     statusTone: status?.tone,
 
-    reportedAt: spot.is_current ? spot.last_updated_at : null,
+    reportedAt: spot.freshness === "current" ? spot.last_updated_at : null,
 
-    noiseLabel: spot.is_current ? spot.noise_level : null,
+    noiseLabel: spot.freshness === "current" ? spot.noise_level : null,
 
     // Don't show misleading walk times from fallback coordinates.
     walkMinutes: origin.isFallback ? null : Math.max(
@@ -367,7 +369,9 @@ export async function generateThumbnail(
     );
   }
 
-  throw new Error("Could not generate a thumbnail under 50 KB");
+  throw new Error(
+    "Could not generate a thumbnail under 50 KB",
+  );
 }
 
 // ---------- Submit ----------

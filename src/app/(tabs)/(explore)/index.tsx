@@ -1,14 +1,16 @@
-import { router } from 'expo-router';
+import { router, Stack } from 'expo-router';
 
 import { spotHref } from '@/navigation/SpotRoutes';
 import ExploreScreen from '@/screens/ExploreScreen';
 
 export default function ExploreRoute() {
   return (
-    <ExploreScreen
-      onOpenFilters={() => router.push('/filters')}
-      onOpenSearch={() => router.push('/search')}
-      onOpenSpot={(id) => router.push(spotHref('', id))}
-    />
+    <>
+      <Stack.Screen options={{ headerShown: false }} />
+      <ExploreScreen
+        onOpenFilters={() => router.push('/filters')}
+        onOpenSpot={(id) => router.push(spotHref('', id))}
+      />
+    </>
   );
 }

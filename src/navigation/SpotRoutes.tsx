@@ -1,6 +1,8 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 
+import { useCheckIn } from '@/context/CheckInContext';
 import { openDirections } from '@/lib/openDirections';
+import { checkInHref } from '@/navigation/CheckInRoutes';
 import PhotoGalleryScreen from '@/screens/PhotoGalleryScreen';
 import SpotDetailScreen from '@/screens/SpotDetailScreen';
 
@@ -9,7 +11,7 @@ import SpotDetailScreen from '@/screens/SpotDetailScreen';
  * pushed in the tab you're in and the tab bar stays visible. Each tab's stack has thin
  * route files (spot/[id].tsx, spot/photos/[id].tsx) that render these with its `base`.
  */
-export type TabBase = '' | '/feed' | '/saved' | '/check-in' | '/profile';
+export type TabBase = '' | '/feed' | '/saved' | '/profile';
 
 /** Path to a spot inside a tab, e.g. spotHref('/profile', 3) → "/profile/spot/3". */
 export function spotHref(base: TabBase, locationId: number) {
@@ -18,6 +20,7 @@ export function spotHref(base: TabBase, locationId: number) {
 
 export function SpotDetailRoute({ base }: { base: TabBase }) {
   const router = useRouter();
+  const { startAt } = useCheckIn();
   const { id } = useLocalSearchParams<{ id: string }>();
   const locationId = Number(id);
 
@@ -27,12 +30,15 @@ export function SpotDetailRoute({ base }: { base: TabBase }) {
       <SpotDetailScreen
         locationId={locationId}
         onBack={router.back}
-        onSeeAllPhotos={() => router.push(`${base}/spot/photos/${locationId}`)}
-        // Check in skips search and starts at this spot, showing its name
-        onCheckIn={(_, name) =>
-          router.navigate({ pathname: '/check-in', params: { locationId: String(locationId), name } })
+        onSeeAllPhotos={(_, photoId) =>
+          router.push(`${base}/spot/photos/${locationId}${photoId ? `?photoId=${photoId}` : ''}`)
         }
-        onGetDirections={(location) => openDirections(location.latitude, location.longitude)}
+        // Starts a fresh check-in at this spot, pushed in this tab
+        onCheckIn={(_, name) => {
+          startAt({ locationId, name, seatingId: null });
+          router.push(checkInHref(base));
+        }}
+        onGetDirections={openDirections}
       />
     </>
   );
@@ -40,12 +46,16 @@ export function SpotDetailRoute({ base }: { base: TabBase }) {
 
 export function SpotPhotosRoute() {
   const router = useRouter();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, photoId } = useLocalSearchParams<{ id: string; photoId?: string }>();
 
   return (
     <>
       <Stack.Screen options={{ title: 'Recent photos' }} />
-      <PhotoGalleryScreen locationId={Number(id)} onBack={router.back} />
+      <PhotoGalleryScreen
+        locationId={Number(id)}
+        initialPhotoId={photoId ? Number(photoId) : undefined}
+        onBack={router.back}
+      />
     </>
   );
 }

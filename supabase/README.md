@@ -12,6 +12,7 @@ supabase/
   tests/
     database/          schema tests against the real migrations
     delete-account/    delete-account Edge Function handler tests
+    cleanup-orphaned-photos/  cleanup-orphaned-photos Edge Function handler tests
     osm/               OpenStreetMap importer tests
     lib/               app client (src/lib) tests
 ```
@@ -58,7 +59,7 @@ Then regenerate the types (below) and commit them with the migration.
 
 ### Users
 
-`public.users` is the only identity table. `handle_new_user()` creates one row per sign-up, with `name` taken from the sign-up metadata's `name` key (falling back to the part of the email before the @). Every other table that belongs to a user references `public.users`, and author names come from `users.name`.
+`public.users` is the only identity table. `handle_new_user()` creates one row per sign-up, with `name` taken from the sign-up metadata's `name` key (falling back to the neutral name Student). Every other table that belongs to a user references `public.users`, and author names come from `users.name`.
 
 ### Generated types
 
@@ -105,6 +106,31 @@ npx supabase functions serve delete-account   # local; CLI injects URL, anon, an
 npx supabase functions deploy delete-account  # hosted; service role is already a project secret
 ```
 
+## Orphaned photo cleanup (`cleanup-orphaned-photos`)
+
+Photo files can outlive their rows: deleting a location cascades to `post` and `post_photo` but not to the files, and an upload can be left behind if the app is killed before `create_post` runs. Once a day, the `cleanup-orphaned-photos` Edge Function removes files in `post-photos` and `review-photos` that have no `post_photo` / `review_photo` row and are **older than 24 hours** (so uploads still in progress are never touched).
+
+- `public.orphaned_photos()` finds the files (service role only, up to 1000 per run). The function removes them through the Storage API in batches of 100.
+- It's called with `Authorization: Bearer <CRON_SECRET>`, not a user JWT (`verify_jwt = false` in `config.toml`).
+- `{"dryRun": true}` (or an empty body) only lists what it would remove. `{"dryRun": false}` removes them. Both log the counts per bucket.
+
+Setup on the hosted project (once):
+
+```bash
+openssl rand -hex 32                                            # make a secret
+npx supabase secrets set CRON_SECRET=<that secret>
+npx supabase functions deploy cleanup-orphaned-photos
+```
+
+Check what it would remove before scheduling it:
+
+```bash
+curl -X POST https://<project-ref>.supabase.co/functions/v1/cleanup-orphaned-photos \
+  -H "Authorization: Bearer <CRON_SECRET>" -d '{"dryRun": true}'
+```
+
+Then schedule it in the dashboard under **Integrations → Cron → Create job**: type **Supabase Edge Function**, `cleanup-orphaned-photos`, method `POST`, schedule `0 8 * * *` (daily, 3–4am Boston), header `Authorization: Bearer <CRON_SECRET>`, body `{"dryRun": false}`. Runs and their logs show under the job's history and the function's logs. The secret lives only in the function's secrets and the cron job, never in the repo or the app.
+
 ## Importing places from OpenStreetMap
 
 `scripts/import_osm.ts` fetches libraries, cafes, coworking spaces and campus buildings around Boston from the [Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API) and saves them with `upsert_osm_places`. It replaced the Google Places edge function, since Google's terms don't allow keeping place details in our own database.
@@ -145,3 +171,20 @@ npm run test:backend
 `tests/database/db.ts` stands in for the parts of Supabase the migrations rely on (`auth.users`, `auth.uid()`, the `anon` and `authenticated` roles, `storage`, and the `extensions` schema) and loads PGlite's PostGIS extension. Each test runs inside a transaction that is rolled back afterward, so tests don't affect each other. Use `seed(db)` for a starting admin, two students, and a location with an area and seat, and `db.as(userId)` to run a query as that user (`null` for signed out).
 
 `deno.json` maps `src/lib/supabase.ts` (which reads Expo env vars) to `tests/lib/supabase.ts`, a client pointed at a fake URL that tests answer by stubbing `fetch`.
+
+## CI
+
+Pull requests run these checks. The workflow does not use repository secrets and does not connect to the hosted project. Local Supabase on the runner uses the CLI's built-in demo keys.
+
+```bash
+npm run test:backend
+npx supabase start
+npx supabase db reset
+npx supabase gen types typescript --local --schema public > database.types.ts
+npx tsc --noEmit
+```
+
+- `npm run test:backend` runs the Deno tests above. They use an in-memory database, so this command does not need Docker.
+- `npx supabase start` followed by `npx supabase db reset` applies every file in `migrations/` to an empty database. A migration that does not apply cleanly, including one that conflicts with an earlier migration, fails the check. Lookup rows already live in migrations, and `config.toml` only warns when `seed.sql` is absent.
+- `npx supabase gen types typescript --local --schema public` must match the committed `database.types.ts` at the repo root. The check fails when that file is missing or when a schema change is committed without regenerating it.
+- `npx tsc --noEmit` typechecks the app.

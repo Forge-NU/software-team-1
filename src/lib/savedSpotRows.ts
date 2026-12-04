@@ -1,5 +1,8 @@
+// Pure mapping for saved spots. Only pure, React-free imports, so the backend
+// tests can run it (same approach as exploreRanking.ts).
+
 import type { Address, Location } from "../types/location.ts";
-import { RECENT_MINUTES } from "./exploreRanking.ts";
+import { type SpotFreshness, spotFreshness } from "./spotFormat.ts";
 
 type LocationFields = Pick<
   Location,
@@ -17,15 +20,14 @@ export interface SavedSpot extends LocationFields, AddressFields {
   /** When the user saved it. */
   saved_at: string;
 
-  /** False means no recent updates. */
-  is_current: boolean;
+  freshness: SpotFreshness;
 
   crowd_level_id: number | null;
   crowd_level: string | null;
   noise_level_id: number | null;
   noise_level: string | null;
 
-  /** Time of the most recent report. */
+  /** Time of the most recent report, even if it is no longer current. */
   last_updated_at: string | null;
 
   // B-23: Photo paths and URLs for saved spot cards.
@@ -71,14 +73,13 @@ function latest(posts: SavedSpotPost[]): SavedSpotPost | null {
 
 /**
  * Turns saved_spot rows into SavedSpots.
- * A post only counts as current within RECENT_MINUTES.
+ * Uses spot freshness to describe how recent the latest report is.
  */
 export function toSavedSpots(
   rows: SavedSpotRow[],
   now: Date,
 ): SavedSpot[] {
   const nowMs = now.getTime();
-  const windowMs = RECENT_MINUTES * 60_000;
 
   return rows.flatMap((row) => {
     const loc = row.location;
@@ -90,10 +91,6 @@ export function toSavedSpots(
         (p) => Date.parse(p.created_at) <= nowMs,
       ),
     );
-
-    const current = post && nowMs - Date.parse(post.created_at) < windowMs
-      ? post
-      : null;
 
     // Find the newest photo from the latest post.
     const photo = [...(post?.post_photo ?? [])]
@@ -110,13 +107,19 @@ export function toSavedSpots(
         street_one: loc.address?.street_one ?? null,
         city: loc.address?.city ?? null,
         saved_at: row.created_at,
-        is_current: current != null,
-        crowd_level_id: current?.crowd_level_id ?? null,
-        crowd_level: current?.crowd_level?.label ?? null,
-        noise_level_id: current?.noise_level_id ?? null,
-        noise_level: current?.noise_level?.label ?? null,
+
+        freshness: spotFreshness(
+          post?.created_at ?? null,
+          nowMs,
+        ),
+
+        crowd_level_id: post?.crowd_level_id ?? null,
+        crowd_level: post?.crowd_level?.label ?? null,
+        noise_level_id: post?.noise_level_id ?? null,
+        noise_level: post?.noise_level?.label ?? null,
         last_updated_at: post?.created_at ?? null,
 
+        // B-23: URLs are populated by savedSpots.ts.
         latest_photo_path: photo?.storage_path ?? null,
         latest_photo_url: null,
         thumb_url: null,

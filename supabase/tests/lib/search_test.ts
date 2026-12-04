@@ -43,19 +43,24 @@ Deno.test('toSearchSpots', async (t) => {
   await t.step('a recent post is current, with its status and freshness timestamp', () => {
     const [spot] = toSearchSpots([row(1, 'Snell Library', [post(minutesAgo(10), 4, 'a.jpg')])], null, NOW)
     assertEquals(
-      [spot.is_current, spot.crowd_level_id, spot.last_updated_at, spot.latest_photo_path],
-      [true, 4, minutesAgo(10), 'a.jpg'],
+      [spot.freshness, spot.crowd_level_id, spot.last_updated_at, spot.latest_photo_path],
+      ['current', 4, minutesAgo(10), 'a.jpg'],
     )
   })
 
-  await t.step('an old post is "no recent updates", but keeps its freshness timestamp', () => {
-    const [spot] = toSearchSpots([row(1, 'Snell Library', [post(minutesAgo(200))])], null, NOW)
-    assertEquals([spot.is_current, spot.crowd_level, spot.last_updated_at], [false, null, minutesAgo(200)])
+  await t.step('an old post is stale, but keeps its status and freshness timestamp', () => {
+    const [spot] = toSearchSpots([row(1, 'Snell Library', [post(minutesAgo(200), 4)])], null, NOW)
+    assertEquals([spot.freshness, spot.crowd_level_id, spot.last_updated_at], ['stale', 4, minutesAgo(200)])
+  })
+
+  await t.step('a post older than a day is outdated', () => {
+    const [spot] = toSearchSpots([row(1, 'Snell Library', [post(minutesAgo(25 * 60))])], null, NOW)
+    assertEquals(spot.freshness, 'outdated')
   })
 
   await t.step('a spot with no posts has no status and no timestamp', () => {
     const [spot] = toSearchSpots([row(1, 'Snell Library')], null, NOW)
-    assertEquals([spot.is_current, spot.last_updated_at], [false, null])
+    assertEquals([spot.freshness, spot.last_updated_at], ['outdated', null])
   })
 
   await t.step("keeps the database's order", () => {
