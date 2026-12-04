@@ -1,6 +1,6 @@
 import React, { createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { getMyProfile, getPreferences, updateDisplayName, updatePreferences } from '../lib/profile'
+import { getMyProfile, getPreferences, updateBio, updateDisplayName, updatePreferences } from '../lib/profile'
 import type { Preferences, Profile } from '../types/profile'
 
 interface ProfileContextValue {
@@ -8,6 +8,8 @@ interface ProfileContextValue {
   loading: boolean
   refresh: () => Promise<void>
   setDisplayName: (name: string) => Promise<void>
+  /** Saves About Me and shows it everywhere. Throws on failure. */
+  setBio: (bio: string) => Promise<void>
   /** Null until first loaded. Kept between screens so they can show it while refreshing. */
   preferences: Preferences | null
   /** Fetches the latest preferences without clearing the ones already shown. Throws on failure. */
@@ -94,9 +96,14 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     setProfile((prev) => (prev ? { ...prev, displayName: saved } : prev))
   }, [])
 
+  const setBio = useCallback(async (bio: string) => {
+    const saved = await updateBio(bio)
+    setProfile((prev) => (prev ? { ...prev, bio: saved } : prev))
+  }, [])
+
   return (
     <ProfileContext.Provider
-      value={{ profile, loading, refresh, setDisplayName, preferences, refreshPreferences, savePreferences }}
+      value={{ profile, loading, refresh, setDisplayName, setBio, preferences, refreshPreferences, savePreferences }}
     >
       {children}
     </ProfileContext.Provider>
