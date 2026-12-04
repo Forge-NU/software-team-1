@@ -10,6 +10,11 @@ export function plural(n: number, word: string, pluralWord = `${word}s`): string
   return `${n} ${n === 1 ? word : pluralWord}`
 }
 
+/** A poster's name as shown on posts and photos; people without one show as "Anonymous". */
+export function authorName(name: string | null | undefined): string {
+  return name || 'Anonymous'
+}
+
 export function formatDistance(meters: number, long = false): string {
   const miles = meters / METERS_PER_MILE
   if (miles < 0.1) return long ? 'less than 0.1 miles' : '< 0.1 mi'

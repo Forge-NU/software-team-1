@@ -26,7 +26,7 @@ export function SpotDetailRoute({ base }: { base: TabBase }) {
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Spot detail' }} />
+      {/* No title here: SpotDetailScreen sets it to the spot's name */}
       <SpotDetailScreen
         locationId={locationId}
         onBack={router.back}
@@ -50,7 +50,7 @@ export function SpotPhotosRoute() {
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Recent photos' }} />
+      {/* No title here: PhotoGalleryScreen sets it to the spot's name */}
       <PhotoGalleryScreen
         locationId={Number(id)}
         initialPhotoId={photoId ? Number(photoId) : undefined}
