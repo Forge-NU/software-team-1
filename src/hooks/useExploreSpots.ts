@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { DEFAULT_EXPLORE_ORIGIN, EXPLORE_RADIUS_METERS } from '@/constants/explore';
-import type { ExploreFilters, ExploreSpot } from '@/lib/exploreRanking';
+import type { ExploreFilters, ExploreSpot, RankPreferences } from '@/lib/exploreRanking';
 import { getExploreSpots } from '@/lib/exploreSource';
 
 export interface UseExploreSpotsOptions {
@@ -9,6 +9,8 @@ export interface UseExploreSpotsOptions {
   sort?: 'best' | 'distance';
   latitude?: number;
   longitude?: number;
+  /** The user's study preferences; personalizes 'best' ranking (B-25). */
+  preferences?: RankPreferences | null;
 }
 
 /**
@@ -20,6 +22,7 @@ export function useExploreSpots({
   sort = 'distance',
   latitude = DEFAULT_EXPLORE_ORIGIN.latitude,
   longitude = DEFAULT_EXPLORE_ORIGIN.longitude,
+  preferences = null,
 }: UseExploreSpotsOptions = {}) {
   const [spots, setSpots] = useState<ExploreSpot[]>([]);
   const [loading, setLoading] = useState(true);
@@ -27,6 +30,12 @@ export function useExploreSpots({
   const requestId = useRef(0);
   // Compare by value, so a new filters object with the same contents doesn't refetch
   const filtersKey = JSON.stringify(filters ?? {});
+  // Only the fields ranking uses, so e.g. toggling notifications doesn't refetch
+  const preferencesKey = JSON.stringify(
+    preferences
+      ? { preferredNoise: preferences.preferredNoise, preferredAmenities: preferences.preferredAmenities }
+      : null,
+  );
 
   const load = useCallback(async () => {
     // Only the newest request may update state, in case filters change mid-fetch
@@ -39,6 +48,7 @@ export function useExploreSpots({
         radiusMeters: EXPLORE_RADIUS_METERS,
         filters: JSON.parse(filtersKey) as ExploreFilters,
         sort,
+        preferences: JSON.parse(preferencesKey) as RankPreferences | null,
       };
       // Mock or live data, switched in one place by USE_MOCK_DATA in exploreSource
       const result = await getExploreSpots(params);
@@ -51,7 +61,7 @@ export function useExploreSpots({
     } finally {
       if (id === requestId.current) setLoading(false);
     }
-  }, [filtersKey, sort, latitude, longitude]);
+  }, [filtersKey, preferencesKey, sort, latitude, longitude]);
 
   useEffect(() => {
     load();

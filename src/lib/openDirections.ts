@@ -4,7 +4,25 @@ import { Alert, Linking, Platform } from 'react-native';
 import type { Location } from '../types/location';
 import { formatAddress } from './spot';
 
-export const MAP_CHOICE_KEY ='preferredMapApp';
+export const MAP_CHOICE_KEY = 'preferredMapApp';
+
+// 'ask' means the user chose "Ask every time" in Settings, so a pick from the prompt isn't saved
+export const MAP_CHOICES = {
+  apple: 'Apple Maps',
+  google: 'Google Maps',
+  ask: 'Ask every time',
+} as const;
+
+export type MapChoice = keyof typeof MAP_CHOICES;
+type MapApp = Exclude<MapChoice, 'ask'>;
+
+// The saved iOS choice, or null when the user hasn't chosen yet (the first prompt saves their pick)
+export async function getPreferredMapApp(): Promise<MapChoice | null> {
+  const saved = await AsyncStorage.getItem(MAP_CHOICE_KEY).catch(() => null);
+  return saved && Object.hasOwn(MAP_CHOICES, saved) ? (saved as MapChoice) : null;
+}
+
+export const setPreferredMapApp = (choice: MapChoice) => AsyncStorage.setItem(MAP_CHOICE_KEY, choice);
 
 export type DirectionsDestination = Pick<
   Location,
@@ -46,21 +64,25 @@ export async function openDirections(spot: DirectionsDestination) {
 
   if (Platform.OS === 'ios') {
   // IOS: First use prompts the user if they'd want Apple Maps or Google Maps directions,
-  // and then all future uses will open in the preferred app
-    const saved = await AsyncStorage.getItem(MAP_CHOICE_KEY).catch(() => null);
-    if (saved === 'apple') return Linking.openURL(appleUrl);
-    if (saved === 'google') return Linking.openURL(googleUrl);
+  // and then all future uses will open in the preferred app (unless they chose "Ask every time")
+    const urls: Record<MapApp, string> = { apple: appleUrl, google: googleUrl };
+    const saved = await getPreferredMapApp();
+    if (saved && saved !== 'ask') return Linking.openURL(urls[saved]);
 
-    const choose = (choice: 'apple' | 'google') => {
-      AsyncStorage.setItem(MAP_CHOICE_KEY, choice).catch(() => {});
-      return Linking.openURL(choice === 'apple' ? appleUrl : googleUrl);
+    const choose = (app: MapApp) => {
+      if (!saved) setPreferredMapApp(app).catch(() => {});
+      return Linking.openURL(urls[app]);
     };
 
-    Alert.alert('Get directions', 'Choose a default map app', [
-      { text: 'Apple Maps', onPress: () => choose('apple') },
-      { text: 'Google Maps', onPress: () => choose('google') },
-      { text: 'Cancel', style: 'cancel' },
-    ]);
+    Alert.alert(
+      'Get directions',
+      saved ? 'Choose a map app.' : 'Choose a default map app. You can change this later in Settings.',
+      [
+        { text: MAP_CHOICES.apple, onPress: () => choose('apple') },
+        { text: MAP_CHOICES.google, onPress: () => choose('google') },
+        { text: 'Cancel', style: 'cancel' },
+      ],
+    );
     return;
   }
 

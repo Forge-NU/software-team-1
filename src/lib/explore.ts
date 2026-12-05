@@ -6,17 +6,21 @@ import {
   type LocationRow,
   rankSpots,
 } from "./exploreRanking";
+import { supabase } from './supabase'
+import { type ExploreFilters, type ExploreSpot, type LocationRow, type RankPreferences, rankSpots } from './exploreRanking'
 
 export type { ExploreFilters, ExploreSpot } from "./exploreRanking";
 
 export interface ExploreParams {
-  latitude: number;
-  longitude: number;
-  radiusMeters?: number;
-  filters?: ExploreFilters;
-  search?: string;
-  sort?: "best" | "distance";
-  limit?: number;
+  latitude: number
+  longitude: number
+  radiusMeters?: number
+  filters?: ExploreFilters
+  search?: string
+  sort?: 'best' | 'distance'
+  limit?: number
+  /** The user's study preferences, to personalize 'best' (B-25). */
+  preferences?: RankPreferences | null
 }
 
 const PHOTO_BUCKET = "post-photos";

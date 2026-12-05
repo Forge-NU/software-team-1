@@ -74,6 +74,8 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     refresh()
+    // Explore ranks with these (B-25). Signed out, this fails and preferences stay null.
+    refreshPreferences().catch(() => {})
     const { data: sub } = supabase.auth.onAuthStateChange((event) => {
       if (event === 'SIGNED_OUT') {
         setProfile(null)
@@ -84,10 +86,11 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       if (event === 'SIGNED_IN') {
         setLoading(true)
         refresh()
+        refreshPreferences().catch(() => {})
       }
     })
     return () => sub.subscription.unsubscribe()
-  }, [refresh, setPreferences])
+  }, [refresh, refreshPreferences, setPreferences])
 
   const setDisplayName = useCallback(async (name: string) => {
     const saved = await updateDisplayName(name)
