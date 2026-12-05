@@ -6,7 +6,8 @@ import { Feather } from '@expo/vector-icons';
 import { FormMessage } from '@/components/FormMessage';
 import { Button, Screen, Text } from '@/components/ui';
 import { ATMOSPHERE_NOISE_LEVEL, type AmenityId as Amenity } from '@/constants/lookups';
-import { getPreferences, updatePreferences } from '@/lib/profile';
+import { useProfile } from '@/context/ProfileContext';
+import { getPreferences } from '@/lib/profile';
 import { colors } from '@/theme';
 
 type Atmosphere = keyof typeof ATMOSPHERE_NOISE_LEVEL;
@@ -35,6 +36,8 @@ function atmosphereFor(noiseLevel: number | null): Atmosphere | null {
  */
 export default function PreferencesScreen() {
   const router = useRouter();
+  // Saving through ProfileContext updates the copy Explore ranks with (B-25)
+  const { savePreferences } = useProfile();
   const [atmosphere, setAtmosphere] = useState<Atmosphere | null>(null);
   const [amenities, setAmenities] = useState<Amenity[]>([]);
   const [saving, setSaving] = useState(false);
@@ -69,7 +72,7 @@ export default function PreferencesScreen() {
     setError(null);
     try {
       // Leaves the notification setting alone; that lives in Settings
-      await updatePreferences({
+      await savePreferences({
         preferredNoise: atmosphere ? ATMOSPHERE_NOISE_LEVEL[atmosphere] : null,
         preferredAmenities: amenities,
       });
