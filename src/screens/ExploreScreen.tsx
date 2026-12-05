@@ -34,6 +34,7 @@ import { EXPLORE_SORT } from '../constants/explore';
 
 import { getUnsupportedLabels, useFilters } from '../context/FiltersContext';
 import { hasActiveFilters, useExploreSpots } from '../hooks/useExploreSpots';
+import { useProfile } from '../context/ProfileContext';
 import { toExploreFilters } from '../lib/filterAdapter';
 import { NU_CAMPUS } from '../lib/exploreSource';
 
@@ -79,11 +80,13 @@ export default function ExploreScreen({
     // Refetches when filters change (including chip removal).
     // No pull-to-refresh here: the redesigned Explore sheet makes that gesture
     // fight sheet height changes; map-area refresh can land later separately.
+    const { preferences } = useProfile();
     const { spots, loading, error, refresh } = useExploreSpots({
         filters: exploreFilters,
         sort: EXPLORE_SORT,
         latitude,
         longitude,
+        preferences,
     });
 
     const insets = useSafeAreaInsets();

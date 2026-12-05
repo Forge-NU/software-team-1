@@ -19,12 +19,30 @@ export const CHARGERS_OUTLET_LEVEL_ID = 2
 export const EMPTY_CROWD_LEVEL_ID = 1
 export const PACKED_CROWD_LEVEL_ID = 5
 
+// B-25: study preferences nudge 'best' ranking. A boost only ever adds to the score, so
+// preferences reorder spots but never hide one, and no preferences means no change.
+/** Added when the spot's noise matches the preferred noise exactly; half when one level off. */
+export const NOISE_PREFERENCE_BOOST = 0.1
+/** Added for each preferred amenity the spot is known to have. Unknown amenities add nothing. */
+export const AMENITY_PREFERENCE_BOOST = 0.05
+
 export interface ExploreFilters {
   quiet?: boolean
   groupStudy?: boolean
   locationTypes?: string[]
   chargers?: boolean
   priceRangeIds?: number[]
+}
+
+/**
+ * The parts of a user's study preferences that affect ranking. A Preferences object
+ * from profile.ts fits this shape (kept local so this file stays free of app imports).
+ */
+export interface RankPreferences {
+  /** A noise_level id, or null for no preference. */
+  preferredNoise: number | null
+  /** Amenity ids, e.g. 'outlets'. */
+  preferredAmenities: readonly string[]
 }
 
 export interface RankOptions {
@@ -35,6 +53,8 @@ export interface RankOptions {
   sort?: 'best' | 'distance'
   limit?: number
   now?: Date
+  /** The signed-in user's study preferences; omit for no personalization. */
+  preferences?: RankPreferences | null
 }
 
 type LocationFields = Pick<
@@ -95,6 +115,45 @@ function latest<T>(items: T[], time: (item: T) => string): T | null {
 }
 
 /**
+ * Extra score from the user's study preferences (B-25). Never negative.
+ *
+ *   noise      the spot's current noise report, or Quiet (2) when there is none but an
+ *              area's noise_policy mentions quiet or silent. Exact match adds the full
+ *              NOISE_PREFERENCE_BOOST, one level off adds half, otherwise nothing.
+ *              Unknown noise adds nothing.
+ *   amenities  AMENITY_PREFERENCE_BOOST per preferred amenity the spot is known to have.
+ *              Only outlets have data so far (seating_area.outlet_level_id, Some or more);
+ *              Wi-Fi, whiteboards and food add nothing until B-10 adds their data.
+ */
+export function preferenceBoost(
+  row: LocationRow,
+  currentNoiseLevelId: number | null,
+  prefs: RankPreferences | null | undefined,
+): number {
+  if (!prefs) return 0
+  let boost = 0
+
+  if (prefs.preferredNoise != null) {
+    const quietPolicy = row.area.some((a) => /quiet|silent/i.test(a.noise_policy ?? ''))
+    const noise = currentNoiseLevelId ?? (quietPolicy ? QUIET_NOISE_LEVEL_ID : null)
+    if (noise != null) {
+      const levelsOff = Math.abs(noise - prefs.preferredNoise)
+      if (levelsOff === 0) boost += NOISE_PREFERENCE_BOOST
+      else if (levelsOff === 1) boost += NOISE_PREFERENCE_BOOST / 2
+    }
+  }
+
+  for (const amenity of prefs.preferredAmenities) {
+    if (amenity === 'outlets' && row.seating_area.some((s) => s.outlet_level_id >= CHARGERS_OUTLET_LEVEL_ID)) {
+      boost += AMENITY_PREFERENCE_BOOST
+    }
+    // Other amenities have no data yet, so they neither boost nor penalize.
+  }
+
+  return boost
+}
+
+/**
  * Filter definitions:
  *   quiet        latest current post is Silent/Quiet (<= 2); with no current noise
  *                report, an area whose noise_policy mentions quiet or silent
@@ -104,7 +163,8 @@ function latest<T>(items: T[], time: (item: T) => string): T | null {
  *
  * "Current" means a post within RECENT_MINUTES; the latest one wins.
  * 'best' scores lower crowd (50%), freshness (20%) and closeness (30%), so spots without
- * a current post only score on closeness. 'distance' is nearest first.
+ * a current post only score on closeness, plus a small boost for matching the user's
+ * study preferences (see preferenceBoost). 'distance' is nearest first.
  */
 export function rankSpots(rows: LocationRow[], opts: RankOptions): ExploreSpot[] {
   const f = opts.filters ?? {}
@@ -132,10 +192,12 @@ export function rankSpots(rows: LocationRow[], opts: RankOptions): ExploreSpot[]
     }
 
     const photo = latest(row.post.flatMap((p) => p.post_photo), (p) => p.created_at)
+    const currentNoise = isCurrent ? rankings?.noise_level_id ?? null : null
     const score =
       0.3 * Math.max(0, 1 - distance / Math.max(opts.radiusMeters, 1)) +
       // Only current rankings score, a stale fallback is for display, not ranking
-      (isCurrent && rankings ? (0.5 * (PACKED_CROWD_LEVEL_ID - rankings.crowd_level_id)) / (PACKED_CROWD_LEVEL_ID - EMPTY_CROWD_LEVEL_ID) + 0.2 * (1 - age / windowMs) : 0)
+      (isCurrent && rankings ? (0.5 * (PACKED_CROWD_LEVEL_ID - rankings.crowd_level_id)) / (PACKED_CROWD_LEVEL_ID - EMPTY_CROWD_LEVEL_ID) + 0.2 * (1 - age / windowMs) : 0) +
+      preferenceBoost(row, currentNoise, opts.preferences)
 
     spots.push({
       location_id: row.location_id,
