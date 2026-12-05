@@ -1,23 +1,31 @@
 // Pure filtering and ranking for Explore. Imports only types and other pure, React-free
 // modules (with .ts extensions), so the backend Deno tests can run it.
 
-import type { Address, Location } from '../types/location.ts'
-import { getMostCommonValues } from './mostCommon.ts';
-import { isRecent, RECENT_MINUTES, spotFreshness, type SpotFreshness } from './spotFormat.ts';
+import type { Address, Location } from "../types/location.ts";
+import { getMostCommonValues } from "./mostCommon.ts";
+import {
+  isRecent,
+  RECENT_MINUTES,
+  type SpotFreshness,
+  spotFreshness,
+} from "./spotFormat.ts";
 
 // searchRanking.ts and savedSpotRows.ts import it from here.
-export { RECENT_MINUTES }
+export { RECENT_MINUTES };
 
 // Lookup ids from seed_lookups. Update these if those rows change.
 /** noise_level 'Quiet'; Silent and Quiet count as quiet. */
-export const QUIET_NOISE_LEVEL_ID = 2
+export const QUIET_NOISE_LEVEL_ID = 2;
+
 /** capacity 'Small (2-4)'; this size or larger fits a group. */
-export const GROUP_CAPACITY_ID = 2
+export const GROUP_CAPACITY_ID = 2;
+
 /** outlet_level 'Some'; Some and Plenty count as having chargers. */
-export const CHARGERS_OUTLET_LEVEL_ID = 2
+export const CHARGERS_OUTLET_LEVEL_ID = 2;
+
 /** crowd_level runs from 'Empty' to 'Packed'. */
-export const EMPTY_CROWD_LEVEL_ID = 1
-export const PACKED_CROWD_LEVEL_ID = 5
+export const EMPTY_CROWD_LEVEL_ID = 1;
+export const PACKED_CROWD_LEVEL_ID = 5;
 
 // B-25: study preferences nudge 'best' ranking. A boost only ever adds to the score, so
 // preferences reorder spots but never hide one, and no preferences means no change.
@@ -27,11 +35,11 @@ export const NOISE_PREFERENCE_BOOST = 0.1
 export const AMENITY_PREFERENCE_BOOST = 0.05
 
 export interface ExploreFilters {
-  quiet?: boolean
-  groupStudy?: boolean
-  locationTypes?: string[]
-  chargers?: boolean
-  priceRangeIds?: number[]
+  quiet?: boolean;
+  groupStudy?: boolean;
+  locationTypes?: string[];
+  chargers?: boolean;
+  priceRangeIds?: number[];
 }
 
 /**
@@ -59,59 +67,92 @@ export interface RankOptions {
 
 type LocationFields = Pick<
   Location,
-  'location_id' | 'name' | 'location_type' | 'campus' | 'price_range_id' | 'latitude' | 'longitude'
->
+  | "location_id"
+  | "name"
+  | "location_type"
+  | "campus"
+  | "price_range_id"
+  | "latitude"
+  | "longitude"
+>;
 
 export interface PostRow extends Rankings {
-  created_at: string
-  post_photo: { storage_path: string; created_at: string }[]
+  created_at: string;
+  post_photo: {
+    storage_path: string;
+    created_at: string;
+  }[];
 }
 
 interface Rankings {
-  crowd_level_id: number
-  noise_level_id: number | null
-  crowd_level: { label: string } | null
-  noise_level: { label: string } | null
+  crowd_level_id: number;
+  noise_level_id: number | null;
+  crowd_level: { label: string } | null;
+  noise_level: { label: string } | null;
 }
 
 export interface LocationRow extends LocationFields {
-  address: Pick<Address, 'street_one' | 'city'> | null
-  area: { noise_policy: string | null }[]
+  address: Pick<Address, "street_one" | "city"> | null;
+  area: { noise_policy: string | null }[];
   seating_area: {
-    seat_type: string
-    capacity_id: number
-    outlet_level_id: number
-  }[]
-  post: PostRow[]
+    seat_type: string;
+    capacity_id: number;
+    outlet_level_id: number;
+  }[];
+  post: PostRow[];
 }
 
-export interface ExploreSpot extends LocationFields, Pick<Address, 'street_one' | 'city'> {
-  distance_meters: number
-  freshness: SpotFreshness
-  crowd_level_id: number | null
-  crowd_level: string | null
-  noise_level_id: number | null
-  noise_level: string | null
+export interface ExploreSpot
+  extends LocationFields, Pick<Address, "street_one" | "city"> {
+  distance_meters: number;
+  freshness: SpotFreshness;
+  crowd_level_id: number | null;
+  crowd_level: string | null;
+  noise_level_id: number | null;
+  noise_level: string | null;
+
   /** Most recent post, even if it is no longer current. */
-  last_updated_at: string | null
-  /** Path in the private post-photos bucket; exploreSpots signs it into latest_photo_url. */
-  latest_photo_path: string | null
-  latest_photo_url: string | null
-  score: number
+  last_updated_at: string | null;
+
+  /** Path in the private post-photos bucket. */
+  latest_photo_path: string | null;
+  latest_photo_url: string | null;
+
+  // Smaller image for Explore and other list screens.
+  thumb_url?: string | null;
+
+  score: number;
 }
 
-export function distanceMeters(lat1: number, lng1: number, lat2: number, lng2: number): number {
-  const rad = Math.PI / 180
-  const a =
-    Math.sin(((lat2 - lat1) * rad) / 2) ** 2 +
-    Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(((lng2 - lng1) * rad) / 2) ** 2
-  return 2 * 6371000 * Math.asin(Math.sqrt(a))
+export function distanceMeters(
+  lat1: number,
+  lng1: number,
+  lat2: number,
+  lng2: number,
+): number {
+  const rad = Math.PI / 180;
+
+  const a = Math.sin(((lat2 - lat1) * rad) / 2) ** 2 +
+    Math.cos(lat1 * rad) *
+      Math.cos(lat2 * rad) *
+      Math.sin(((lng2 - lng1) * rad) / 2) ** 2;
+
+  return 2 * 6371000 * Math.asin(Math.sqrt(a));
 }
 
-function latest<T>(items: T[], time: (item: T) => string): T | null {
-  let best: T | null = null
-  for (const item of items) if (!best || time(item) > time(best)) best = item
-  return best
+function latest<T>(
+  items: T[],
+  time: (item: T) => string,
+): T | null {
+  let best: T | null = null;
+
+  for (const item of items) {
+    if (!best || time(item) > time(best)) {
+      best = item;
+    }
+  }
+
+  return best;
 }
 
 /**
@@ -155,8 +196,8 @@ export function preferenceBoost(
 
 /**
  * Filter definitions:
- *   quiet        latest current post is Silent/Quiet (<= 2); with no current noise
- *                report, an area whose noise_policy mentions quiet or silent
+ *   quiet        current noise ranking is Silent/Quiet (<= 2);
+ *                with no current noise report, use quiet/silent area policies
  *   groupStudy   a seating area for 2+ people, or a study room
  *   chargers     a seating area with Some or Plenty outlets (>= 2)
  *   price        locations with unknown price are excluded
@@ -166,29 +207,86 @@ export function preferenceBoost(
  * a current post only score on closeness, plus a small boost for matching the user's
  * study preferences (see preferenceBoost). 'distance' is nearest first.
  */
-export function rankSpots(rows: LocationRow[], opts: RankOptions): ExploreSpot[] {
-  const f = opts.filters ?? {}
-  const now = (opts.now ?? new Date()).getTime()
-  const windowMs = RECENT_MINUTES * 60_000
-  const spots: ExploreSpot[] = []
+export function rankSpots(
+  rows: LocationRow[],
+  opts: RankOptions,
+): ExploreSpot[] {
+  const f = opts.filters ?? {};
+  const now = (opts.now ?? new Date()).getTime();
+  const windowMs = RECENT_MINUTES * 60_000;
+  const spots: ExploreSpot[] = [];
 
   for (const row of rows) {
-    // The radius is applied server side by nearby_locations, which does not return the
-    // distance itself. This is only for display and the closeness score.
-    const distance = distanceMeters(opts.latitude, opts.longitude, row.latitude, row.longitude)
-    if (f.locationTypes?.length && !f.locationTypes.includes(row.location_type)) continue
-    if (f.priceRangeIds?.length && (row.price_range_id == null || !f.priceRangeIds.includes(row.price_range_id))) continue
-    if (f.groupStudy && !row.seating_area.some((s) => s.capacity_id >= GROUP_CAPACITY_ID || s.seat_type === 'study_room')) continue
-    if (f.chargers && !row.seating_area.some((s) => s.outlet_level_id >= CHARGERS_OUTLET_LEVEL_ID)) continue
+    // The radius is applied server side by nearby_locations.
+    // This distance is only for display and the closeness score.
+    const distance = distanceMeters(
+      opts.latitude,
+      opts.longitude,
+      row.latitude,
+      row.longitude,
+    );
 
-    const [isCurrent, rankings] = getRankings(row.post, now)
-    const post = latest(row.post.filter((p) => Date.parse(p.created_at) <= now), (p) => p.created_at)
-    const age = post ? now - Date.parse(post.created_at) : Infinity
+    if (
+      f.locationTypes?.length &&
+      !f.locationTypes.includes(row.location_type)
+    ) {
+      continue;
+    }
+
+    if (
+      f.priceRangeIds?.length &&
+      (row.price_range_id == null ||
+        !f.priceRangeIds.includes(row.price_range_id))
+    ) {
+      continue;
+    }
+
+    if (
+      f.groupStudy &&
+      !row.seating_area.some(
+        (s) =>
+          s.capacity_id >= GROUP_CAPACITY_ID ||
+          s.seat_type === "study_room",
+      )
+    ) {
+      continue;
+    }
+
+    if (
+      f.chargers &&
+      !row.seating_area.some(
+        (s) => s.outlet_level_id >= CHARGERS_OUTLET_LEVEL_ID,
+      )
+    ) {
+      continue;
+    }
+
+    const [isCurrent, rankings] = getRankings(
+      row.post,
+      now,
+    );
+
+    const post = latest(
+      row.post.filter(
+        (p) => Date.parse(p.created_at) <= now,
+      ),
+      (p) => p.created_at,
+    );
+
+    const age = post ? now - Date.parse(post.created_at) : Infinity;
 
     if (f.quiet) {
-      const quietPolicy = row.area.some((a) => /quiet|silent/i.test(a.noise_policy ?? ''))
-      const noise = isCurrent ? rankings?.noise_level_id ?? null : null
-      if (noise == null ? !quietPolicy : noise > QUIET_NOISE_LEVEL_ID) continue
+      const quietPolicy = row.area.some((a) =>
+        /quiet|silent/i.test(a.noise_policy ?? "")
+      );
+
+      const noise = isCurrent ? rankings?.noise_level_id ?? null : null;
+
+      if (
+        noise == null ? !quietPolicy : noise > QUIET_NOISE_LEVEL_ID
+      ) {
+        continue;
+      }
     }
 
     const photo = latest(row.post.flatMap((p) => p.post_photo), (p) => p.created_at)
@@ -210,45 +308,91 @@ export function rankSpots(rows: LocationRow[], opts: RankOptions): ExploreSpot[]
       street_one: row.address?.street_one ?? null,
       city: row.address?.city ?? null,
       distance_meters: distance,
-      freshness: spotFreshness(post?.created_at ?? null, now),
+
+      freshness: spotFreshness(
+        post?.created_at ?? null,
+        now,
+      ),
+
       crowd_level_id: rankings?.crowd_level_id ?? null,
       crowd_level: rankings?.crowd_level?.label ?? null,
       noise_level_id: rankings?.noise_level_id ?? null,
       noise_level: rankings?.noise_level?.label ?? null,
-      last_updated_at: post?.created_at ?? null, // Uses latest post since rankings may be from different items
+
+      // Rankings may come from different posts.
+      last_updated_at: post?.created_at ?? null,
+
       latest_photo_path: photo?.storage_path ?? null,
       latest_photo_url: null,
+
       score,
-    })
+    });
   }
 
-  spots.sort((a, b) =>
-    (opts.sort === 'distance' ? 0 : b.score - a.score) || a.distance_meters - b.distance_meters || a.location_id - b.location_id,
-  )
-  return spots.slice(0, Math.min(Math.max(opts.limit ?? 20, 1), 50))
+  spots.sort(
+    (a, b) =>
+      (opts.sort === "distance" ? 0 : b.score - a.score) ||
+      a.distance_meters - b.distance_meters ||
+      a.location_id - b.location_id,
+  );
+
+  return spots.slice(
+    0,
+    Math.min(Math.max(opts.limit ?? 20, 1), 50),
+  );
 }
 
-function getRankings(posts: PostRow[], now: number): [boolean, Rankings | null] {
-  // Posts dated after `now` are ignored everywhere.
-  const pastPosts = posts.filter((p) => Date.parse(p.created_at) <= now)
-  const currentPosts = pastPosts.filter((p) => isRecent(p.created_at, now))
+function getRankings(
+  posts: PostRow[],
+  now: number,
+): [boolean, Rankings | null] {
+  // Posts dated after now are ignored for rankings.
+  const pastPosts = posts.filter(
+    (p) => Date.parse(p.created_at) <= now,
+  );
 
-  // If there are no current posts, fall back to the latest post
+  const currentPosts = pastPosts.filter((p) => isRecent(p.created_at, now));
+
+  // If there are no current posts, fall back to the latest post.
   if (currentPosts.length === 0) {
-    return [false, latest(pastPosts, (p) => p.created_at)]
+    return [
+      false,
+      latest(pastPosts, (p) => p.created_at),
+    ];
   }
 
-  // Get the most common individual rankings among current posts, or the latest one if there is a tie
-  const newestFirst = [...currentPosts].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
-  const mostCommonValues = getMostCommonValues(newestFirst, ['crowd_level_id', 'noise_level_id']);
+  // Get the most common individual rankings among current posts,
+  // or the latest one if there is a tie.
+  const newestFirst = [...currentPosts].sort(
+    (a, b) =>
+      Date.parse(b.created_at) -
+      Date.parse(a.created_at),
+  );
 
-  // TODO: Maybe rank basted on how current?
-  const rankings: Rankings | null = mostCommonValues.crowd_level_id !== null ? {
-    crowd_level_id: mostCommonValues.crowd_level_id,
-    noise_level_id: mostCommonValues.noise_level_id,
-    crowd_level: currentPosts.find((p) => p.crowd_level_id === mostCommonValues.crowd_level_id)?.crowd_level ?? null,
-    noise_level: currentPosts.find((p) => p.noise_level_id === mostCommonValues.noise_level_id)?.noise_level ?? null,
-  } : null;
+  const mostCommonValues = getMostCommonValues(
+    newestFirst,
+    ["crowd_level_id", "noise_level_id"],
+  );
+
+  const rankings: Rankings | null = mostCommonValues.crowd_level_id !== null
+    ? {
+      crowd_level_id: mostCommonValues.crowd_level_id,
+
+      noise_level_id: mostCommonValues.noise_level_id,
+
+      crowd_level: currentPosts.find(
+        (p) =>
+          p.crowd_level_id ===
+            mostCommonValues.crowd_level_id,
+      )?.crowd_level ?? null,
+
+      noise_level: currentPosts.find(
+        (p) =>
+          p.noise_level_id ===
+            mostCommonValues.noise_level_id,
+      )?.noise_level ?? null,
+    }
+    : null;
 
   return [true, rankings];
 }
