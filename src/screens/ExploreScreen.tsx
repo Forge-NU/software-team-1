@@ -80,7 +80,7 @@ export default function ExploreScreen({
     // No pull-to-refresh here: the redesigned Explore sheet makes that gesture
     // fight sheet height changes, so the list has a refresh button and refreshes on focus instead
     const { preferences } = useProfile();
-    const { spots, loading, error, updatedAt, refresh } = useExploreSpots({
+    const { spots, total, showMore, loading, error, updatedAt, refresh } = useExploreSpots({
         filters: exploreFilters,
         sort: EXPLORE_SORT,
         latitude: location?.latitude,
@@ -309,6 +309,8 @@ export default function ExploreScreen({
                                 contentContainerStyle={[styles.list, { paddingBottom: spacing.xl + tabBarOverlap }]}
                                 keyboardShouldPersistTaps="handled"
                                 keyboardDismissMode="on-drag"
+                                // Endless scroll: reveal the next page of ranked spots near the end
+                                onEndReached={showingResults ? undefined : showMore}
                             >
                                 {showingResults ? (
                                     <View style={styles.searchResults}>
@@ -347,6 +349,7 @@ export default function ExploreScreen({
                                             updatedAt={updatedAt}
                                             onRefresh={refresh}
                                             inArea={searchArea != null}
+                                            total={total}
                                         />
                                     </>
                                 )}

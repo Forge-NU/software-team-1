@@ -45,6 +45,9 @@ export interface RankPreferences {
   preferredAmenities: readonly string[]
 }
 
+/** The most spots rankSpots returns. Explore ranks every spot in range and shows them a page at a time */
+export const MAX_RANKED_SPOTS = 100
+
 export interface RankOptions {
   /** Center of the searched area; closeness scores from here */
   latitude: number
@@ -231,7 +234,7 @@ export function rankSpots(rows: LocationRow[], opts: RankOptions): ExploreSpot[]
   spots.sort((a, b) =>
     (opts.sort === 'distance' ? 0 : b.score - a.score) || a.distance_meters - b.distance_meters || a.location_id - b.location_id,
   )
-  return spots.slice(0, Math.min(Math.max(opts.limit ?? 20, 1), 50))
+  return spots.slice(0, Math.min(Math.max(opts.limit ?? 20, 1), MAX_RANKED_SPOTS))
 }
 
 function getRankings(posts: PostRow[], now: number): [boolean, Rankings | null] {

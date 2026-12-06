@@ -15,6 +15,7 @@ import Animated, {
 import { FormMessage } from '@/components/FormMessage';
 import { SpotCard, type SpotCardData } from '@/components/SpotCard';
 import { Button, Text } from '@/components/ui';
+import { EXPLORE_PAGE_SIZE } from '@/hooks/useExploreSpots';
 import { useNow } from '@/hooks/useNow';
 import { formatTimeAgo } from '@/lib/spotFormat';
 import { colors } from '@/theme';
@@ -36,6 +37,8 @@ export interface ExploreSpotListProps {
   onRefresh?: () => void;
   /** Spots are from "Search this area" rather than around the user */
   inArea?: boolean;
+  /** Every matching spot, when `spots` is only the first pages of them. Defaults to spots.length */
+  total?: number;
 }
 
 function headerText(count: number, filtered: boolean, loading: boolean, inArea: boolean) {
@@ -47,8 +50,8 @@ function headerText(count: number, filtered: boolean, loading: boolean, inArea: 
 }
 
 /**
- * Bottom half of Explore: ranked spot cards. Not a FlatList, because it sits under the map
- * in the screen's ScrollView and Explore returns at most 20 spots.
+ * Bottom half of Explore: ranked spot cards. Not a FlatList, because it sits in the sheet's
+ * SheetScrollArea; useExploreSpots adds 20 cards at a time as it nears the end, up to MAX_RANKED_SPOTS
  */
 export function ExploreSpotList({
   spots,
@@ -61,6 +64,7 @@ export function ExploreSpotList({
   updatedAt = null,
   onRefresh,
   inArea = false,
+  total,
 }: ExploreSpotListProps) {
   const now = useNow();
 
@@ -98,6 +102,12 @@ export function ExploreSpotList({
         {spots.map((spot, index) => (
           <SpotCard key={spot.location_id} spot={spot} rank={index + 1} onPress={onOpenSpot} now={now} />
         ))}
+        {/* Only once the user has scrolled past the first page, so a short list doesn't get a footer */}
+        {spots.length > EXPLORE_PAGE_SIZE && spots.length >= (total ?? spots.length) && (
+          <Text variant="caption" color="textSecondary" className="py-sm text-center">
+            {inArea ? "That's every spot in this area" : "That's every spot nearby"}
+          </Text>
+        )}
       </View>
     );
   }
@@ -106,7 +116,7 @@ export function ExploreSpotList({
     <View className="gap-sm">
       <View className="flex-row items-center justify-between gap-sm">
         <Text variant="heading" accessibilityRole="header" className="flex-1">
-          {headerText(spots.length, filtered, loading, inArea)}
+          {headerText(total ?? spots.length, filtered, loading, inArea)}
         </Text>
         {onRefresh && updatedAt != null && (
           <RefreshButton updatedAt={updatedAt} refreshing={loading} now={now} onPress={onRefresh} />

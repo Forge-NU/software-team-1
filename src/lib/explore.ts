@@ -1,5 +1,12 @@
 import { supabase } from './supabase'
-import { type ExploreFilters, type ExploreSpot, type LocationRow, type RankPreferences, rankSpots } from './exploreRanking'
+import {
+  type ExploreFilters,
+  type ExploreSpot,
+  type LocationRow,
+  MAX_RANKED_SPOTS,
+  type RankPreferences,
+  rankSpots,
+} from './exploreRanking'
 
 export type { ExploreFilters, ExploreSpot } from './exploreRanking'
 
@@ -19,7 +26,7 @@ export interface ExploreParams {
 
 const PHOTO_BUCKET = 'post-photos'
 const SIGNED_URL_SECONDS = 60 * 60
-// The most nearby_locations allows. Ranking needs every spot in the radius, not just the first page.
+// The most nearby_locations allows per page
 const NEARBY_PAGE_SIZE = 100
 
 export const EXPLORE_SELECT = `
@@ -33,11 +40,9 @@ export const EXPLORE_SELECT = `
   )
 `
 
-/** Nearby spots for Explore, ranked for "Best options right now" by default. */
-export async function exploreSpots(params: ExploreParams): Promise<ExploreSpot[]> {
-  const radiusMeters = params.radiusMeters ?? 2000
+/** One page of nearby_locations, nearest first, starting after `after` (the previous page's last row) */
+async function nearbyPage(params: ExploreParams, radiusMeters: number, after: LocationRow | null): Promise<LocationRow[]> {
   const f = params.filters ?? {}
-
   // nearby_locations (B-1) keeps locations inside the radius and sorts them nearest first,
   // server side with PostGIS. The nested select still brings back posts and photos.
   const { data, error } = await supabase
@@ -49,6 +54,9 @@ export async function exploreSpots(params: ExploreParams): Promise<ExploreSpot[]
       // nearby_locations takes one type and one price; with several, rankSpots filters them.
       location_type_filter: f.locationTypes?.length === 1 ? f.locationTypes[0] : null,
       price_range_filter: f.priceRangeIds?.length === 1 ? f.priceRangeIds[0] : null,
+      after_latitude: after?.latitude ?? null,
+      after_longitude: after?.longitude ?? null,
+      after_location_id: after?.location_id ?? null,
       page_size: NEARBY_PAGE_SIZE,
     })
     .select(EXPLORE_SELECT)
@@ -59,7 +67,23 @@ export async function exploreSpots(params: ExploreParams): Promise<ExploreSpot[]
     .order('created_at', { referencedTable: 'post.post_photo', ascending: false })
     .limit(1, { referencedTable: 'post.post_photo' })
   if (error) throw error
-  const spots = rankSpots(data as unknown as LocationRow[], { ...params, radiusMeters })
+  return data as unknown as LocationRow[]
+}
+
+/**
+ * Spots in range for Explore, ranked for "Best options right now" by default. The server pages
+ * nearest first, which isn't the ranked order, so this follows every page (up to MAX_RANKED_SPOTS)
+ * and ranks them together; Explore then shows the result a page at a time.
+ */
+export async function exploreSpots(params: ExploreParams): Promise<ExploreSpot[]> {
+  const radiusMeters = params.radiusMeters ?? 2000
+  const rows: LocationRow[] = []
+  for (;;) {
+    const page = await nearbyPage(params, radiusMeters, rows.at(-1) ?? null)
+    rows.push(...page)
+    if (page.length < NEARBY_PAGE_SIZE || rows.length >= MAX_RANKED_SPOTS) break
+  }
+  const spots = rankSpots(rows, { ...params, radiusMeters, limit: params.limit ?? MAX_RANKED_SPOTS })
 
   const paths = spots.flatMap((s) => (s.latest_photo_path ? [s.latest_photo_path] : []))
   if (paths.length === 0) return spots
