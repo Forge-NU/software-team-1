@@ -587,14 +587,14 @@ isOneToOne: true
                   ]
                 },"users": {
                   Row: {
-                    "created_at": string,"email": string,"name": string,"user_id": string,"user_type": string
+                    "bio": string | null,"created_at": string,"email": string,"name": string,"user_id": string,"user_type": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"email": string,"name": string,"user_id": string,"user_type"?: string
+                    "bio"?: string | null,"created_at"?: string,"email": string,"name": string,"user_id": string,"user_type"?: string
                   }
                   Update: {
-                    "created_at"?: string,"email"?: string,"name"?: string,"user_id"?: string,"user_type"?: string
+                    "bio"?: string | null,"created_at"?: string,"email"?: string,"name"?: string,"user_id"?: string,"user_type"?: string
                   }
                   Relationships: [
                     
@@ -729,6 +729,11 @@ isOneToOne: false
 "get_my_check_ins":
 { Args: { "p_cursor_created_at"?: string,"p_cursor_post_id"?: number,"p_limit"?: number }; Returns: {
               "created_at": string,"crowd_level_id": number,"location_id": number,"location_name": string,"noise_level_id": number,"photo_count": number,"post_id": number,"vote_score": number
+            }[]
+                           },
+"get_my_profile_stats":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "check_in_count": number,"upvote_total": number
             }[]
                            },
 "is_admin":

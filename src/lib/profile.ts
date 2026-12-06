@@ -5,12 +5,14 @@ import { mockDb } from './mocks/profileMocks'
 import { crowdLabels, noiseLabels } from './spot'
 import { AMENITIES, AmenityId } from '../constants/lookups'
 import type { CheckIn, Preferences, Profile } from '../types/profile'
-import { checkPageInput, nextCursorFor, type FeedCursor, type PageOptions } from './posts'
+import { checkPageInput, nextCursorFor, signedUrls, type FeedCursor, type PageOptions } from './posts'
 
 // Set to true to run the Profile and Settings screens against ./mocks/profileMocks instead of Supabase.
 export const USE_MOCK_DATA = false
 
 export const MAX_NAME_LENGTH = 40
+/** Matches the check on users.bio. */
+export const MAX_BIO_LENGTH = 160
 
 const SCHOOLS_BY_DOMAIN: Record<string, string> = {
   'northeastern.edu': 'Northeastern University',
@@ -40,13 +42,17 @@ export async function getMyProfile(): Promise<Profile | null> {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return null
 
-  const [userResult, savedResult] = await Promise.all([
-    supabase.from('users').select('name').eq('user_id', user.id).maybeSingle(),
+  const [userResult, savedResult, statsResult] = await Promise.all([
+    supabase.from('users').select('name, bio').eq('user_id', user.id).maybeSingle(),
     // RLS limits saved_spot to the caller's own rows
     supabase.from('saved_spot').select('location_id', { count: 'exact', head: true }),
+    supabase.rpc('get_my_profile_stats'),
   ])
   if (userResult.error) throw userResult.error
   if (savedResult.error) throw savedResult.error
+  // Stats are extra: if they fail, the profile still loads and the stats card shows "–"
+  if (statsResult.error) console.error('Failed to load profile stats', statsResult.error)
+  const stats = statsResult.error ? null : statsResult.data?.[0] ?? { check_in_count: 0, upvote_total: 0 }
 
   return {
     userId: user.id,
@@ -55,7 +61,31 @@ export async function getMyProfile(): Promise<Profile | null> {
     school: schoolFromEmail(user.email),
     memberSince: user.created_at ?? null,
     savedCount: savedResult.count ?? 0,
+    bio: userResult.data?.bio ?? null,
+    checkInCount: stats?.check_in_count ?? null,
+    upvoteTotal: stats?.upvote_total ?? null,
   }
+}
+
+/** Saves About Me and returns what was saved. An empty bio is saved as null. */
+export async function updateBio(bio: string): Promise<string | null> {
+  const trimmed = bio.trim()
+  if (trimmed.length > MAX_BIO_LENGTH) {
+    throw new Error(`About Me can be up to ${MAX_BIO_LENGTH} characters.`)
+  }
+  const saved = trimmed || null
+
+  if (USE_MOCK_DATA) {
+    mockDb.profile = { ...mockDb.profile, bio: saved }
+    return saved
+  }
+
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw new Error('You are signed out. Sign in again to continue.')
+
+  const { error } = await supabase.from('users').update({ bio: saved }).eq('user_id', user.id)
+  if (error) throw error
+  return saved
 }
 
 export async function updateDisplayName(name: string): Promise<string> {
@@ -113,6 +143,7 @@ export async function getMyCheckIns(options: PageOptions = {}): Promise<CheckInP
   if (error) throw error
 
   const rows = (data ?? []) as CheckInRow[]
+  const extras = await getCheckInExtras(rows.map((row) => row.post_id))
   const checkIns = rows.map((row) => ({
     postId: String(row.post_id),
     locationId: row.location_id,
@@ -124,9 +155,56 @@ export async function getMyCheckIns(options: PageOptions = {}): Promise<CheckInP
       row.noise_level_id != null ? noiseLabels[row.noise_level_id] : undefined,
       row.photo_count > 0 ? plural(row.photo_count, 'photo') : undefined,
     ].filter((d): d is string => Boolean(d)),
+    caption: extras.get(row.post_id)?.caption ?? null,
+    photoUrl: extras.get(row.post_id)?.photoUrl ?? null,
   }))
 
   return { checkIns, nextCursor: nextCursorFor(rows, limit) }
+}
+
+interface CheckInExtras {
+  caption: string | null
+  photoUrl: string | null
+}
+
+/**
+ * Each post's caption and a signed URL for its first photo. These are extras: if they
+ * fail, the check-ins still show, just without captions and photos.
+ */
+async function getCheckInExtras(postIds: number[]): Promise<Map<number, CheckInExtras>> {
+  const extras = new Map<number, CheckInExtras>()
+  if (postIds.length === 0) return extras
+
+  const { data, error } = await supabase
+    .from('post')
+    .select('post_id, caption, post_photo ( storage_path, created_at )')
+    .in('post_id', postIds)
+    .order('created_at', { referencedTable: 'post_photo', ascending: true })
+    .limit(1, { referencedTable: 'post_photo' })
+  if (error) {
+    console.error('Could not load check-in captions and photos', error)
+    return extras
+  }
+
+  const firstPhoto = new Map<number, string>()
+  for (const row of data ?? []) {
+    const path = row.post_photo[0]?.storage_path
+    if (path) firstPhoto.set(row.post_id, path)
+  }
+
+  // Photos are extra: if signing fails, the cards show without them
+  let urls = new Map<string, string>()
+  try {
+    urls = await signedUrls([...firstPhoto.values()])
+  } catch (e) {
+    console.error('Could not load check-in photos', e)
+  }
+
+  for (const row of data ?? []) {
+    const path = firstPhoto.get(row.post_id)
+    extras.set(row.post_id, { caption: row.caption, photoUrl: path ? urls.get(path) ?? null : null })
+  }
+  return extras
 }
 
 // ---------- Study preferences (B-7) ----------
