@@ -11,10 +11,11 @@ import {
 } from 'react-native'
 import { Feather } from '@expo/vector-icons'
 import { useFocusEffect } from 'expo-router'
+import CheckInCard from '../components/CheckInCard'
+import StatTiles from '../components/StatTiles'
 import { SwipeToDelete } from '../components/SwipeToDelete'
 import { deletePost } from '../lib/posts'
 import { getMyCheckIns, MAX_NAME_LENGTH, signOut } from '../lib/profile'
-import { plural } from '../lib/spotFormat'
 import type { CheckIn } from '../types/profile'
 import { useProfile } from '../context/ProfileContext'
 import { colors, layout, radius, spacing, typography } from '../theme'
@@ -27,26 +28,18 @@ export interface ProfileScreenProps {
   onOpenSpot: (locationId: number) => void
   onOpenSettings: () => void
   onOpenPreferences: () => void
+  onOpenFriends: () => void
+  onOpenSaved: () => void
   onFindSpot: () => void
   onSignedOut: () => void
 }
-
-// "Yesterday · 11:56 AM", "Oct 2 · 2:10 PM"
-function formatWhen(iso: string) {
-  const d = new Date(iso)
-  const time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
-  const yesterday = new Date()
-  yesterday.setDate(yesterday.getDate() - 1)
-  if (d.toDateString() === new Date().toDateString()) return `Today · ${time}`
-  if (d.toDateString() === yesterday.toDateString()) return `Yesterday · ${time}`
-  return `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} · ${time}`
-}
-
 
 export default function ProfileScreen({
   onOpenSpot,
   onOpenSettings,
   onOpenPreferences,
+  onOpenFriends,
+  onOpenSaved,
   onFindSpot,
   onSignedOut,
 }: ProfileScreenProps) {
@@ -153,12 +146,6 @@ export default function ProfileScreen({
   }
 
   const count = checkIns.length
-  const statsLine = [
-    plural(count, 'update') + ' shared',
-    profile.savedCount !== null ? plural(profile.savedCount, 'spot') + ' saved' : null,
-  ]
-    .filter(Boolean)
-    .join(' · ')
   const sinceMonth = profile.memberSince
     ? new Date(profile.memberSince).toLocaleDateString('en-US', { month: 'long' })
     : null
@@ -220,10 +207,19 @@ export default function ProfileScreen({
 
       {profile.email && <Text style={styles.email}>{profile.email}</Text>}
 
-      <View style={[styles.card, styles.statsCard]}>
-        <Text style={styles.statsTitle}>{statsLine}</Text>
-        <Text style={styles.statsBody}>{statsBody}</Text>
-      </View>
+      <StatTiles
+        stats={[
+          { label: count === 1 ? 'Update' : 'Updates', value: count },
+          {
+            label: profile.friendCount === 1 ? 'Friend' : 'Friends',
+            value: profile.friendCount,
+            onPress: onOpenFriends,
+            badge: profile.requestCount ? `${profile.requestCount} new` : null,
+          },
+          { label: 'Saved', value: profile.savedCount, onPress: onOpenSaved },
+        ]}
+      />
+      <Text style={styles.statsBody}>{statsBody}</Text>
 
       <Text style={styles.sectionTitle}>My past updates</Text>
       {loadError && <Text style={styles.errorText}>{loadError}</Text>}
@@ -277,17 +273,7 @@ export default function ProfileScreen({
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         renderItem={({ item }) => (
           <SwipeToDelete onDelete={() => deleteCheckIn(item.postId)}>
-            <Pressable
-              style={[styles.card, styles.updateCard]}
-              onPress={() => onOpenSpot(item.locationId)}
-              accessibilityRole="button"
-            >
-              <Text style={styles.updateSpot}>{item.locationName}</Text>
-              <Text style={styles.updateWhen}>{formatWhen(item.createdAt)}</Text>
-              {item.details.length > 0 && (
-                <Text style={styles.updateDetails}>{item.details.join(' · ')}</Text>
-              )}
-            </Pressable>
+            <CheckInCard checkIn={item} onPress={onOpenSpot} />
           </SwipeToDelete>
         )}
       />
@@ -350,16 +336,15 @@ const styles = StyleSheet.create({
   errorText: { ...typography.caption, color: colors.danger, marginTop: spacing.xxs },
   dangerText: { color: colors.danger },
 
-  statsCard: { padding: spacing.md, marginBottom: spacing.xl },
-  statsTitle: { ...typography.heading, color: colors.textPrimary },
-  statsBody: { ...typography.bodySmall, color: colors.textSecondary, marginTop: spacing.xs },
+  statsBody: {
+    ...typography.bodySmall,
+    color: colors.textSecondary,
+    textAlign: 'center',
+    marginTop: spacing.sm,
+    marginBottom: spacing.xl,
+  },
 
   sectionTitle: { ...typography.heading, color: colors.textPrimary, marginBottom: spacing.sm },
-
-  updateCard: { padding: spacing.md },
-  updateSpot: { ...typography.bodyStrong, color: colors.textPrimary },
-  updateWhen: { ...typography.label, color: colors.textPrimary, marginTop: spacing.xs },
-  updateDetails: { ...typography.caption, color: colors.textSecondary, marginTop: spacing.xs },
 
   empty: { alignItems: 'center', paddingVertical: spacing.xl, paddingHorizontal: spacing.md },
   emptyTitle: { ...typography.bodyStrong, color: colors.textPrimary },

@@ -20,6 +20,8 @@ export const mockDb: { profile: Profile; checkIns: CheckIn[] } = {
     school: 'Northeastern University',
     memberSince: '2026-10-01T12:00:00',
     savedCount: 1,
+    friendCount: 3,
+    requestCount: 1,
   },
   checkIns: [
     {

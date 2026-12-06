@@ -18,6 +18,11 @@ export function spotHref(base: TabBase, locationId: number) {
   return `${base}/spot/${locationId}` as const;
 }
 
+/** Path to someone's profile inside a tab (see src/navigation/UserRoutes.tsx). */
+export function userHref(base: TabBase, userId: string) {
+  return `${base}/user/${userId}` as const;
+}
+
 export function SpotDetailRoute({ base }: { base: TabBase }) {
   const router = useRouter();
   const { startAt } = useCheckIn();
@@ -39,6 +44,7 @@ export function SpotDetailRoute({ base }: { base: TabBase }) {
           router.push(checkInHref(base));
         }}
         onGetDirections={openDirections}
+        onOpenUser={(userId) => router.push(userHref(base, userId))}
       />
     </>
   );

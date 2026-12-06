@@ -40,13 +40,18 @@ export async function getMyProfile(): Promise<Profile | null> {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return null
 
-  const [userResult, savedResult] = await Promise.all([
+  const [userResult, savedResult, friendResult, requestResult] = await Promise.all([
     supabase.from('users').select('name').eq('user_id', user.id).maybeSingle(),
     // RLS limits saved_spot to the caller's own rows
     supabase.from('saved_spot').select('location_id', { count: 'exact', head: true }),
+    supabase.rpc('friend_count', { p_user_id: user.id }),
+    supabase.rpc('get_friend_requests'),
   ])
   if (userResult.error) throw userResult.error
   if (savedResult.error) throw savedResult.error
+  // The friend counts are extras; the profile still loads without them
+  if (friendResult.error) console.warn('Failed to load friend count', friendResult.error)
+  if (requestResult.error) console.warn('Failed to load friend requests', requestResult.error)
 
   return {
     userId: user.id,
@@ -55,6 +60,8 @@ export async function getMyProfile(): Promise<Profile | null> {
     school: schoolFromEmail(user.email),
     memberSince: user.created_at ?? null,
     savedCount: savedResult.count ?? 0,
+    friendCount: friendResult.error ? null : ((friendResult.data as number | null) ?? 0),
+    requestCount: requestResult.error ? null : ((requestResult.data as unknown[] | null) ?? []).length,
   }
 }
 
@@ -80,7 +87,8 @@ export async function updateDisplayName(name: string): Promise<string> {
   return trimmed
 }
 
-interface CheckInRow {
+/** A row from get_my_check_ins or get_user_check_ins. */
+export interface CheckInRow {
   post_id: number
   location_id: number
   location_name: string
@@ -113,7 +121,11 @@ export async function getMyCheckIns(options: PageOptions = {}): Promise<CheckInP
   if (error) throw error
 
   const rows = (data ?? []) as CheckInRow[]
-  const checkIns = rows.map((row) => ({
+  return { checkIns: rows.map(toCheckIn), nextCursor: nextCursorFor(rows, limit) }
+}
+
+export function toCheckIn(row: CheckInRow): CheckIn {
+  return {
     postId: String(row.post_id),
     locationId: row.location_id,
     locationName: row.location_name ?? 'Unknown spot',
@@ -124,9 +136,7 @@ export async function getMyCheckIns(options: PageOptions = {}): Promise<CheckInP
       row.noise_level_id != null ? noiseLabels[row.noise_level_id] : undefined,
       row.photo_count > 0 ? plural(row.photo_count, 'photo') : undefined,
     ].filter((d): d is string => Boolean(d)),
-  }))
-
-  return { checkIns, nextCursor: nextCursorFor(rows, limit) }
+  }
 }
 
 // ---------- Study preferences (B-7) ----------
