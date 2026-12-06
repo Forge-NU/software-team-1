@@ -1,4 +1,4 @@
-import { useCallback, useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useBottomSheetGestureHandlers } from '@gorhom/bottom-sheet';
 import {
@@ -40,6 +40,8 @@ interface SheetScrollAreaProps {
     onEndReached?: () => void;
     /** Distance from the end, in points. Defaults to about a screen of cards */
     endReachedThreshold?: number;
+    /** Scrolls back to the top whenever this changes, e.g. when the list starts over */
+    scrollResetKey?: unknown;
 }
 
 /**
@@ -58,6 +60,7 @@ export default function SheetScrollArea({
     children,
     onEndReached,
     endReachedThreshold = 600,
+    scrollResetKey,
 }: SheetScrollAreaProps) {
     const { handlePanGestureHandler } = useBottomSheetGestureHandlers();
     const scrollRef = useAnimatedRef<Animated.ScrollView>();
@@ -71,6 +74,18 @@ export default function SheetScrollArea({
     const onEndReachedRef = useRef(onEndReached);
     onEndReachedRef.current = onEndReached;
     const callEndReached = useCallback(() => onEndReachedRef.current?.(), []);
+
+    // Without this, a list that shrinks leaves the view at its new end, which asks for more right away
+    const isFirstReset = useRef(true);
+    useEffect(() => {
+        if (isFirstReset.current) {
+            isFirstReset.current = false;
+            return;
+        }
+        scrollRef.current?.scrollTo({ y: 0, animated: false });
+        scrollY.value = 0;
+        nearEnd.value = false;
+    }, [scrollResetKey, scrollRef, scrollY, nearEnd]);
 
     // While the sheet follows the finger, the list is held at this edge so it doesn't scroll too
     const sheetDragging = useSharedValue(false);

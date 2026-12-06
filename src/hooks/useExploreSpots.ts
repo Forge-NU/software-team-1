@@ -46,6 +46,8 @@ export function useExploreSpots({
 }: UseExploreSpotsOptions = {}) {
   const [allSpots, setAllSpots] = useState<ExploreSpot[]>([]);
   const [shownCount, setShownCount] = useState(EXPLORE_PAGE_SIZE);
+  // Bumped whenever the list starts over at its first page, so the screen can scroll back to the top
+  const [listVersion, setListVersion] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   // When the current spots were fetched, for the "Updated X min ago" refresh button
@@ -103,11 +105,23 @@ export function useExploreSpots({
     }
   }, [filtersKey, preferencesKey, sort, latitude, longitude, areaLatitude, areaLongitude, areaRadius]);
 
-  // A new search (filters, area, location) starts back at the first page; refreshes keep the user's place
-  useEffect(() => {
+  const resetPages = useCallback(() => {
     setShownCount(EXPLORE_PAGE_SIZE);
+    setListVersion((version) => version + 1);
+  }, []);
+
+  // A new search (filters, area, location) starts back at the first page
+  useEffect(() => {
+    resetPages();
     load();
-  }, [load]);
+  }, [load, resetPages]);
+
+  // The refresh button starts over too, since the ranking can change entirely. Auto-refresh
+  // (refreshIfStale) doesn't, so switching tabs keeps the user's place
+  const refresh = useCallback(() => {
+    resetPages();
+    load();
+  }, [load, resetPages]);
 
   // Memoized so the map doesn't re-render its markers on unrelated renders
   const spots = useMemo(() => allSpots.slice(0, shownCount), [allSpots, shownCount]);
@@ -154,7 +168,9 @@ export function useExploreSpots({
     loading,
     error,
     updatedAt,
-    refresh: load,
+    refresh,
+    /** Changes each time the list goes back to its first page */
+    listVersion,
   };
 }
 
