@@ -1,9 +1,22 @@
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
+import { Feather } from '@expo/vector-icons';
+import { useEffect } from 'react';
+import Animated, {
+  cancelAnimation,
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withRepeat,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
 
 import { FormMessage } from '@/components/FormMessage';
 import { SpotCard, type SpotCardData } from '@/components/SpotCard';
 import { Button, Text } from '@/components/ui';
 import { useNow } from '@/hooks/useNow';
+import { formatTimeAgo } from '@/lib/spotFormat';
 import { colors } from '@/theme';
 
 export interface ExploreSpotListProps {
@@ -17,6 +30,10 @@ export interface ExploreSpotListProps {
   onRetry?: () => void;
   /** Shows a "Clear filters" button in the filtered empty state */
   onClearFilters?: () => void;
+  /** When the spots were last fetched (ms), shown on the refresh button */
+  updatedAt?: number | null;
+  /** Shows a refresh button beside the heading */
+  onRefresh?: () => void;
 }
 
 function headerText(count: number, filtered: boolean, loading: boolean) {
@@ -38,6 +55,8 @@ export function ExploreSpotList({
   onOpenSpot,
   onRetry,
   onClearFilters,
+  updatedAt = null,
+  onRefresh,
 }: ExploreSpotListProps) {
   const now = useNow();
 
@@ -77,11 +96,86 @@ export function ExploreSpotList({
 
   return (
     <View className="gap-sm">
-      <Text variant="heading" accessibilityRole="header">
-        {headerText(spots.length, filtered, loading)}
-      </Text>
+      <View className="flex-row items-center justify-between gap-sm">
+        <Text variant="heading" accessibilityRole="header" className="flex-1">
+          {headerText(spots.length, filtered, loading)}
+        </Text>
+        {onRefresh && updatedAt != null && (
+          <RefreshButton updatedAt={updatedAt} refreshing={loading} now={now} onPress={onRefresh} />
+        )}
+      </View>
       {spots.length > 0 && <FormMessage message={error} tone="error" />}
       {body}
     </View>
+  );
+}
+
+/** "↻ 2 min ago" in the brand blue, so it reads as an action rather than another label */
+function RefreshButton({
+  updatedAt,
+  refreshing,
+  now,
+  onPress,
+}: {
+  updatedAt: number;
+  refreshing: boolean;
+  now: number;
+  onPress: () => void;
+}) {
+  const updatedIso = new Date(updatedAt).toISOString();
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={refreshing}
+      hitSlop={8}
+      accessibilityRole="button"
+      accessibilityLabel={`Refresh spots, updated ${formatTimeAgo(updatedIso, now, true)}`}
+      accessibilityState={{ busy: refreshing }}
+      className="flex-row items-center gap-xs"
+      style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+    >
+      <SpinningRefreshIcon spinning={refreshing} />
+      <Text variant="captionStrong" color="primaryDark">
+        {refreshing ? 'Updating…' : formatTimeAgo(updatedIso, now)}
+      </Text>
+    </Pressable>
+  );
+}
+
+const HALF_TURN_MS = 450;
+const PAUSE_MS = 120;
+
+// Turns in half turns with a short pause while `spinning`. The icon looks the same every 180°,
+// so each turn snaps back to 0 unseen
+function SpinningRefreshIcon({ spinning }: { spinning: boolean }) {
+  const rotation = useSharedValue(0);
+
+  useEffect(() => {
+    if (spinning) {
+      rotation.value = withRepeat(
+        withSequence(
+          withTiming(180, { duration: HALF_TURN_MS, easing: Easing.inOut(Easing.cubic) }),
+          withDelay(PAUSE_MS, withTiming(0, { duration: 0 })),
+        ),
+        -1,
+      );
+    } else {
+      // Finish the current half turn instead of stopping mid-spin, so even a quick load visibly turns
+      cancelAnimation(rotation);
+      if (rotation.value === 0) return;
+      const remaining = HALF_TURN_MS * (1 - rotation.value / 180);
+      rotation.value = withSequence(
+        withTiming(180, { duration: remaining, easing: Easing.out(Easing.cubic) }),
+        withTiming(0, { duration: 0 }),
+      );
+    }
+  }, [spinning, rotation]);
+
+  const style = useAnimatedStyle(() => ({ transform: [{ rotate: `${rotation.value}deg` }] }));
+
+  return (
+    <Animated.View style={style}>
+      <Feather name="refresh-cw" size={14} color={colors.primaryDark} />
+    </Animated.View>
   );
 }

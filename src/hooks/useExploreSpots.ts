@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 
 import { DEFAULT_EXPLORE_ORIGIN, EXPLORE_RADIUS_METERS } from '@/constants/explore';
 import type { ExploreFilters, ExploreSpot, RankPreferences } from '@/lib/exploreRanking';
 import { getExploreSpots } from '@/lib/exploreSource';
+
+// Coming back to Explore only reloads if the spots are older than this, so quick tab switches don't
+const AUTO_REFRESH_AFTER_MS = 60_000;
 
 export interface UseExploreSpotsOptions {
   filters?: ExploreFilters;
@@ -27,7 +32,12 @@ export function useExploreSpots({
   const [spots, setSpots] = useState<ExploreSpot[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // When the current spots were fetched, for the "Updated X min ago" refresh button
+  const [updatedAt, setUpdatedAt] = useState<number | null>(null);
   const requestId = useRef(0);
+  // Refs too, so the focus and app-state listeners read the latest values without re-subscribing
+  const updatedAtRef = useRef<number | null>(null);
+  const loadingRef = useRef(true);
   // Compare by value, so a new filters object with the same contents doesn't refetch
   const filtersKey = JSON.stringify(filters ?? {});
   // Only the fields ranking uses, so e.g. toggling notifications doesn't refetch
@@ -41,6 +51,7 @@ export function useExploreSpots({
     // Only the newest request may update state, in case filters change mid-fetch
     const id = ++requestId.current;
     setLoading(true);
+    loadingRef.current = true;
     try {
       const params = {
         latitude,
@@ -54,12 +65,17 @@ export function useExploreSpots({
       const result = await getExploreSpots(params);
       if (id !== requestId.current) return;
       setSpots(result);
+      updatedAtRef.current = Date.now();
+      setUpdatedAt(updatedAtRef.current);
       setError(null);
     } catch {
       if (id !== requestId.current) return;
       setError("Couldn't load spots. Check your connection and try again.");
     } finally {
-      if (id === requestId.current) setLoading(false);
+      if (id === requestId.current) {
+        setLoading(false);
+        loadingRef.current = false;
+      }
     }
   }, [filtersKey, preferencesKey, sort, latitude, longitude]);
 
@@ -67,7 +83,36 @@ export function useExploreSpots({
     load();
   }, [load]);
 
-  return { spots, loading, error, refresh: load };
+  // Reload stale spots when the user returns to Explore or to the app. Skipped before the first
+  // load finishes and while one is running, so opening the screen doesn't fetch twice
+  const loadRef = useRef(load);
+  loadRef.current = load;
+  const refreshIfStale = useCallback(() => {
+    const last = updatedAtRef.current;
+    if (loadingRef.current || last == null || Date.now() - last < AUTO_REFRESH_AFTER_MS) return;
+    loadRef.current();
+  }, []);
+
+  // Tabs stay mounted, so only reload on app resume while Explore is the visible tab
+  const focused = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      focused.current = true;
+      refreshIfStale();
+      return () => {
+        focused.current = false;
+      };
+    }, [refreshIfStale]),
+  );
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active' && focused.current) refreshIfStale();
+    });
+    return () => subscription.remove();
+  }, [refreshIfStale]);
+
+  return { spots, loading, error, updatedAt, refresh: load };
 }
 
 /** True when any Explore filter is on. */
