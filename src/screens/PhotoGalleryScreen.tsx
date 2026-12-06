@@ -177,7 +177,11 @@ export default function PhotoGalleryScreen({
   const onScroll = useAnimatedScrollHandler({
     onScroll: (event) => {
       scrollX.value = event.contentOffset.x;
-      const day = Math.round(event.contentOffset.x / interval);
+      // Clamped, since bouncing past either end can scroll beyond the first or last card
+      const day = Math.min(
+        Math.max(Math.round(event.contentOffset.x / interval), 0),
+        days.length - 1
+      );
       if (day !== lastDay.value) {
         lastDay.value = day;
         scheduleOnRN(setCurrent, day);

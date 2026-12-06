@@ -30,9 +30,10 @@ export function useVerticalSwipe(travel: number, onSwiped: () => void, enabled =
         (Math.abs(velocityY) > SWIPE_VELOCITY && Math.sign(velocityY) === Math.sign(translationY));
 
       offsetY.value = flung
-        ? withTiming(Math.sign(translationY) * travel, { duration: 180 }, () =>
-            scheduleOnRN(onSwiped)
-          )
+        ? withTiming(Math.sign(translationY) * travel, { duration: 180 }, (finished) => {
+            // Skipped if a new drag cut the slide short, so it doesn't close or advance by mistake
+            if (finished) scheduleOnRN(onSwiped);
+          })
         : withSpring(0);
     },
   });
