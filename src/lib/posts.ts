@@ -123,12 +123,10 @@ function extensionFor(contentType: string): string {
   return extension;
 }
 
-async function signedUrls(
-  paths: string[],
-): Promise<Map<string, string>> {
-  const urls = new Map<string, string>();
-
-  if (paths.length === 0) return urls;
+/** Signed URLs for post-photos paths, keyed by path. Throws if any can't be signed. */
+export async function signedUrls(paths: string[]): Promise<Map<string, string>> {
+  const urls = new Map<string, string>()
+  if (paths.length === 0) return urls
 
   const { data, error } = await supabase.storage
     .from(BUCKET)

@@ -425,7 +425,9 @@ export async function submitCheckIn(
         ...(draft.outlets ? ["Outlets"] : []),
         "1 photo",
       ],
-    });
+      caption: draft.note.trim() || null,
+      photoUrl: draft.photo.uri,
+    })
 
     return posted;
   }

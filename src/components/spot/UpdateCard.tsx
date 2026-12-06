@@ -11,6 +11,8 @@ import {
 } from '../../lib/spot';
 import type { PostWithVotes } from '../../lib/votes';
 import { colors, radius, spacing, typography } from '../../theme';
+import { authorName } from '../../lib/spotFormat';
+import Avatar from './Avatar';
 import { spotStyles } from './styles';
 
 interface UpdateCardProps {
@@ -65,16 +67,14 @@ export default function UpdateCard({
   onOpenPhoto,
   onReport,
 }: UpdateCardProps) {
-  const author = post.author_name || 'Anonymous';
+  const author = authorName(post.author_name);
   const { myVote, upvotes, downvotes } = post.votes;
   const [cover, ...morePhotos] = post.photos;
 
   return (
     <View style={styles.card}>
       <View style={styles.header}>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>{author.charAt(0).toUpperCase()}</Text>
-        </View>
+        <Avatar name={author} />
 
         <View style={styles.headerText}>
           <Text style={styles.author} numberOfLines={1}>
@@ -175,18 +175,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-  },
-  avatar: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.pill,
-    backgroundColor: colors.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarText: {
-    ...typography.bodyStrong,
-    color: colors.textOnPrimaryLight,
   },
   headerText: {
     flex: 1,

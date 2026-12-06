@@ -1,9 +1,8 @@
 import React from 'react'
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { Feather } from '@expo/vector-icons'
 import { crowdingLabel, noiseLabel, PostedCheckIn } from '../../lib/checkIn'
 import Badge from '../../components/Badge'
-import Button from '../../components/Button'
 import { colors, layout, radius, spacing, typography } from '../../theme'
 
 interface ConfirmationStepProps {
@@ -63,8 +62,23 @@ export default function ConfirmationStep({
         </View>
 
         <View style={styles.actions}>
-          <Button label={`View my update at ${firstWord(posted.location.name)}`} onPress={onViewSpot} />
-          <Button label="Back to Explore" variant="outline" onPress={onBackToExplore} />
+          {/* Secondary style, so they don't compete with the dark blue Check in button */}
+          <TouchableOpacity
+            onPress={onBackToExplore}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+            style={styles.actionButton}
+          >
+            <Text style={styles.actionText}>Back to Explore</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={onViewSpot}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+            style={styles.actionButton}
+          >
+            <Text style={styles.actionText}>View my update at {firstWord(posted.location.name)}</Text>
+          </TouchableOpacity>
         </View>
       </ScrollView>
     </View>
@@ -119,5 +133,16 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primaryLight,
     marginTop: spacing.xs,
   },
-  actions: { gap: spacing.sm, marginTop: spacing.xs },
+  actions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs },
+  actionButton: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    minHeight: 52,
+    backgroundColor: colors.primaryLight,
+    borderRadius: radius.lg,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.sm,
+  },
+  actionText: { ...typography.bodyStrong, color: colors.textOnPrimaryLight, textAlign: 'center' },
 })
