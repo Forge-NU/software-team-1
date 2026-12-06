@@ -1,5 +1,6 @@
-import { useEffect, useRef, type ComponentProps } from 'react';
-import { Platform, StyleSheet, View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
+import { useEffect, useRef, useState, type ComponentProps } from 'react';
+import { Ionicons } from '@expo/vector-icons';
+import { Platform, Pressable, StyleSheet, View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
 import MapView, {
     type MapStyleElement,
     type MKPointOfInterestCategoryType,
@@ -33,6 +34,12 @@ const APPROXIMATE_DELTA = 0.08;
 const METERS_PER_DEGREE = 111_000;
 
 const BORDER_RADIUS = 24;
+
+const RECENTER_SIZE = 44;
+/** Gap from the bottom of the map area to the recenter button, enough to clear the OSM credit */
+const RECENTER_ABOVE_CREDIT = 32;
+
+type UserCoordinate = NonNullable<UserLocationChangeEvent['nativeEvent']['coordinate']>;
 
 /**
  * Apple Maps places kept for finding your way around. Categories that can be study spots
@@ -95,16 +102,18 @@ export default function MapViewComponent<T extends MapSpot>(props: MapViewCompon
         },
     }));
     const attributionPosition = useAnimatedStyle(() => ({ bottom: bottom.value }));
+    const recenterPosition = useAnimatedStyle(() => ({ bottom: bottom.value + RECENTER_ABOVE_CREDIT }));
     const mapRef = useRef<MapView>(null);
     const { permission } = useLocationPermission();
-    // Only center on the user once, so the map doesn't jump back while they're panning
+    // Only center on the user automatically once, so the map doesn't jump back while they're panning
     const hasCentered = useRef(false);
+    // A ref, so location updates while walking don't re-render every marker
+    const userCoordinate = useRef<UserCoordinate | null>(null);
+    const [hasUserLocation, setHasUserLocation] = useState(false);
+    // Whether the map is still on the user; dragging it away turns this off until they recenter
+    const [isCentered, setIsCentered] = useState(false);
 
-    const handleUserLocationChange = (event: UserLocationChangeEvent) => {
-        const coordinate = event.nativeEvent.coordinate;
-        if (hasCentered.current || !coordinate) return;
-        hasCentered.current = true;
-
+    const centerOn = (coordinate: UserCoordinate) => {
         // Approximate locations can be several km off, so zoom out enough to cover that area
         const delta = permission === 'approximate'
             ? Math.max(APPROXIMATE_DELTA, (coordinate.accuracy / METERS_PER_DEGREE) * 2.5)
@@ -116,7 +125,20 @@ export default function MapViewComponent<T extends MapSpot>(props: MapViewCompon
             latitudeDelta: delta,
             longitudeDelta: delta,
         }, 400);
+        setIsCentered(true);
     };
+
+    const handleUserLocationChange = (event: UserLocationChangeEvent) => {
+        const coordinate = event.nativeEvent.coordinate;
+        if (!coordinate) return;
+        userCoordinate.current = coordinate;
+        setHasUserLocation(true);
+        if (hasCentered.current) return;
+        hasCentered.current = true;
+        centerOn(coordinate);
+    };
+
+    const showRecenter = isLocationGranted(permission) && hasUserLocation;
 
     // TODO: Prompt for location permission if not granted and possible
 
@@ -140,6 +162,7 @@ export default function MapViewComponent<T extends MapSpot>(props: MapViewCompon
                     showsUserLocation={isLocationGranted(permission)}
                     showsMyLocationButton={false}
                     onUserLocationChange={handleUserLocationChange}
+                    onPanDrag={() => setIsCentered(false)}
                     animatedProps={animatedMapProps}
                     pointsOfInterestFilter={POINTS_OF_INTEREST}
                     customMapStyle={GOOGLE_MAP_STYLE}
@@ -155,6 +178,24 @@ export default function MapViewComponent<T extends MapSpot>(props: MapViewCompon
                 {/* Bottom right, so it doesn't cover the map provider's own logo and legal link.
                     Rises with the sheet via `attributionPosition`. */}
                 <OsmAttribution corner="bottomRight" style={attributionPosition} />
+                {showRecenter && (
+                    <Animated.View style={[styles.recenter, recenterPosition]}>
+                        <Pressable
+                            onPress={() => userCoordinate.current && centerOn(userCoordinate.current)}
+                            accessibilityRole="button"
+                            accessibilityLabel="Center map on your location"
+                            accessibilityState={{ selected: isCentered }}
+                            hitSlop={8}
+                            style={styles.recenterButton}
+                        >
+                            <Ionicons
+                                name={isCentered ? 'navigate' : 'navigate-outline'}
+                                size={20}
+                                color={isCentered ? colors.primaryDark : colors.textSecondary}
+                            />
+                        </Pressable>
+                    </Animated.View>
+                )}
             </View>
         </View>
     );
@@ -210,5 +251,22 @@ const styles = StyleSheet.create({
     attributionTop: {
         top: 0,
         borderBottomLeftRadius: 8,
+    },
+    recenter: {
+        position: 'absolute',
+        right: 12,
+    },
+    recenterButton: {
+        width: RECENTER_SIZE,
+        height: RECENTER_SIZE,
+        borderRadius: RECENTER_SIZE / 2,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: colors.surface,
+        shadowColor: colors.shadow,
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.15,
+        shadowRadius: 4,
+        elevation: 3,
     },
 });

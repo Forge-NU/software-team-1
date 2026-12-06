@@ -36,13 +36,11 @@ import { getUnsupportedLabels, useFilters } from '../context/FiltersContext';
 import { hasActiveFilters, useExploreSpots } from '../hooks/useExploreSpots';
 import { useProfile } from '../context/ProfileContext';
 import { toExploreFilters } from '../lib/filterAdapter';
-import { NU_CAMPUS } from '../lib/exploreSource';
+import { useUserLocation } from '../hooks/useUserLocation';
 
 type ExploreScreenProps = {
     onOpenFilters: () => void;
     onOpenSpot: (locationId: number) => void;
-    latitude?: number;
-    longitude?: number;
 };
 
 const DEFAULT_SNAP = 1;
@@ -68,13 +66,12 @@ function SheetHandle() {
 export default function ExploreScreen({
     onOpenSpot,
     onOpenFilters,
-    latitude = NU_CAMPUS.latitude,
-    longitude = NU_CAMPUS.longitude,
 }: ExploreScreenProps) {
     // Shared filters: the same ones the Filters screen edits
     const { filters, activeChips, removeChip, clearAll } = useFilters();
     const exploreFilters = toExploreFilters(filters);
     const unsupported = getUnsupportedLabels(filters);
+    const location = useUserLocation();
 
     // One fetch for the whole screen: the map and the list both render these `spots`.
     // Refetches when filters change (including chip removal).
@@ -84,8 +81,8 @@ export default function ExploreScreen({
     const { spots, loading, error, refresh } = useExploreSpots({
         filters: exploreFilters,
         sort: EXPLORE_SORT,
-        latitude,
-        longitude,
+        latitude: location?.latitude,
+        longitude: location?.longitude,
         preferences,
     });
 
