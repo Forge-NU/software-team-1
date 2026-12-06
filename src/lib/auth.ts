@@ -1,12 +1,12 @@
-
-import { supabase } from './supabase';
-import { authCallbackUrl } from './authRedirect';
+import { supabase } from "./supabase";
+import { authCallbackUrl } from "./authRedirect";
+import { removePushTokens } from "./pushTokens";
 
 // Create a new account
 export async function signUp(
   email: string,
   password: string,
-  displayName: string
+  displayName: string,
 ) {
   return await supabase.auth.signUp({
     email: email.trim(),
@@ -28,7 +28,7 @@ export async function signUp(
 // Sign in existing user
 export async function signIn(
   email: string,
-  password: string
+  password: string,
 ) {
   return await supabase.auth.signInWithPassword({
     email: email.trim(),
@@ -38,24 +38,38 @@ export async function signIn(
 
 // Sign out
 export async function signOut() {
+  try {
+    await removePushTokens();
+  } catch (err) {
+    return {
+      error: {
+        message: err instanceof Error
+          ? err.message
+          : "Couldn't remove notification tokens.",
+      },
+    };
+  }
+
   return await supabase.auth.signOut();
 }
 
+
+
 // Send password reset email
 export async function requestPasswordReset(
-  email: string
+  email: string,
 ) {
   return await supabase.auth.resetPasswordForEmail(
     email.trim(),
     {
       redirectTo: authCallbackUrl(),
-    }
+    },
   );
 }
 
 // Update password after a recovery link
 export async function updatePassword(
-  password: string
+  password: string,
 ) {
   return await supabase.auth.updateUser({
     password,
@@ -67,13 +81,15 @@ export async function updatePassword(
  * Function, then clears the local session. The service role stays server-side.
  */
 export async function deleteMyAccount(): Promise<void> {
-  const { error } = await supabase.functions.invoke('delete-account', {
-    method: 'POST',
+  const { error } = await supabase.functions.invoke("delete-account", {
+    method: "POST",
   });
   if (error) {
-    throw new Error(error.message || "Couldn't delete your account. Try again.");
+    throw new Error(
+      error.message || "Couldn't delete your account. Try again.",
+    );
   }
 
-  const { error: signOutError } = await signOut();
+  const { error: signOutError } = await supabase.auth.signOut();
   if (signOutError) throw signOutError;
 }

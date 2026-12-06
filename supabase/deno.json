@@ -4,7 +4,8 @@
   "imports": {
     "../src/lib/supabase": "./tests/lib/supabase.ts",
     "../src/lib/authRedirect": "./tests/lib/authRedirect.ts",
-    "../src/lib/authLinks": "../src/lib/authLinks.ts"
+    "../src/lib/authLinks": "../src/lib/authLinks.ts",
+    "../src/lib/pushTokens": "../src/lib/pushTokens.ts"
   },
   "tasks": {
     "test": "deno test --allow-read --allow-env tests"
