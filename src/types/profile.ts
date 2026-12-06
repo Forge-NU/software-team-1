@@ -15,6 +15,29 @@ export interface Profile {
   checkInCount: number | null
   /** Total vote score (upvotes minus downvotes) across all of the user's check-ins. */
   upvoteTotal: number | null
+  friendCount: number | null
+  /** People who added you and are waiting for you to add them back. */
+  requestCount: number | null
+}
+
+/**
+ * Your relationship to another user. Two people are friends once both have added each other;
+ * 'requested' means you added them, 'incoming' means they added you.
+ */
+export type FriendStatus = 'self' | 'none' | 'requested' | 'incoming' | 'friends'
+
+/** A person in search results, your friends list or your requests. */
+export interface UserSummary {
+  userId: string
+  name: string
+  status: FriendStatus
+}
+
+/** What another user's profile shows. */
+export interface PublicProfile extends UserSummary {
+  memberSince: string
+  friendCount: number
+  updateCount: number
 }
 
 /** One of the user's own posts, as listed on the Profile screen. */
