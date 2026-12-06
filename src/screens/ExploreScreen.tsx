@@ -29,7 +29,7 @@ import { ExploreSpotList } from '../components/ExploreSpotList';
 import MapViewComponent from '../components/MapView';
 import SheetFilterButton from '../components/SheetFilterButton';
 import SheetScrollArea from '../components/SheetScrollArea';
-import { SpotSearchResult, SpotSearchStatus, useSpotSearch } from '../components/SpotSearch';
+import { SpotSearchFooter, SpotSearchResult, SpotSearchStatus, useSpotSearch } from '../components/SpotSearch';
 import { DEFAULT_EXPLORE_ORIGIN, EXPLORE_RADIUS_METERS, EXPLORE_SORT } from '../constants/explore';
 
 import { getUnsupportedLabels, useFilters } from '../context/FiltersContext';
@@ -80,7 +80,7 @@ export default function ExploreScreen({
     // No pull-to-refresh here: the redesigned Explore sheet makes that gesture
     // fight sheet height changes, so the list has a refresh button and refreshes on focus instead
     const { preferences } = useProfile();
-    const { spots, loading, error, updatedAt, refresh } = useExploreSpots({
+    const { spots, total, showMore, loading, error, updatedAt, refresh, listVersion } = useExploreSpots({
         filters: exploreFilters,
         sort: EXPLORE_SORT,
         latitude: location?.latitude,
@@ -309,6 +309,9 @@ export default function ExploreScreen({
                                 contentContainerStyle={[styles.list, { paddingBottom: spacing.xl + tabBarOverlap }]}
                                 keyboardShouldPersistTaps="handled"
                                 keyboardDismissMode="on-drag"
+                                // Endless scroll: the next page of search results, or of ranked spots, near the end
+                                onEndReached={showingResults ? search.loadMore : showMore}
+                                scrollResetKey={listVersion}
                             >
                                 {showingResults ? (
                                     <View style={styles.searchResults}>
@@ -326,6 +329,13 @@ export default function ExploreScreen({
                                             onRetry={search.retry}
                                             hasResults={search.results.length > 0}
                                         />
+                                        {!search.loading && !search.error && (
+                                            <SpotSearchFooter
+                                                loadingMore={search.loadingMore}
+                                                error={search.loadMoreError}
+                                                onRetry={search.loadMore}
+                                            />
+                                        )}
                                     </View>
                                 ) : (
                                     <>
@@ -347,6 +357,7 @@ export default function ExploreScreen({
                                             updatedAt={updatedAt}
                                             onRefresh={refresh}
                                             inArea={searchArea != null}
+                                            total={total}
                                         />
                                     </>
                                 )}

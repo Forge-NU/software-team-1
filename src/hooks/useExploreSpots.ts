@@ -1,13 +1,15 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 
 import { DEFAULT_EXPLORE_ORIGIN, EXPLORE_RADIUS_METERS } from '@/constants/explore';
-import type { ExploreFilters, ExploreSpot, RankPreferences } from '@/lib/exploreRanking';
+import { MAX_RANKED_SPOTS, type ExploreFilters, type ExploreSpot, type RankPreferences } from '@/lib/exploreRanking';
 import { getExploreSpots } from '@/lib/exploreSource';
 
 // Coming back to Explore only reloads if the spots are older than this, so quick tab switches don't
 const AUTO_REFRESH_AFTER_MS = 60_000;
+/** Cards shown at first and added each time the list nears its end */
+export const EXPLORE_PAGE_SIZE = 20;
 
 /** A map area picked with "Search this area" */
 export interface ExploreArea {
@@ -30,6 +32,9 @@ export interface UseExploreSpotsOptions {
 /**
  * The spots Explore shows. Call this once in the Explore screen and pass `spots` to both
  * the list (F-3) and the map (F-2), so the two always show the same spots.
+ *
+ * Every spot in range is loaded and ranked up front, then `spots` grows a page at a time with
+ * `showMore`, so later pages never outrank earlier ones.
  */
 export function useExploreSpots({
   filters,
@@ -39,7 +44,10 @@ export function useExploreSpots({
   preferences = null,
   area = null,
 }: UseExploreSpotsOptions = {}) {
-  const [spots, setSpots] = useState<ExploreSpot[]>([]);
+  const [allSpots, setAllSpots] = useState<ExploreSpot[]>([]);
+  const [shownCount, setShownCount] = useState(EXPLORE_PAGE_SIZE);
+  // Bumped whenever the list starts over at its first page, so the screen can scroll back to the top
+  const [listVersion, setListVersion] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   // When the current spots were fetched, for the "Updated X min ago" refresh button
@@ -77,11 +85,12 @@ export function useExploreSpots({
         filters: JSON.parse(filtersKey) as ExploreFilters,
         sort,
         preferences: JSON.parse(preferencesKey) as RankPreferences | null,
+        limit: MAX_RANKED_SPOTS,
       };
       // Mock or live data, switched in one place by USE_MOCK_DATA in exploreSource
       const result = await getExploreSpots(params);
       if (id !== requestId.current) return;
-      setSpots(result);
+      setAllSpots(result);
       updatedAtRef.current = Date.now();
       setUpdatedAt(updatedAtRef.current);
       setError(null);
@@ -96,9 +105,30 @@ export function useExploreSpots({
     }
   }, [filtersKey, preferencesKey, sort, latitude, longitude, areaLatitude, areaLongitude, areaRadius]);
 
+  const resetPages = useCallback(() => {
+    setShownCount(EXPLORE_PAGE_SIZE);
+    setListVersion((version) => version + 1);
+  }, []);
+
+  // A new search (filters, area, location) starts back at the first page
   useEffect(() => {
+    resetPages();
     load();
-  }, [load]);
+  }, [load, resetPages]);
+
+  // The refresh button starts over too, since the ranking can change entirely. Auto-refresh
+  // (refreshIfStale) doesn't, so switching tabs keeps the user's place
+  const refresh = useCallback(() => {
+    resetPages();
+    load();
+  }, [load, resetPages]);
+
+  // Memoized so the map doesn't re-render its markers on unrelated renders
+  const spots = useMemo(() => allSpots.slice(0, shownCount), [allSpots, shownCount]);
+  const hasMore = shownCount < allSpots.length;
+  const showMore = useCallback(() => {
+    setShownCount((count) => (count < allSpots.length ? count + EXPLORE_PAGE_SIZE : count));
+  }, [allSpots.length]);
 
   // Reload stale spots when the user returns to Explore or to the app. Skipped before the first
   // load finishes and while one is running, so opening the screen doesn't fetch twice
@@ -129,7 +159,19 @@ export function useExploreSpots({
     return () => subscription.remove();
   }, [refreshIfStale]);
 
-  return { spots, loading, error, updatedAt, refresh: load };
+  return {
+    spots,
+    /** Every spot that matched, including ones not shown yet */
+    total: allSpots.length,
+    hasMore,
+    showMore,
+    loading,
+    error,
+    updatedAt,
+    refresh,
+    /** Changes each time the list goes back to its first page */
+    listVersion,
+  };
 }
 
 /** True when any Explore filter is on. */
