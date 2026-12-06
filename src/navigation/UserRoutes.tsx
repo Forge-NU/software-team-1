@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 
-import { spotHref, userHref, type TabBase } from '@/navigation/SpotRoutes';
+import { spotHref, useOpenUser, type TabBase } from '@/navigation/SpotRoutes';
 import FriendsScreen from '@/screens/FriendsScreen';
 import UserProfileScreen from '@/screens/UserProfileScreen';
 import type { PublicProfile } from '@/types/profile';
@@ -31,14 +31,14 @@ export function UserProfileRoute({ base }: { base: TabBase }) {
 
 /** Search, requests and friends. Only the Profile tab has it, at /profile/friends. */
 export function FriendsRoute() {
-  const router = useRouter();
+  const openUser = useOpenUser('/profile');
   const { search } = useLocalSearchParams<{ search?: string }>();
 
   return (
     <>
       <Stack.Screen options={{ title: 'Friends' }} />
       <FriendsScreen
-        onOpenUser={(userId) => router.push(userHref('/profile', userId))}
+        onOpenUser={openUser}
         autoFocusSearch={search === '1'}
       />
     </>

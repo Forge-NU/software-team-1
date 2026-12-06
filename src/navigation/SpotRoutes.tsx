@@ -1,5 +1,7 @@
+import { useCallback } from 'react';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 
+import { useAuth } from '@/context/AuthContext';
 import { useCheckIn } from '@/context/CheckInContext';
 import { openDirections } from '@/lib/openDirections';
 import { checkInHref } from '@/navigation/CheckInRoutes';
@@ -23,9 +25,28 @@ export function userHref(base: TabBase, userId: string) {
   return `${base}/user/${userId}` as const;
 }
 
+/**
+ * Opens someone's profile in this tab. Your own name goes to the Profile tab instead,
+ * since that's the full version of your profile (the shared one is for other people).
+ */
+export function useOpenUser(base: TabBase) {
+  const router = useRouter();
+  const { session } = useAuth();
+  const myId = session?.user.id;
+
+  return useCallback(
+    (userId: string) => {
+      if (userId === myId) router.navigate('/profile');
+      else router.push(userHref(base, userId));
+    },
+    [router, base, myId],
+  );
+}
+
 export function SpotDetailRoute({ base }: { base: TabBase }) {
   const router = useRouter();
   const { startAt } = useCheckIn();
+  const openUser = useOpenUser(base);
   const { id } = useLocalSearchParams<{ id: string }>();
   const locationId = Number(id);
 
@@ -44,7 +65,7 @@ export function SpotDetailRoute({ base }: { base: TabBase }) {
           router.push(checkInHref(base));
         }}
         onGetDirections={openDirections}
-        onOpenUser={(userId) => router.push(userHref(base, userId))}
+        onOpenUser={openUser}
       />
     </>
   );

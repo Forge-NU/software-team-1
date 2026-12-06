@@ -1,15 +1,16 @@
 import { useRouter } from 'expo-router';
 
-import { spotHref, userHref } from '@/navigation/SpotRoutes';
+import { spotHref, useOpenUser } from '@/navigation/SpotRoutes';
 import FeedScreen from '@/screens/FeedScreen';
 
 export default function FeedRoute() {
   const router = useRouter();
+  const openUser = useOpenUser('/feed');
 
   return (
     <FeedScreen
       onOpenSpot={(locationId) => router.push(spotHref('/feed', locationId))}
-      onOpenUser={(userId) => router.push(userHref('/feed', userId))}
+      onOpenUser={openUser}
     />
   );
 }

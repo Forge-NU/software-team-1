@@ -29,20 +29,18 @@ import { ExploreSpotList } from '../components/ExploreSpotList';
 import MapViewComponent from '../components/MapView';
 import SheetFilterButton from '../components/SheetFilterButton';
 import SheetScrollArea from '../components/SheetScrollArea';
-import { SpotSearchResult, SpotSearchStatus, useSpotSearch } from '../components/SpotSearch';
-import { EXPLORE_SORT } from '../constants/explore';
+import { SpotSearchFooter, SpotSearchResult, SpotSearchStatus, useSpotSearch } from '../components/SpotSearch';
+import { DEFAULT_EXPLORE_ORIGIN, EXPLORE_RADIUS_METERS, EXPLORE_SORT } from '../constants/explore';
 
 import { getUnsupportedLabels, useFilters } from '../context/FiltersContext';
-import { hasActiveFilters, useExploreSpots } from '../hooks/useExploreSpots';
+import { hasActiveFilters, useExploreSpots, type ExploreArea } from '../hooks/useExploreSpots';
 import { useProfile } from '../context/ProfileContext';
 import { toExploreFilters } from '../lib/filterAdapter';
-import { NU_CAMPUS } from '../lib/exploreSource';
+import { useUserLocation } from '../hooks/useUserLocation';
 
 type ExploreScreenProps = {
     onOpenFilters: () => void;
     onOpenSpot: (locationId: number) => void;
-    latitude?: number;
-    longitude?: number;
 };
 
 const DEFAULT_SNAP = 1;
@@ -68,26 +66,33 @@ function SheetHandle() {
 export default function ExploreScreen({
     onOpenSpot,
     onOpenFilters,
-    latitude = NU_CAMPUS.latitude,
-    longitude = NU_CAMPUS.longitude,
 }: ExploreScreenProps) {
     // Shared filters: the same ones the Filters screen edits
     const { filters, activeChips, removeChip, clearAll } = useFilters();
     const exploreFilters = toExploreFilters(filters);
     const unsupported = getUnsupportedLabels(filters);
+    const location = useUserLocation();
+    // Set by "Search this area"; null lists spots around the user
+    const [searchArea, setSearchArea] = useState<ExploreArea | null>(null);
 
     // One fetch for the whole screen: the map and the list both render these `spots`.
     // Refetches when filters change (including chip removal).
     // No pull-to-refresh here: the redesigned Explore sheet makes that gesture
-    // fight sheet height changes; map-area refresh can land later separately.
+    // fight sheet height changes, so the list has a refresh button and refreshes on focus instead
     const { preferences } = useProfile();
-    const { spots, loading, error, refresh } = useExploreSpots({
+    const { spots, total, showMore, loading, error, updatedAt, refresh, listVersion } = useExploreSpots({
         filters: exploreFilters,
         sort: EXPLORE_SORT,
-        latitude,
-        longitude,
+        latitude: location?.latitude,
+        longitude: location?.longitude,
         preferences,
+        area: searchArea,
     });
+    const loadedArea: ExploreArea = searchArea ?? {
+        latitude: location?.latitude ?? DEFAULT_EXPLORE_ORIGIN.latitude,
+        longitude: location?.longitude ?? DEFAULT_EXPLORE_ORIGIN.longitude,
+        radiusMeters: EXPLORE_RADIUS_METERS,
+    };
 
     const insets = useSafeAreaInsets();
     const sheet = useRef<BottomSheet>(null);
@@ -265,6 +270,10 @@ export default function ExploreScreen({
                 insets={{ top: insets.top, bottom: sheetCover }}
                 locations={spots}
                 onLocationPress={(spot) => onOpenSpot(spot.location_id)}
+                loadedArea={loadedArea}
+                onSearchArea={setSearchArea}
+                searchAreaHidden={searchActive}
+                onRecenter={() => setSearchArea(null)}
             />
 
             {screenHeight > 0 && (
@@ -300,6 +309,9 @@ export default function ExploreScreen({
                                 contentContainerStyle={[styles.list, { paddingBottom: spacing.xl + tabBarOverlap }]}
                                 keyboardShouldPersistTaps="handled"
                                 keyboardDismissMode="on-drag"
+                                // Endless scroll: the next page of search results, or of ranked spots, near the end
+                                onEndReached={showingResults ? search.loadMore : showMore}
+                                scrollResetKey={listVersion}
                             >
                                 {showingResults ? (
                                     <View style={styles.searchResults}>
@@ -317,6 +329,13 @@ export default function ExploreScreen({
                                             onRetry={search.retry}
                                             hasResults={search.results.length > 0}
                                         />
+                                        {!search.loading && !search.error && (
+                                            <SpotSearchFooter
+                                                loadingMore={search.loadingMore}
+                                                error={search.loadMoreError}
+                                                onRetry={search.loadMore}
+                                            />
+                                        )}
                                     </View>
                                 ) : (
                                     <>
@@ -335,6 +354,10 @@ export default function ExploreScreen({
                                             onOpenSpot={onOpenSpot}
                                             onRetry={refresh}
                                             onClearFilters={clearAll}
+                                            updatedAt={updatedAt}
+                                            onRefresh={refresh}
+                                            inArea={searchArea != null}
+                                            total={total}
                                         />
                                     </>
                                 )}

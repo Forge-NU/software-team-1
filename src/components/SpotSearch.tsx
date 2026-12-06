@@ -1,5 +1,5 @@
 
-import React, { useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import {
     ActivityIndicator,
     Pressable,
@@ -18,7 +18,7 @@ import {
     type SearchOrigin,
     type SpotSummary,
 } from '../lib/checkIn'
-import { searchLocations } from '../lib/spotSearch'
+import { SEARCH_PAGE_SIZE, searchLocations } from '../lib/spotSearch'
 import { NU_CAMPUS } from '../lib/exploreSource'
 import {
     colors,
@@ -64,6 +64,15 @@ export function useSpotSearch(query: string, enabled = true) {
     const [error, setError] = useState<string | null>(null)
     const [retryCount, setRetryCount] = useState(0)
 
+    // Later pages, loaded by loadMore. Refs let loadMore skip duplicate calls without re-creating it
+    const [hasMore, setHasMore] = useState(false)
+    const [loadingMore, setLoadingMore] = useState(false)
+    const [loadMoreError, setLoadMoreError] = useState<string | null>(null)
+    const searchId = useRef(0)
+    const page = useRef(0)
+    const hasMoreRef = useRef(false)
+    const loadingMoreRef = useRef(false)
+
     // Use campus coordinates only when location is unavailable.
     // Walking time is hidden when we're using this fallback.
     const [origin, setOrigin] = useState<SearchOrigin>({
@@ -95,6 +104,15 @@ export function useSpotSearch(query: string, enabled = true) {
         const text = query.trim()
         let cancelled = false
 
+        // A new search drops any later pages and ignores a load-more still in flight
+        searchId.current++
+        page.current = 0
+        hasMoreRef.current = false
+        loadingMoreRef.current = false
+        setHasMore(false)
+        setLoadingMore(false)
+        setLoadMoreError(null)
+
         if (!text) {
             setResults([])
             setLoading(false)
@@ -113,6 +131,8 @@ export function useSpotSearch(query: string, enabled = true) {
                 if (!cancelled) {
                     setResults(spots)
                     setError(null)
+                    hasMoreRef.current = spots.length === SEARCH_PAGE_SIZE
+                    setHasMore(hasMoreRef.current)
                 }
             } catch (err) {
                 console.error('Spot search failed:', err)
@@ -137,11 +157,47 @@ export function useSpotSearch(query: string, enabled = true) {
         }
     }, [query, origin, retryCount])
 
+    const loadMore = useCallback(async () => {
+        const text = query.trim()
+        if (!text || !hasMoreRef.current || loadingMoreRef.current) return
+
+        const id = searchId.current
+        const next = page.current + 1
+        loadingMoreRef.current = true
+        setLoadingMore(true)
+        setLoadMoreError(null)
+
+        try {
+            const spots = await searchLocations(text, origin, next)
+            if (id !== searchId.current) return
+            page.current = next
+            // Skip any spot already shown, in case a location was added between pages
+            setResults((prev) => {
+                const shown = new Set(prev.map((spot) => spot.locationId))
+                return [...prev, ...spots.filter((spot) => !shown.has(spot.locationId))]
+            })
+            hasMoreRef.current = spots.length === SEARCH_PAGE_SIZE
+            setHasMore(hasMoreRef.current)
+        } catch (err) {
+            console.error('Loading more search results failed:', err)
+            if (id === searchId.current) setLoadMoreError("Couldn't load more spots.")
+        } finally {
+            if (id === searchId.current) {
+                loadingMoreRef.current = false
+                setLoadingMore(false)
+            }
+        }
+    }, [query, origin])
+
     return {
         results,
         loading,
         error,
         retry: () => setRetryCount((value) => value + 1),
+        hasMore,
+        loadingMore,
+        loadMoreError,
+        loadMore,
     }
 }
 
@@ -321,6 +377,41 @@ export function SpotSearchStatus({
     )
 }
 
+/** Below the results: a spinner while the next page loads, or a retry if it failed */
+export function SpotSearchFooter({
+    loadingMore,
+    error,
+    onRetry,
+}: {
+    loadingMore: boolean
+    error: string | null
+    onRetry: () => void
+}) {
+    if (loadingMore) {
+        return (
+            <View style={styles.footer}>
+                <ActivityIndicator color={colors.primaryDark} />
+            </View>
+        )
+    }
+
+    if (!error) return null
+
+    return (
+        <View style={styles.footer}>
+            <Text style={styles.emptyDescription}>{error}</Text>
+            <Pressable
+                style={styles.retryButton}
+                onPress={onRetry}
+                accessibilityRole="button"
+                accessibilityLabel="Try loading more spots again"
+            >
+                <Text style={styles.retryText}>Try again</Text>
+            </Pressable>
+        </View>
+    )
+}
+
 // F-11 UI styles based on the Search Figma.
 const styles = StyleSheet.create({
     // Spot cards
@@ -427,5 +518,11 @@ const styles = StyleSheet.create({
     retryText: {
         ...typography.bodyStrong,
         color: colors.primaryDark,
+    },
+
+    footer: {
+        alignItems: 'center',
+        paddingVertical: spacing.lg,
+        gap: spacing.xs,
     },
 })

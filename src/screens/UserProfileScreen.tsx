@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react'
-import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
 import { Feather } from '@expo/vector-icons'
 import { useFocusEffect } from 'expo-router'
 
@@ -34,7 +34,7 @@ function friendCountAfter(profile: PublicProfile, next: FriendStatus) {
 export default function UserProfileScreen({ userId, onOpenSpot, onLoaded }: UserProfileScreenProps) {
   const [profile, setProfile] = useState<PublicProfile | null>(null)
   const [notFound, setNotFound] = useState(false)
-  const [loadError, setLoadError] = useState<string | null>(null)
+  const [loadFailed, setLoadFailed] = useState(false)
 
   const [checkIns, setCheckIns] = useState<CheckIn[]>([])
   const [nextCursor, setNextCursor] = useState<FeedCursor | null>(null)
@@ -52,9 +52,9 @@ export default function UserProfileScreen({ userId, onOpenSpot, onLoaded }: User
         if (nextProfile) onLoaded?.(nextProfile)
         setCheckIns(page.checkIns)
         setNextCursor(page.nextCursor)
-        setLoadError(null)
+        setLoadFailed(false)
       } catch {
-        if (!hasLoaded.current || showSpinner) setLoadError("Couldn't load this profile. Pull down to try again.")
+        if (!hasLoaded.current || showSpinner) setLoadFailed(true)
       } finally {
         hasLoaded.current = true
         setRefreshing(false)
@@ -94,8 +94,18 @@ export default function UserProfileScreen({ userId, onOpenSpot, onLoaded }: User
             <Feather name="user-x" size={28} color={colors.textSecondary} />
             <Text style={styles.emptyTitle}>This account no longer exists</Text>
           </>
-        ) : loadError ? (
-          <Text style={styles.errorText}>{loadError}</Text>
+        ) : loadFailed && !refreshing ? (
+          // No list yet, so there's nothing to pull down on: retry with a button instead
+          <>
+            <Text style={styles.errorText}>Couldn't load this profile.</Text>
+            <Pressable
+              style={styles.retryButton}
+              onPress={() => load({ showSpinner: true })}
+              accessibilityRole="button"
+            >
+              <Text style={styles.retryText}>Try again</Text>
+            </Pressable>
+          </>
         ) : (
           <ActivityIndicator color={colors.primaryDark} />
         )}
@@ -141,7 +151,7 @@ export default function UserProfileScreen({ userId, onOpenSpot, onLoaded }: User
       {note && <Text style={styles.note}>{note}</Text>}
 
       <Text style={styles.sectionTitle}>Recent updates</Text>
-      {loadError && <Text style={styles.errorText}>{loadError}</Text>}
+      {loadFailed && <Text style={styles.errorText}>Couldn't refresh this profile. Pull down to try again.</Text>}
     </View>
   )
 
@@ -209,6 +219,14 @@ const styles = StyleSheet.create({
   note: { ...typography.caption, color: colors.textSecondary, textAlign: 'center', marginTop: spacing.xs },
   sectionTitle: { ...typography.heading, color: colors.textPrimary, marginTop: spacing.xl, marginBottom: spacing.sm },
   errorText: { ...typography.caption, color: colors.danger, marginBottom: spacing.xs, textAlign: 'center' },
+  retryButton: {
+    backgroundColor: colors.primaryLight,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.pill,
+    marginTop: spacing.xs,
+  },
+  retryText: { ...typography.bodyStrong, color: colors.primaryDark },
 
   empty: { alignItems: 'center', paddingVertical: spacing.xl, paddingHorizontal: spacing.md },
   emptyTitle: { ...typography.bodyStrong, color: colors.textPrimary },
