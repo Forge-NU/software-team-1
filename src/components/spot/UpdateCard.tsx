@@ -12,7 +12,7 @@ import {
 import type { PostWithVotes } from '../../lib/votes';
 import { colors, radius, spacing, typography } from '../../theme';
 import { authorName } from '../../lib/spotFormat';
-import Avatar from './Avatar';
+import { Avatar } from '../ui';
 import { spotStyles } from './styles';
 
 interface UpdateCardProps {
@@ -83,7 +83,7 @@ export default function UpdateCard({
         accessibilityRole={onOpenAuthor ? 'button' : undefined}
         accessibilityLabel={onOpenAuthor ? `Open ${author}'s profile` : undefined}
       >
-        <Avatar name={author} />
+        <Avatar name={author} uri={post.author_avatar_url} />
 
         <View style={styles.headerText}>
           <Text style={styles.author} numberOfLines={1}>

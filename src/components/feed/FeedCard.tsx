@@ -1,6 +1,6 @@
 import { Image, Pressable, View } from 'react-native';
 
-import { Text } from '@/components/ui';
+import { Avatar, Text } from '@/components/ui';
 import { formatTimeAgo } from '@/lib/formatTime';
 import type { FeedPost } from '@/lib/posts';
 import { authorName } from '@/lib/spotFormat';
@@ -47,9 +47,10 @@ export function FeedCard({ post, onPress, onPressAuthor }: FeedCardProps) {
           hitSlop={8}
           accessibilityRole={onPressAuthor ? 'button' : undefined}
           accessibilityLabel={onPressAuthor ? `Open ${author}'s profile` : undefined}
-          className="flex-1"
+          className="flex-1 flex-row items-center gap-xs"
         >
-          <Text variant="caption" color="textSecondary" numberOfLines={1}>
+          <Avatar name={author} uri={post.author_avatar_url} size={24} />
+          <Text variant="caption" color="textSecondary" numberOfLines={1} className="flex-1">
             {author}
           </Text>
         </Pressable>
