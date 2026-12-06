@@ -123,13 +123,11 @@ Deno.test('users', async (t) => {
 
   await t.step('deleting an auth user removes their profile and content', () =>
     withDb(async (db) => {
-      const { seatingId } = await seed(db)
-      await db.as(STUDENT).query(`insert into public.review (seating_id, overall_rating) values ($1, 4)`, [seatingId])
+      await seed(db)
       await db.as(STUDENT).query(`insert into public.follow (following_id) values ($1)`, [ADMIN])
       await db.query(`delete from auth.users where id = $1`, [STUDENT])
 
       assertEquals(await db.query(`select * from public.users where user_id = $1`, [STUDENT]), [])
-      assertEquals(await db.query('select * from public.review'), [])
       assertEquals(await db.query('select * from public.follow'), [])
     }))
 })
@@ -205,24 +203,18 @@ Deno.test('location', async (t) => {
       const { locationId, seatingId } = await seed(db)
       await db.query(`insert into public.address (location_id, city) values ($1, 'Boston')`, [locationId])
       await db.query(`insert into public.day_hours values ($1, 'Monday', '09:00', '17:00')`, [locationId])
-      const [{ review_id }] = await db.as(STUDENT).query<{ review_id: number }>(
-        `insert into public.review (seating_id, overall_rating) values ($1, 5) returning review_id`,
-        [seatingId],
-      )
       await db.query(`insert into storage.objects (bucket_id, name) values ('post-photos', $1)`, [
         `${STUDENT}/cascade.jpg`,
       ])
-      await db.as(STUDENT).query(
-        `select public.create_post($1, $2, 3::smallint, null::smallint, null::real, null::text, $3)`,
+      const [{ post_id }] = await db.as(STUDENT).query<{ post_id: number }>(
+        `select public.create_post($1, $2, 3::smallint, null::smallint, null::real, null::text, $3) as post_id`,
         [locationId, seatingId, [`${STUDENT}/cascade.jpg`]],
       )
-      await db.as(OTHER_STUDENT).query(`insert into public.flag (review_id, reason) values ($1, 'spam')`, [review_id])
+      await db.as(OTHER_STUDENT).query(`insert into public.flag (post_id, reason) values ($1, 'spam')`, [post_id])
 
       await db.query(`delete from public.location where location_id = $1`, [locationId])
 
-      for (const table of [
-        'address', 'day_hours', 'area', 'seating_area', 'overall_ratings', 'review', 'post', 'post_photo', 'flag',
-      ]) {
+      for (const table of ['address', 'day_hours', 'area', 'seating_area', 'post', 'post_photo', 'flag']) {
         assertEquals(await db.query(`select * from public.${table}`), [], `${table} not emptied`)
       }
     }))
@@ -329,80 +321,6 @@ Deno.test('area amenities', async (t) => {
       await assertPgError(set(0), CHECK)
       await assertPgError(set(-30), CHECK)
       await set(30)
-    }))
-})
-
-Deno.test('reviews and overall_ratings', async (t) => {
-  const ratings = (db: Parameters<Parameters<typeof withDb>[0]>[0], seatingId: number) =>
-    db.query(
-      `select average_rating, noise_rating, wifi_rating, comfort_rating, review_count
-       from public.overall_ratings where seating_id = $1`,
-      [seatingId],
-    )
-
-  await t.step('ratings must be between 1 and 5, overall is required', () =>
-    withDb(async (db) => {
-      const { seatingId } = await seed(db)
-      const review = (cols: string, values: string) =>
-        db.as(STUDENT).query(`insert into public.review (seating_id, ${cols}) values ($1, ${values})`, [seatingId])
-      await assertPgError(review('overall_rating', '0'), CHECK)
-      await assertPgError(review('overall_rating', '6'), CHECK)
-      await assertPgError(review('overall_rating, noise_rating', '3, 6'), CHECK)
-      await assertPgError(review('noise_rating', '3'), NOT_NULL)
-      await review('overall_rating, noise_rating, wifi_rating, comfort_rating', '1, 5, 5, 5')
-    }))
-
-  await t.step('overall_ratings is recalculated on insert, update and delete', () =>
-    withDb(async (db) => {
-      const { seatingId } = await seed(db)
-      assertEquals(await ratings(db, seatingId), [])
-
-      await db.as(STUDENT).query(
-        `insert into public.review (seating_id, overall_rating, noise_rating) values ($1, 5, 4)`,
-        [seatingId],
-      )
-      const [{ review_id }] = await db.as(OTHER_STUDENT).query<{ review_id: number }>(
-        `insert into public.review (seating_id, overall_rating, wifi_rating) values ($1, 2, 3) returning review_id`,
-        [seatingId],
-      )
-      assertEquals(await ratings(db, seatingId), [
-        { average_rating: '3.50', noise_rating: '4.00', wifi_rating: '3.00', comfort_rating: null, review_count: 2 },
-      ])
-
-      await db.as(OTHER_STUDENT).query(`update public.review set overall_rating = 4 where review_id = $1`, [review_id])
-      assertEquals((await ratings(db, seatingId))[0].average_rating, '4.50')
-
-      await db.as(OTHER_STUDENT).query(`delete from public.review where review_id = $1`, [review_id])
-      assertEquals(await ratings(db, seatingId), [
-        { average_rating: '5.00', noise_rating: '4.00', wifi_rating: null, comfort_rating: null, review_count: 1 },
-      ])
-    }))
-
-  await t.step('moving a review to another seat updates both summaries', () =>
-    withDb(async (db) => {
-      const { seatingId, locationId } = await seed(db)
-      const [{ seating_id: otherSeat }] = await db.query<{ seating_id: number }>(
-        `insert into public.seating_area (location_id, name, seat_type, capacity_id, outlet_level_id)
-         values ($1, 'Couches', 'couch', 2, 1) returning seating_id`,
-        [locationId],
-      )
-      const [{ review_id }] = await db.as(STUDENT).query<{ review_id: number }>(
-        `insert into public.review (seating_id, overall_rating) values ($1, 4) returning review_id`,
-        [seatingId],
-      )
-      await db.query(`update public.review set seating_id = $1 where review_id = $2`, [otherSeat, review_id])
-
-      assertEquals((await ratings(db, seatingId))[0].review_count, 0)
-      assertEquals((await ratings(db, otherSeat))[0].review_count, 1)
-    }))
-
-  await t.step('users cannot write overall_ratings directly', () =>
-    withDb(async (db) => {
-      const { seatingId } = await seed(db)
-      await assertPgError(
-        db.as(ADMIN).query(`insert into public.overall_ratings (seating_id, review_count) values ($1, 100)`, [seatingId]),
-        INSUFFICIENT_PRIVILEGE,
-      )
     }))
 })
 
@@ -757,91 +675,10 @@ Deno.test('post', async (t) => {
     }))
 })
 
-Deno.test('review_photo', async (t) => {
-  const photoPath = (userId: string, file = 'review.jpg') => `${userId}/${file}`
-
-  const putReviewPhoto = (db: Parameters<Parameters<typeof withDb>[0]>[0], path: string) =>
-    db.query(`insert into storage.objects (bucket_id, name) values ('review-photos', $1)`, [path])
-
-  const attach = (
-    db: Parameters<Parameters<typeof withDb>[0]>[0],
-    actor: string | null,
-    reviewId: number,
-    paths: string[],
-  ) =>
-    db.as(actor).query(`select public.attach_review_photos($1, $2)`, [reviewId, paths])
-
-  await t.step('reviews can exist with no photos', () =>
-    withDb(async (db) => {
-      const { seatingId } = await seed(db)
-      await db.as(STUDENT).query(`insert into public.review (seating_id, overall_rating) values ($1, 4)`, [seatingId])
-      assertEquals(await db.query('select * from public.review_photo'), [])
-    }))
-
-  await t.step('attach is optional and links uploaded files to the author review', () =>
-    withDb(async (db) => {
-      const { seatingId } = await seed(db)
-      const path = photoPath(STUDENT)
-      await putReviewPhoto(db, path)
-      const [{ review_id }] = await db.as(STUDENT).query<{ review_id: number }>(
-        `insert into public.review (seating_id, overall_rating) values ($1, 5) returning review_id`,
-        [seatingId],
-      )
-      await attach(db, STUDENT, review_id, [path])
-      assertEquals(
-        await db.query(`select storage_path from public.review_photo where review_id = $1`, [review_id]),
-        [{ storage_path: path }],
-      )
-    }))
-
-  await t.step('empty paths are a no-op', () =>
-    withDb(async (db) => {
-      const { seatingId } = await seed(db)
-      const [{ review_id }] = await db.as(STUDENT).query<{ review_id: number }>(
-        `insert into public.review (seating_id, overall_rating) values ($1, 3) returning review_id`,
-        [seatingId],
-      )
-      await attach(db, STUDENT, review_id, [])
-      assertEquals(await db.query('select * from public.review_photo'), [])
-    }))
-
-  await t.step('cannot attach to someone else review or from another user folder', () =>
-    withDb(async (db) => {
-      const { seatingId } = await seed(db)
-      const [{ review_id }] = await db.as(STUDENT).query<{ review_id: number }>(
-        `insert into public.review (seating_id, overall_rating) values ($1, 3) returning review_id`,
-        [seatingId],
-      )
-      await putReviewPhoto(db, photoPath(OTHER_STUDENT))
-      await assertPgError(attach(db, OTHER_STUDENT, review_id, [photoPath(OTHER_STUDENT)]), INSUFFICIENT_PRIVILEGE)
-      await putReviewPhoto(db, photoPath(STUDENT))
-      await assertPgError(attach(db, STUDENT, review_id, [photoPath(OTHER_STUDENT)]), INSUFFICIENT_PRIVILEGE)
-      assertEquals(await db.query('select * from public.review_photo'), [])
-    }))
-
-  await t.step('deleting a review removes its photos', () =>
-    withDb(async (db) => {
-      const { seatingId } = await seed(db)
-      const path = photoPath(STUDENT)
-      await putReviewPhoto(db, path)
-      const [{ review_id }] = await db.as(STUDENT).query<{ review_id: number }>(
-        `insert into public.review (seating_id, overall_rating) values ($1, 2) returning review_id`,
-        [seatingId],
-      )
-      await attach(db, STUDENT, review_id, [path])
-      await db.as(STUDENT).query(`delete from public.review where review_id = $1`, [review_id])
-      assertEquals(await db.query('select * from public.review_photo'), [])
-    }))
-})
-
 Deno.test('flag', async (t) => {
-  await t.step('must target exactly one of review, photo, user, or post', () =>
+  await t.step('must target exactly one of photo, user, or post', () =>
     withDb(async (db) => {
-      const { seatingId, locationId } = await seed(db)
-      const [{ review_id }] = await db.as(OTHER_STUDENT).query<{ review_id: number }>(
-        `insert into public.review (seating_id, overall_rating) values ($1, 1) returning review_id`,
-        [seatingId],
-      )
+      const { locationId } = await seed(db)
       await db.query(`insert into storage.objects (bucket_id, name) values ('post-photos', $1)`, [
         `${OTHER_STUDENT}/flag.jpg`,
       ])
@@ -853,25 +690,19 @@ Deno.test('flag', async (t) => {
         `select photo_id from public.post_photo where post_id = $1`,
         [post_id],
       )
-      const flag = (
-        review: number | null,
-        photo: number | null,
-        user: string | null,
-        post: number | null = null,
-      ) =>
+      const flag = (photo: number | null, user: string | null, post: number | null = null) =>
         db.as(STUDENT).query(
-          `insert into public.flag (review_id, photo_id, reported_user_id, post_id, reason)
-           values ($1, $2, $3, $4, 'spam')`,
-          [review, photo, user, post],
+          `insert into public.flag (photo_id, reported_user_id, post_id, reason)
+           values ($1, $2, $3, 'spam')`,
+          [photo, user, post],
         )
-      await assertPgError(flag(null, null, null, null), CHECK)
-      await assertPgError(flag(review_id, photo_id, null, null), CHECK)
-      await assertPgError(flag(review_id, null, OTHER_STUDENT, null), CHECK)
-      await assertPgError(flag(null, null, OTHER_STUDENT, post_id), CHECK)
-      await flag(review_id, null, null, null)
-      await flag(null, photo_id, null, null)
-      await flag(null, null, OTHER_STUDENT, null)
-      await flag(null, null, null, post_id)
+      await assertPgError(flag(null, null, null), CHECK)
+      await assertPgError(flag(photo_id, OTHER_STUDENT, null), CHECK)
+      await assertPgError(flag(photo_id, null, post_id), CHECK)
+      await assertPgError(flag(null, OTHER_STUDENT, post_id), CHECK)
+      await flag(photo_id, null, null)
+      await flag(null, OTHER_STUDENT, null)
+      await flag(null, null, post_id)
     }))
 
   await t.step('one report per user per target', () =>
@@ -1022,32 +853,9 @@ Deno.test('row level security', async (t) => {
       await db.as(ADMIN).query(`insert into public.campus values ('Fake U')`)
     }))
 
-  await t.step('users manage only their own reviews', () =>
+  await t.step('admins can moderate posts', () =>
     withDb(async (db) => {
-      const { seatingId } = await seed(db)
-      await assertPgError(
-        db.as(STUDENT).query(`insert into public.review (user_id, seating_id, overall_rating) values ($1, $2, 1)`, [
-          OTHER_STUDENT,
-          seatingId,
-        ]),
-        INSUFFICIENT_PRIVILEGE,
-      )
-      await assertPgError(
-        db.as(null).query(`insert into public.review (seating_id, overall_rating) values ($1, 1)`, [seatingId]),
-        INSUFFICIENT_PRIVILEGE,
-      )
-
-      await db.as(OTHER_STUDENT).query(`insert into public.review (seating_id, overall_rating) values ($1, 2)`, [seatingId])
-
-      assertEquals((await db.as(null).query('select * from public.review')).length, 1)
-      assertEquals(await db.as(STUDENT).query(`delete from public.review returning 1`), [])
-      assertEquals(await db.as(STUDENT).query(`update public.review set overall_rating = 5 returning 1`), [])
-    }))
-
-  await t.step('admins can moderate reviews and posts', () =>
-    withDb(async (db) => {
-      const { seatingId, locationId } = await seed(db)
-      await db.as(STUDENT).query(`insert into public.review (seating_id, overall_rating) values ($1, 2)`, [seatingId])
+      const { locationId } = await seed(db)
       await db.query(`insert into storage.objects (bucket_id, name) values ('post-photos', $1)`, [
         `${STUDENT}/moderate.jpg`,
       ])
@@ -1055,7 +863,6 @@ Deno.test('row level security', async (t) => {
         `select public.create_post($1, null::bigint, 3::smallint, null::smallint, null::real, null::text, $2)`,
         [locationId, [`${STUDENT}/moderate.jpg`]],
       )
-      assertEquals((await db.as(ADMIN).query(`delete from public.review returning 1`)).length, 1)
       assertEquals((await db.as(ADMIN).query(`delete from public.post returning 1`)).length, 1)
     }))
 })

@@ -1,6 +1,6 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
 
-export const PHOTO_BUCKETS = ['post-photos', 'review-photos'] as const
+export const PHOTO_BUCKETS = ['post-photos'] as const
 
 export interface Deps {
   /** Resolve the caller from the Authorization header. Null if missing/invalid. */

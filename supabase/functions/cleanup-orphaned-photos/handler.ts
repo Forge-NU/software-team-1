@@ -3,7 +3,7 @@ import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
 /** Storage only allows removing this many files per request comfortably; batch above it. */
 export const REMOVE_BATCH_SIZE = 100
 
-/** A file in storage with no matching post_photo / review_photo row (from orphaned_photos()). */
+/** A file in storage with no matching post_photo row (from orphaned_photos()). */
 export interface OrphanedPhoto {
   bucket_id: string
   name: string

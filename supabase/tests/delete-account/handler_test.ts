@@ -70,15 +70,13 @@ function fakeAdminClient(users: Set<string>, deleteError?: { status?: number; me
 }
 
 Deno.test('removeFolder / removeUserStorage', async (t) => {
-  await t.step('removes every object under the user prefix in both buckets', async () => {
+  await t.step('removes every object under the user prefix in the photo bucket', async () => {
     const objects: Stored = {
       'post-photos': [`${USER_A}/a.jpg`, `${USER_A}/b.png`, `${USER_B}/keep.jpg`],
-      'review-photos': [`${USER_A}/r.jpg`, `${USER_B}/other.jpg`],
     }
     const client = fakeStorageClient(objects)
     await removeUserStorage(client, USER_A)
     assertEquals(objects['post-photos'], [`${USER_B}/keep.jpg`])
-    assertEquals(objects['review-photos'], [`${USER_B}/other.jpg`])
   })
 
   await t.step('paginates when a folder has more than one page of files', async () => {
@@ -195,7 +193,6 @@ Deno.test('POST /delete-account', async (t) => {
   }) {
     const objects = opts.objects ?? {
       'post-photos': [`${USER_A}/a.jpg`, `${USER_B}/b.jpg`],
-      'review-photos': [`${USER_A}/r.jpg`],
     }
     const users = opts.users ?? new Set([USER_A, USER_B])
     const removed = opts.removed ?? []
@@ -267,21 +264,16 @@ Deno.test('POST /delete-account', async (t) => {
     assertEquals(users.has(USER_A), false)
     assertEquals(users.has(USER_B), true)
     assertEquals(objects['post-photos'], [`${USER_B}/b.jpg`])
-    assertEquals(objects['review-photos'], [])
-    assertEquals([...PHOTO_BUCKETS], ['post-photos', 'review-photos'])
+    assertEquals([...PHOTO_BUCKETS], ['post-photos'])
   })
 
   await t.step('leaves no storage objects for the deleted user', async () => {
     const objects: Stored = {
-      'post-photos': [`${USER_A}/1.jpg`, `${USER_A}/2.jpg`],
-      'review-photos': [`${USER_A}/3.jpg`],
+      'post-photos': [`${USER_A}/1.jpg`, `${USER_A}/2.jpg`, `${USER_A}/3.jpg`],
     }
     const { handler } = makeHandler({ objects })
     assertEquals((await request(handler)).status, 200)
-    assertEquals(
-      [...objects['post-photos'], ...objects['review-photos']].filter((p) => p.startsWith(`${USER_A}/`)),
-      [],
-    )
+    assertEquals(objects['post-photos'].filter((p) => p.startsWith(`${USER_A}/`)), [])
   })
 
   await t.step('cannot delete anyone else: missing/invalid JWT → 401', async () => {
