@@ -716,9 +716,25 @@ isOneToOne: false
 "create_post":
 { Args: { "p_caption": string,"p_crowd_level_id": number,"p_location_id": number,"p_noise_level_id": number,"p_photo_paths": (string)[],"p_seating_id": number,"p_wifi_mbps": number }; Returns: number
                            },
+"friend_count":
+{ Args: { "p_user_id": string }; Returns: number
+                           },
+"friend_status":
+{ Args: { "p_user_id": string }; Returns: string
+                           },
 "get_campus_feed":
 { Args: { "p_before_created_at"?: string,"p_before_post_id"?: number,"p_limit"?: number,"p_saved_only"?: boolean }; Returns: {
               "author_name": string,"caption": string,"created_at": string,"crowd_level": string,"crowd_level_id": number,"location_id": number,"location_name": string,"noise_level": string,"noise_level_id": number,"photo_path": string,"post_id": number,"user_id": string
+            }[]
+                           },
+"get_friend_requests":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "name": string,"status": string,"user_id": string
+            }[]
+                           },
+"get_friends":
+{ Args: { "p_user_id": string }; Returns: {
+              "name": string,"status": string,"user_id": string
             }[]
                            },
 "get_location_posts":
@@ -734,6 +750,16 @@ isOneToOne: false
 "get_my_profile_stats":
 { Args: Record<PropertyKey, never>; Returns: {
               "check_in_count": number,"upvote_total": number
+            }[]
+                           },
+"get_user_check_ins":
+{ Args: { "p_cursor_created_at"?: string,"p_cursor_post_id"?: number,"p_limit"?: number,"p_user_id": string }; Returns: {
+              "created_at": string,"crowd_level_id": number,"location_id": number,"location_name": string,"noise_level_id": number,"photo_count": number,"post_id": number,"vote_score": number
+            }[]
+                           },
+"get_user_profile":
+{ Args: { "p_user_id": string }; Returns: {
+              "created_at": string,"friend_count": number,"name": string,"status": string,"update_count": number,"user_id": string
             }[]
                            },
 "is_admin":
@@ -787,6 +813,11 @@ isOneToOne: false
         isOneToOne: false
         isSetofReturn: true
       } },
+"search_users":
+{ Args: { "p_limit"?: number,"p_query": string }; Returns: {
+              "name": string,"status": string,"user_id": string
+            }[]
+                           },
 "upsert_osm_places":
 { Args: { "places": Json }; Returns: number[]
                            },
