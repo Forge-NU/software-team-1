@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
   FlatList,
-  Image,
   Modal,
   Pressable,
   StyleSheet,
@@ -9,77 +8,52 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import {
-  GestureDetector,
-  GestureHandlerRootView,
-  usePanGesture,
-} from 'react-native-gesture-handler';
-import Animated, {
-  interpolate,
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-  withTiming,
-} from 'react-native-reanimated';
-import { scheduleOnRN } from 'react-native-worklets';
+import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
+import Animated, { interpolate, useAnimatedStyle } from 'react-native-reanimated';
 import { Feather } from '@expo/vector-icons';
 
+import { useVerticalSwipe } from '../../hooks/useVerticalSwipe';
 import { formatTimeAgo } from '../../lib/formatTime';
 import type { RecentPhoto } from '../../lib/posts';
+import { authorName } from '../../lib/spotFormat';
 import { colors, spacing, typography } from '../../theme';
+import ZoomablePhoto from './ZoomablePhoto';
 
 interface PhotoViewerProps {
   photos: RecentPhoto[];
   /** The photo to show, or null when the viewer is closed. */
   startIndex: number | null;
   onClose: () => void;
+  /** Called when the viewer is swiped to another photo, so the screen behind can follow. */
+  onIndexChange?: (index: number) => void;
 }
-
-/** How far (points) or how fast (points/s) a vertical swipe must go to close the viewer. */
-const DISMISS_DISTANCE = 120;
-const DISMISS_VELOCITY = 800;
 
 /**
  * Photos full screen on black. Swipe sideways between them; who posted each is along the bottom.
- * Swipe up or down to close, or tap the X.
+ * Pinch or double-tap to zoom. Swipe up or down to close, or tap the X.
  */
-export default function PhotoViewer({ photos, startIndex, onClose }: PhotoViewerProps) {
+export default function PhotoViewer({
+  photos,
+  startIndex,
+  onClose,
+  onIndexChange,
+}: PhotoViewerProps) {
   const { width, height } = useWindowDimensions();
   const { top, bottom } = useSafeAreaInsets();
   const [index, setIndex] = useState(startIndex ?? 0);
-  /** How far the photo has been dragged up (negative) or down. */
-  const dragY = useSharedValue(0);
+  /** While a photo is zoomed in, drags pan around it instead of paging or closing. */
+  const [zoomed, setZoomed] = useState(false);
+  // Swiping up or down slides the photo off screen and closes the viewer.
+  // dragY is how far it's been dragged up (negative) or down.
+  const { gesture: swipeToClose, offsetY: dragY } = useVerticalSwipe(height, onClose, !zoomed);
 
   useEffect(() => {
     if (startIndex !== null) {
       setIndex(startIndex);
+      setZoomed(false);
       dragY.value = 0;
     }
   }, [startIndex]);
-
-  // Only claims vertical drags, so sideways swipes still page between photos.
-  const swipeToClose = usePanGesture({
-    activeOffsetY: [-15, 15],
-    failOffsetX: [-15, 15],
-    onUpdate: (event) => {
-      dragY.value = event.translationY;
-    },
-    onDeactivate: (event) => {
-      const { translationY, velocityY } = event;
-      const flungAway =
-        Math.abs(translationY) > DISMISS_DISTANCE ||
-        (Math.abs(velocityY) > DISMISS_VELOCITY && Math.sign(velocityY) === Math.sign(translationY));
-
-      if (flungAway) {
-        // Slide the rest of the way off screen in the swipe's direction, then close.
-        dragY.value = withTiming(Math.sign(translationY) * height, { duration: 180 }, () =>
-          scheduleOnRN(onClose)
-        );
-      } else {
-        dragY.value = withSpring(0);
-      }
-    },
-  });
 
   const photoStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: dragY.value }],
@@ -117,14 +91,22 @@ export default function PhotoViewer({ photos, startIndex, onClose }: PhotoViewer
                 keyExtractor={(item) => String(item.photo_id)}
                 horizontal
                 pagingEnabled
+                scrollEnabled={!zoomed}
                 showsHorizontalScrollIndicator={false}
                 initialScrollIndex={startIndex}
                 getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
-                onMomentumScrollEnd={(event) =>
-                  setIndex(Math.round(event.nativeEvent.contentOffset.x / width))
-                }
+                onMomentumScrollEnd={(event) => {
+                  const next = Math.round(event.nativeEvent.contentOffset.x / width);
+                  setIndex(next);
+                  onIndexChange?.(next);
+                }}
                 renderItem={({ item }) => (
-                  <Image source={{ uri: item.url }} style={{ width }} resizeMode="contain" />
+                  <ZoomablePhoto
+                    uri={item.url}
+                    width={width}
+                    height={height}
+                    onZoomChange={setZoomed}
+                  />
                 )}
               />
             </Animated.View>
@@ -146,13 +128,14 @@ export default function PhotoViewer({ photos, startIndex, onClose }: PhotoViewer
           </Pressable>
         </Animated.View>
 
-        {photo && (
+        {/* Hidden while zoomed, so it doesn't cover the photo */}
+        {photo && !zoomed && (
           <Animated.View
             pointerEvents="none"
             style={[styles.info, { paddingBottom: bottom + spacing.md }, chromeStyle]}
           >
             <Text style={styles.author}>
-              {photo.author_name || 'Anonymous'} · {formatTimeAgo(photo.created_at)}
+              {authorName(photo.author_name)} · {formatTimeAgo(photo.created_at)}
             </Text>
             {photo.caption ? <Text style={styles.caption}>{photo.caption}</Text> : null}
           </Animated.View>

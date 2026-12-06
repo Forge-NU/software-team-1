@@ -3,6 +3,7 @@ import { Image, Pressable, View } from 'react-native';
 import { Text } from '@/components/ui';
 import { formatTimeAgo } from '@/lib/formatTime';
 import type { FeedPost } from '@/lib/posts';
+import { authorName } from '@/lib/spotFormat';
 
 interface FeedCardProps {
   post: FeedPost;
@@ -12,7 +13,7 @@ interface FeedCardProps {
 /** One check-in on the Feed tab (Figma "Spotted - Feed"): spot, photo, who and when, then the report. */
 export function FeedCard({ post, onPress }: FeedCardProps) {
   const status = [post.crowd_level, post.noise_level].filter(Boolean).join(' · ');
-  const author = post.author_name || 'Anonymous';
+  const author = authorName(post.author_name);
 
   return (
     <Pressable
