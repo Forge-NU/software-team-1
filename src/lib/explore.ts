@@ -13,6 +13,8 @@ export interface ExploreParams {
   limit?: number
   /** The user's study preferences, to personalize 'best' (B-25). */
   preferences?: RankPreferences | null
+  /** Where card distances are measured from, when latitude/longitude is a searched area instead of the user */
+  origin?: { latitude: number; longitude: number } | null
 }
 
 const PHOTO_BUCKET = 'post-photos'

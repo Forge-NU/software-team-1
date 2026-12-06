@@ -15,6 +15,8 @@ import { isLocationGranted, useLocationPermission } from '@/hooks/useLocationPer
 import { colors } from '@/theme/colors';
 import type { Location } from '@/types/location';
 import { NU_CAMPUS } from '@/lib/exploreSource';
+import { distanceMeters } from '@/lib/exploreRanking';
+import type { ExploreArea } from '@/hooks/useExploreSpots';
 
 /** The location fields the map needs, so both Location rows and Explore results can be shown */
 export type MapSpot = Pick<Location, 'location_id' | 'name' | 'latitude' | 'longitude'>;
@@ -38,6 +40,33 @@ const BORDER_RADIUS = 24;
 const RECENTER_SIZE = 44;
 /** Gap from the bottom of the map area to the recenter button, enough to clear the OSM credit */
 const RECENTER_ABOVE_CREDIT = 32;
+
+/** "Search this area" shows once the map center is this share of the loaded radius away, or the view is this many times wider */
+const AREA_MOVE_SHARE = 0.25;
+const AREA_ZOOM_OUT_FACTOR = 2;
+/** Bounds for the radius searched, so zooming far in or out still makes a sensible request */
+const MIN_AREA_RADIUS_METERS = 500;
+const MAX_AREA_RADIUS_METERS = 5000;
+/** Lines the pill's middle up with the recenter button's */
+const SEARCH_AREA_HEIGHT = 36;
+
+/** The area the map shows, as a center and the radius that covers its shorter side */
+function regionToArea(region: Region): ExploreArea {
+    const heightMeters = region.latitudeDelta * METERS_PER_DEGREE;
+    const widthMeters = region.longitudeDelta * METERS_PER_DEGREE * Math.cos((region.latitude * Math.PI) / 180);
+    const radius = Math.min(heightMeters, widthMeters) / 2;
+    return {
+        latitude: region.latitude,
+        longitude: region.longitude,
+        radiusMeters: Math.round(Math.min(MAX_AREA_RADIUS_METERS, Math.max(MIN_AREA_RADIUS_METERS, radius))),
+    };
+}
+
+/** True when `view` is far enough from what's loaded that searching it would show different spots */
+function differsFromLoaded(view: ExploreArea, loaded: ExploreArea): boolean {
+    const moved = distanceMeters(view.latitude, view.longitude, loaded.latitude, loaded.longitude);
+    return moved > loaded.radiusMeters * AREA_MOVE_SHARE || view.radiusMeters > loaded.radiusMeters * AREA_ZOOM_OUT_FACTOR;
+}
 
 type UserCoordinate = NonNullable<UserLocationChangeEvent['nativeEvent']['coordinate']>;
 
@@ -75,6 +104,13 @@ interface MapViewComponentProps<T extends MapSpot> {
     insets?: { top?: number; bottom?: number | SharedValue<number> };
     /** Handles pressing on a location */
     onLocationPress?: (l: T) => void;
+    /** The area the shown spots were loaded for. With onSearchArea, moving away from it offers "Search this area" */
+    loadedArea?: ExploreArea;
+    onSearchArea?: (area: ExploreArea) => void;
+    /** Hides "Search this area", e.g. while a text search is open */
+    searchAreaHidden?: boolean;
+    /** Called when the recenter button is pressed */
+    onRecenter?: () => void;
 }
 
 export default function MapViewComponent<T extends MapSpot>(props: MapViewComponentProps<T>) {
@@ -103,6 +139,9 @@ export default function MapViewComponent<T extends MapSpot>(props: MapViewCompon
     }));
     const attributionPosition = useAnimatedStyle(() => ({ bottom: bottom.value }));
     const recenterPosition = useAnimatedStyle(() => ({ bottom: bottom.value + RECENTER_ABOVE_CREDIT }));
+    const searchAreaPosition = useAnimatedStyle(() => ({
+        bottom: bottom.value + RECENTER_ABOVE_CREDIT + (RECENTER_SIZE - SEARCH_AREA_HEIGHT) / 2,
+    }));
     const mapRef = useRef<MapView>(null);
     const { permission } = useLocationPermission();
     // Only center on the user automatically once, so the map doesn't jump back while they're panning
@@ -113,12 +152,16 @@ export default function MapViewComponent<T extends MapSpot>(props: MapViewCompon
     // Whether the map is still on the user; dragging it away turns this off until they recenter
     const [isCentered, setIsCentered] = useState(false);
 
+    // Set while our own animation runs, so its region change isn't taken for the user's
+    const animatingTo = useRef(false);
+
     const centerOn = (coordinate: UserCoordinate) => {
         // Approximate locations can be several km off, so zoom out enough to cover that area
         const delta = permission === 'approximate'
             ? Math.max(APPROXIMATE_DELTA, (coordinate.accuracy / METERS_PER_DEGREE) * 2.5)
             : PRECISE_DELTA;
 
+        animatingTo.current = true;
         mapRef.current?.animateToRegion({
             latitude: coordinate.latitude,
             longitude: coordinate.longitude,
@@ -139,6 +182,41 @@ export default function MapViewComponent<T extends MapSpot>(props: MapViewCompon
     };
 
     const showRecenter = isLocationGranted(permission) && hasUserLocation;
+
+    // Only offer "Search this area" after the user moves the map, not after our own centering animations.
+    // Drags come from onPanDrag; pinches have no event on Apple Maps, so a zoom we didn't animate counts too
+    const touchedMap = useRef(false);
+    const lastDelta = useRef<number | null>(null);
+    const [viewArea, setViewArea] = useState<ExploreArea | null>(null);
+    const { loadedArea, onSearchArea } = props;
+    const showSearchArea =
+        !!onSearchArea && !!loadedArea && !!viewArea && !props.searchAreaHidden && differsFromLoaded(viewArea, loadedArea);
+
+    const handleRegionChangeComplete = (region: Region) => {
+        const zoomed = lastDelta.current != null && Math.abs(region.latitudeDelta / lastDelta.current - 1) > 0.1;
+        lastDelta.current = region.latitudeDelta;
+        if (animatingTo.current) {
+            animatingTo.current = false;
+            return;
+        }
+        if (zoomed) touchedMap.current = true;
+        if (!touchedMap.current) return;
+        setViewArea(regionToArea(region));
+    };
+
+    const searchArea = () => {
+        if (!viewArea) return;
+        onSearchArea?.(viewArea);
+        touchedMap.current = false;
+        setViewArea(null);
+    };
+
+    const recenter = () => {
+        if (userCoordinate.current) centerOn(userCoordinate.current);
+        touchedMap.current = false;
+        setViewArea(null);
+        props.onRecenter?.();
+    };
 
     // TODO: Prompt for location permission if not granted and possible
 
@@ -162,7 +240,11 @@ export default function MapViewComponent<T extends MapSpot>(props: MapViewCompon
                     showsUserLocation={isLocationGranted(permission)}
                     showsMyLocationButton={false}
                     onUserLocationChange={handleUserLocationChange}
-                    onPanDrag={() => setIsCentered(false)}
+                    onPanDrag={() => {
+                        touchedMap.current = true;
+                        setIsCentered(false);
+                    }}
+                    onRegionChangeComplete={handleRegionChangeComplete}
                     animatedProps={animatedMapProps}
                     pointsOfInterestFilter={POINTS_OF_INTEREST}
                     customMapStyle={GOOGLE_MAP_STYLE}
@@ -178,10 +260,23 @@ export default function MapViewComponent<T extends MapSpot>(props: MapViewCompon
                 {/* Bottom right, so it doesn't cover the map provider's own logo and legal link.
                     Rises with the sheet via `attributionPosition`. */}
                 <OsmAttribution corner="bottomRight" style={attributionPosition} />
+                {showSearchArea && (
+                    <Animated.View style={[styles.searchAreaRow, searchAreaPosition]} pointerEvents="box-none">
+                        <Pressable
+                            onPress={searchArea}
+                            accessibilityRole="button"
+                            hitSlop={8}
+                            style={styles.searchAreaButton}
+                        >
+                            <Ionicons name="search" size={14} color={colors.primaryDark} />
+                            <Text variant="label" color="primaryDark">Search this area</Text>
+                        </Pressable>
+                    </Animated.View>
+                )}
                 {showRecenter && (
                     <Animated.View style={[styles.recenter, recenterPosition]}>
                         <Pressable
-                            onPress={() => userCoordinate.current && centerOn(userCoordinate.current)}
+                            onPress={recenter}
                             accessibilityRole="button"
                             accessibilityLabel="Center map on your location"
                             accessibilityState={{ selected: isCentered }}
@@ -251,6 +346,26 @@ const styles = StyleSheet.create({
     attributionTop: {
         top: 0,
         borderBottomLeftRadius: 8,
+    },
+    searchAreaRow: {
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        alignItems: 'center',
+    },
+    searchAreaButton: {
+        height: SEARCH_AREA_HEIGHT,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+        paddingHorizontal: 14,
+        borderRadius: SEARCH_AREA_HEIGHT / 2,
+        backgroundColor: colors.surface,
+        shadowColor: colors.shadow,
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.15,
+        shadowRadius: 4,
+        elevation: 3,
     },
     recenter: {
         position: 'absolute',
