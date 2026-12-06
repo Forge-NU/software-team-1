@@ -29,7 +29,7 @@ import { ExploreSpotList } from '../components/ExploreSpotList';
 import MapViewComponent from '../components/MapView';
 import SheetFilterButton from '../components/SheetFilterButton';
 import SheetScrollArea from '../components/SheetScrollArea';
-import { SpotSearchResult, SpotSearchStatus, useSpotSearch } from '../components/SpotSearch';
+import { SpotSearchFooter, SpotSearchResult, SpotSearchStatus, useSpotSearch } from '../components/SpotSearch';
 import { DEFAULT_EXPLORE_ORIGIN, EXPLORE_RADIUS_METERS, EXPLORE_SORT } from '../constants/explore';
 
 import { getUnsupportedLabels, useFilters } from '../context/FiltersContext';
@@ -309,8 +309,8 @@ export default function ExploreScreen({
                                 contentContainerStyle={[styles.list, { paddingBottom: spacing.xl + tabBarOverlap }]}
                                 keyboardShouldPersistTaps="handled"
                                 keyboardDismissMode="on-drag"
-                                // Endless scroll: reveal the next page of ranked spots near the end
-                                onEndReached={showingResults ? undefined : showMore}
+                                // Endless scroll: the next page of search results, or of ranked spots, near the end
+                                onEndReached={showingResults ? search.loadMore : showMore}
                             >
                                 {showingResults ? (
                                     <View style={styles.searchResults}>
@@ -328,6 +328,13 @@ export default function ExploreScreen({
                                             onRetry={search.retry}
                                             hasResults={search.results.length > 0}
                                         />
+                                        {!search.loading && !search.error && (
+                                            <SpotSearchFooter
+                                                loadingMore={search.loadingMore}
+                                                error={search.loadMoreError}
+                                                onRetry={search.loadMore}
+                                            />
+                                        )}
                                     </View>
                                 ) : (
                                     <>
