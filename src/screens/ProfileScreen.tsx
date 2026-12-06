@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -72,7 +73,9 @@ export default function ProfileScreen({
   onFindSpot,
   onSignedOut,
 }: ProfileScreenProps) {
-  const { top } = useSafeAreaInsets()
+  const { top, bottom } = useSafeAreaInsets()
+  // iOS screens run under the glass tab bar (included in the safe area); Android's end above it
+  const tabBarOverlap = Platform.OS === 'ios' ? bottom : 0
   const { profile, loading: profileLoading, refresh: refreshProfile, setDisplayName, setBio } = useProfile()
   const [checkIns, setCheckIns] = useState<CheckIn[]>([])
   // `loaded` drives the first-load spinner; the ref lets `load` read it without changing identity
@@ -217,7 +220,9 @@ export default function ProfileScreen({
   return (
     <ScrollView
       style={styles.screen}
-      contentContainerStyle={styles.content}
+      // The band draws under the status bar, so insets are added by hand instead of "automatic"
+      contentContainerStyle={[styles.content, { paddingBottom: styles.content.paddingBottom + tabBarOverlap }]}
+      scrollIndicatorInsets={{ bottom: tabBarOverlap }}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}

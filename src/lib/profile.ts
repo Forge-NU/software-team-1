@@ -50,8 +50,9 @@ export async function getMyProfile(): Promise<Profile | null> {
   ])
   if (userResult.error) throw userResult.error
   if (savedResult.error) throw savedResult.error
-  if (statsResult.error) throw statsResult.error
-  const stats = statsResult.data?.[0]
+  // Stats are extra: if they fail, the profile still loads and the stats card shows "–"
+  if (statsResult.error) console.error('Failed to load profile stats', statsResult.error)
+  const stats = statsResult.error ? null : statsResult.data?.[0] ?? { check_in_count: 0, upvote_total: 0 }
 
   return {
     userId: user.id,
@@ -61,8 +62,8 @@ export async function getMyProfile(): Promise<Profile | null> {
     memberSince: user.created_at ?? null,
     savedCount: savedResult.count ?? 0,
     bio: userResult.data?.bio ?? null,
-    checkInCount: stats?.check_in_count ?? 0,
-    upvoteTotal: stats?.upvote_total ?? 0,
+    checkInCount: stats?.check_in_count ?? null,
+    upvoteTotal: stats?.upvote_total ?? null,
   }
 }
 
@@ -166,7 +167,10 @@ interface CheckInExtras {
   photoUrl: string | null
 }
 
-/** Each post's caption and a signed URL for its first photo. */
+/**
+ * Each post's caption and a signed URL for its first photo. These are extras: if they
+ * fail, the check-ins still show, just without captions and photos.
+ */
 async function getCheckInExtras(postIds: number[]): Promise<Map<number, CheckInExtras>> {
   const extras = new Map<number, CheckInExtras>()
   if (postIds.length === 0) return extras
@@ -177,7 +181,10 @@ async function getCheckInExtras(postIds: number[]): Promise<Map<number, CheckInE
     .in('post_id', postIds)
     .order('created_at', { referencedTable: 'post_photo', ascending: true })
     .limit(1, { referencedTable: 'post_photo' })
-  if (error) throw error
+  if (error) {
+    console.error('Could not load check-in captions and photos', error)
+    return extras
+  }
 
   const firstPhoto = new Map<number, string>()
   for (const row of data ?? []) {

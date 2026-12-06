@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
-import { useFocusEffect } from 'expo-router'
 import { SwipeToDelete } from '../components/SwipeToDelete'
 import CheckInCard, { CHECK_IN_CARD_RADIUS } from '../components/profile/CheckInCard'
 import { useProfile } from '../context/ProfileContext'
@@ -26,12 +25,6 @@ export default function MyCheckInsScreen({ onOpenSpot, onFindSpot }: MyCheckInsS
   // Only the newest first-page load may update the list, in case a refresh overlaps it
   const requestId = useRef(0)
 
-  useEffect(() => {
-    setCheckIns([])
-    setCursor(null)
-    setLoaded(false)
-  }, [profile?.userId])
-
   const loadFirstPage = useCallback(
     async ({ showSpinner = false }: { showSpinner?: boolean } = {}) => {
       const id = ++requestId.current
@@ -54,11 +47,14 @@ export default function MyCheckInsScreen({ onOpenSpot, onFindSpot }: MyCheckInsS
     [profile?.userId],
   )
 
-  useFocusEffect(
-    useCallback(() => {
-      loadFirstPage()
-    }, [loadFirstPage]),
-  )
+  // Loads once, and again on pull-to-refresh. Not on focus, so coming back from a spot
+  // keeps the pages already loaded and the scroll position.
+  useEffect(() => {
+    setCheckIns([])
+    setCursor(null)
+    setLoaded(false)
+    loadFirstPage()
+  }, [loadFirstPage])
 
   const loadMore = async () => {
     if (!cursor || loadingMore || refreshing) return
@@ -70,6 +66,7 @@ export default function MyCheckInsScreen({ onOpenSpot, onFindSpot }: MyCheckInsS
       if (id !== requestId.current) return
       setCheckIns((current) => [...current, ...page.checkIns])
       setCursor(page.nextCursor)
+      setLoadError(null)
     } catch {
       setLoadError("Couldn't load more check-ins. Scroll down to try again.")
     } finally {
