@@ -4,6 +4,10 @@
 
 DROP FUNCTION IF EXISTS public.search_locations(text, double precision, double precision, integer);
 
+-- Loads pg_trgm in this session, so the SET pg_trgm.* below is known to Postgres. Otherwise a
+-- non-superuser (e.g. the hosted project's role) gets "permission denied to set parameter"
+SELECT extensions.similarity('a', 'a');
+
 CREATE FUNCTION public.search_locations(
     query text,
     -- Optional: the user's position. Used to rank equally good name matches by distance.
