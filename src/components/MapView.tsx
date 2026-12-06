@@ -269,7 +269,7 @@ export default function MapViewComponent<T extends MapSpot>(props: MapViewCompon
                             style={styles.searchAreaButton}
                         >
                             <Ionicons name="search" size={14} color={colors.primaryDark} />
-                            <Text variant="label" color="primaryDark">Search this area</Text>
+                            <Text variant="label" color="primaryDark">Search here</Text>
                         </Pressable>
                     </Animated.View>
                 )}
