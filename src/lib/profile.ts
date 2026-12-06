@@ -42,16 +42,20 @@ export async function getMyProfile(): Promise<Profile | null> {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return null
 
-  const [userResult, savedResult, statsResult] = await Promise.all([
+  const [userResult, savedResult, statsResult, friendResult, requestResult] = await Promise.all([
     supabase.from('users').select('name, bio').eq('user_id', user.id).maybeSingle(),
     // RLS limits saved_spot to the caller's own rows
     supabase.from('saved_spot').select('location_id', { count: 'exact', head: true }),
     supabase.rpc('get_my_profile_stats'),
+    supabase.rpc('friend_count', { p_user_id: user.id }),
+    supabase.rpc('get_friend_requests'),
   ])
   if (userResult.error) throw userResult.error
   if (savedResult.error) throw savedResult.error
-  // Stats are extra: if they fail, the profile still loads and the stats card shows "–"
+  // Stats and friend counts are extra: if they fail, the profile still loads and shows "–"
   if (statsResult.error) console.error('Failed to load profile stats', statsResult.error)
+  if (friendResult.error) console.error('Failed to load friend count', friendResult.error)
+  if (requestResult.error) console.error('Failed to load friend requests', requestResult.error)
   const stats = statsResult.error ? null : statsResult.data?.[0] ?? { check_in_count: 0, upvote_total: 0 }
 
   return {
@@ -64,6 +68,8 @@ export async function getMyProfile(): Promise<Profile | null> {
     bio: userResult.data?.bio ?? null,
     checkInCount: stats?.check_in_count ?? null,
     upvoteTotal: stats?.upvote_total ?? null,
+    friendCount: friendResult.error ? null : ((friendResult.data as number | null) ?? 0),
+    requestCount: requestResult.error ? null : ((requestResult.data as unknown[] | null) ?? []).length,
   }
 }
 
@@ -110,7 +116,8 @@ export async function updateDisplayName(name: string): Promise<string> {
   return trimmed
 }
 
-interface CheckInRow {
+/** A row from get_my_check_ins or get_user_check_ins. */
+export interface CheckInRow {
   post_id: number
   location_id: number
   location_name: string
@@ -143,8 +150,13 @@ export async function getMyCheckIns(options: PageOptions = {}): Promise<CheckInP
   if (error) throw error
 
   const rows = (data ?? []) as CheckInRow[]
+  return { checkIns: await toCheckIns(rows), nextCursor: nextCursorFor(rows, limit) }
+}
+
+/** Turns get_my_check_ins or get_user_check_ins rows into cards, with each post's caption and photo. */
+export async function toCheckIns(rows: CheckInRow[]): Promise<CheckIn[]> {
   const extras = await getCheckInExtras(rows.map((row) => row.post_id))
-  const checkIns = rows.map((row) => ({
+  return rows.map((row) => ({
     postId: String(row.post_id),
     locationId: row.location_id,
     locationName: row.location_name ?? 'Unknown spot',
@@ -158,8 +170,6 @@ export async function getMyCheckIns(options: PageOptions = {}): Promise<CheckInP
     caption: extras.get(row.post_id)?.caption ?? null,
     photoUrl: extras.get(row.post_id)?.photoUrl ?? null,
   }))
-
-  return { checkIns, nextCursor: nextCursorFor(rows, limit) }
 }
 
 interface CheckInExtras {

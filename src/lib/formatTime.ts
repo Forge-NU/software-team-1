@@ -111,6 +111,17 @@ export function formatTimeLimit(minutes: number): string {
   return `${minutes} min`;
 }
 
+/** "Today · 9:05 AM", "Yesterday · 11:56 AM", "Oct 2 · 2:10 PM" */
+export function formatPostedAt(iso: string): string {
+  const d = new Date(iso);
+  const time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+  if (d.toDateString() === new Date().toDateString()) return `Today · ${time}`;
+  if (d.toDateString() === yesterday.toDateString()) return `Yesterday · ${time}`;
+  return `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} · ${time}`;
+}
+
 /** "Today", "Yesterday", a weekday within the last week, then "Mar 3" (local time). */
 export function formatDayLabel(dateString: string, now = new Date()): string {
   const date = new Date(dateString);

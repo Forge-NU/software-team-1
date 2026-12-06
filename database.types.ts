@@ -797,7 +797,7 @@ isOneToOne: false
 { Args: { "p_seating_id": number }; Returns: undefined
                            },
 "search_locations":
-{ Args: { "lat"?: number,"lon"?: number,"query": string,"result_limit"?: number }; Returns: {
+{ Args: { "lat"?: number,"lon"?: number,"query": string,"result_limit"?: number,"result_offset"?: number }; Returns: {
               "campus": string | null,
 "geo_location": unknown,
 "google_place_id": string | null,

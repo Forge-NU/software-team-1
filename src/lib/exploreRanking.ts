@@ -53,10 +53,16 @@ export interface RankPreferences {
   preferredAmenities: readonly string[]
 }
 
+/** The most spots rankSpots returns. Explore ranks every spot in range and shows them a page at a time */
+export const MAX_RANKED_SPOTS = 100
+
 export interface RankOptions {
+  /** Center of the searched area; closeness scores from here */
   latitude: number
   longitude: number
   radiusMeters: number
+  /** Where distance_meters is measured from (the user), when searching somewhere else. Defaults to the center */
+  origin?: { latitude: number; longitude: number } | null
   filters?: ExploreFilters
   sort?: 'best' | 'distance'
   limit?: number
@@ -217,63 +223,20 @@ export function rankSpots(
   const spots: ExploreSpot[] = [];
 
   for (const row of rows) {
-    // The radius is applied server side by nearby_locations.
-    // This distance is only for display and the closeness score.
-    const distance = distanceMeters(
-      opts.latitude,
-      opts.longitude,
-      row.latitude,
-      row.longitude,
-    );
+    // The radius is applied server side by nearby_locations, which does not return the
+    // distance itself. This is only for display and the closeness score.
+    const fromCenter = distanceMeters(opts.latitude, opts.longitude, row.latitude, row.longitude)
+    const distance = opts.origin
+      ? distanceMeters(opts.origin.latitude, opts.origin.longitude, row.latitude, row.longitude)
+      : fromCenter
+    if (f.locationTypes?.length && !f.locationTypes.includes(row.location_type)) continue
+    if (f.priceRangeIds?.length && (row.price_range_id == null || !f.priceRangeIds.includes(row.price_range_id))) continue
+    if (f.groupStudy && !row.seating_area.some((s) => s.capacity_id >= GROUP_CAPACITY_ID || s.seat_type === 'study_room')) continue
+    if (f.chargers && !row.seating_area.some((s) => s.outlet_level_id >= CHARGERS_OUTLET_LEVEL_ID)) continue
 
-    if (
-      f.locationTypes?.length &&
-      !f.locationTypes.includes(row.location_type)
-    ) {
-      continue;
-    }
-
-    if (
-      f.priceRangeIds?.length &&
-      (row.price_range_id == null ||
-        !f.priceRangeIds.includes(row.price_range_id))
-    ) {
-      continue;
-    }
-
-    if (
-      f.groupStudy &&
-      !row.seating_area.some(
-        (s) =>
-          s.capacity_id >= GROUP_CAPACITY_ID ||
-          s.seat_type === "study_room",
-      )
-    ) {
-      continue;
-    }
-
-    if (
-      f.chargers &&
-      !row.seating_area.some(
-        (s) => s.outlet_level_id >= CHARGERS_OUTLET_LEVEL_ID,
-      )
-    ) {
-      continue;
-    }
-
-    const [isCurrent, rankings] = getRankings(
-      row.post,
-      now,
-    );
-
-    const post = latest(
-      row.post.filter(
-        (p) => Date.parse(p.created_at) <= now,
-      ),
-      (p) => p.created_at,
-    );
-
-    const age = post ? now - Date.parse(post.created_at) : Infinity;
+    const [isCurrent, rankings] = getRankings(row.post, now)
+    const post = latest(row.post.filter((p) => Date.parse(p.created_at) <= now), (p) => p.created_at)
+    const age = post ? now - Date.parse(post.created_at) : Infinity
 
     if (f.quiet) {
       const quietPolicy = row.area.some((a) =>
@@ -292,7 +255,7 @@ export function rankSpots(
     const photo = latest(row.post.flatMap((p) => p.post_photo), (p) => p.created_at)
     const currentNoise = isCurrent ? rankings?.noise_level_id ?? null : null
     const score =
-      0.3 * Math.max(0, 1 - distance / Math.max(opts.radiusMeters, 1)) +
+      0.3 * Math.max(0, 1 - fromCenter / Math.max(opts.radiusMeters, 1)) +
       // Only current rankings score, a stale fallback is for display, not ranking
       (isCurrent && rankings ? (0.5 * (PACKED_CROWD_LEVEL_ID - rankings.crowd_level_id)) / (PACKED_CROWD_LEVEL_ID - EMPTY_CROWD_LEVEL_ID) + 0.2 * (1 - age / windowMs) : 0) +
       preferenceBoost(row, currentNoise, opts.preferences)
@@ -329,17 +292,10 @@ export function rankSpots(
     });
   }
 
-  spots.sort(
-    (a, b) =>
-      (opts.sort === "distance" ? 0 : b.score - a.score) ||
-      a.distance_meters - b.distance_meters ||
-      a.location_id - b.location_id,
-  );
-
-  return spots.slice(
-    0,
-    Math.min(Math.max(opts.limit ?? 20, 1), 50),
-  );
+  spots.sort((a, b) =>
+    (opts.sort === 'distance' ? 0 : b.score - a.score) || a.distance_meters - b.distance_meters || a.location_id - b.location_id,
+  )
+  return spots.slice(0, Math.min(Math.max(opts.limit ?? 20, 1), MAX_RANKED_SPOTS))
 }
 
 function getRankings(
