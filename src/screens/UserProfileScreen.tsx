@@ -3,7 +3,7 @@ import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-nativ
 import { Feather } from '@expo/vector-icons'
 import { useFocusEffect } from 'expo-router'
 
-import CheckInCard from '../components/CheckInCard'
+import CheckInCard from '../components/profile/CheckInCard'
 import FriendButton from '../components/friends/FriendButton'
 import UserAvatar from '../components/friends/UserAvatar'
 import StatTiles from '../components/StatTiles'
@@ -168,7 +168,9 @@ export default function UserProfileScreen({ userId, onOpenSpot, onLoaded }: User
         refreshing={refreshing}
         onRefresh={() => load({ showSpinner: true })}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
-        renderItem={({ item }) => <CheckInCard checkIn={item} onPress={onOpenSpot} />}
+        renderItem={({ item }) => (
+          <CheckInCard checkIn={item} onPress={() => onOpenSpot(item.locationId)} />
+        )}
       />
     </View>
   )

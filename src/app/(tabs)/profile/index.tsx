@@ -1,36 +1,21 @@
-import { Pressable } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
-import { Feather } from '@expo/vector-icons';
 
 import { spotHref } from '@/navigation/SpotRoutes';
 import ProfileScreen from '@/screens/ProfileScreen';
-import { colors } from '@/theme';
 
 export default function ProfileRoute() {
   const router = useRouter();
 
   return (
     <>
-      <Stack.Screen
-        options={{
-          headerRight: () => (
-            <Pressable
-              onPress={() => router.push('/profile/friends?search=1')}
-              hitSlop={10}
-              accessibilityRole="button"
-              accessibilityLabel="Find friends"
-            >
-              <Feather name="user-plus" size={22} color={colors.primaryDark} />
-            </Pressable>
-          ),
-        }}
-      />
+      {/* Profile draws its own header band with the wordmark, Find friends and Settings */}
+      <Stack.Screen options={{ headerShown: false }} />
       <ProfileScreen
         onOpenSpot={(locationId) => router.push(spotHref('/profile', locationId))}
         onOpenSettings={() => router.push('/profile/settings')}
-        onOpenPreferences={() => router.push('/profile/preferences')}
+        onSeeAllCheckIns={() => router.push('/profile/check-ins')}
         onOpenFriends={() => router.push('/profile/friends')}
-        onOpenSaved={() => router.navigate('/saved')}
+        onFindFriends={() => router.push('/profile/friends?search=1')}
         onFindSpot={() => router.navigate('/')}
         // Signing out ends the session; the auth gate in app/_layout.tsx then shows sign in
         onSignedOut={() => {}}

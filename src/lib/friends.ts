@@ -1,6 +1,6 @@
 import { supabase } from './supabase'
 import { checkPageInput, nextCursorFor, type PageOptions } from './posts'
-import { toCheckIn, type CheckInPage, type CheckInRow } from './profile'
+import { toCheckIns, type CheckInPage, type CheckInRow } from './profile'
 import type { FriendStatus, PublicProfile, UserSummary } from '../types/profile'
 
 // Friends live in public.follow: a row (A, B) means "A added B", and two people
@@ -65,7 +65,7 @@ export async function getUserCheckIns(userId: string, options: PageOptions = {})
   if (error) throw error
 
   const rows = (data ?? []) as CheckInRow[]
-  return { checkIns: rows.map(toCheckIn), nextCursor: nextCursorFor(rows, limit) }
+  return { checkIns: await toCheckIns(rows), nextCursor: nextCursorFor(rows, limit) }
 }
 
 /** The signed-in user's friends, most recently friended first. */

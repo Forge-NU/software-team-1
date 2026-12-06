@@ -9,6 +9,12 @@ export interface Profile {
   /** When the account was created (ISO string). */
   memberSince: string | null
   savedCount: number | null
+  /** About Me. Null when the user hasn't written one. */
+  bio: string | null
+  /** All of the user's check-ins, not just the loaded page. */
+  checkInCount: number | null
+  /** Total vote score (upvotes minus downvotes) across all of the user's check-ins. */
+  upvoteTotal: number | null
   friendCount: number | null
   /** People who added you and are waiting for you to add them back. */
   requestCount: number | null
@@ -44,6 +50,9 @@ export interface CheckIn {
   score: number
   /** e.g. ['Quiet', 'Silent', '1 photo'] */
   details: string[]
+  caption: string | null
+  /** A signed URL for the check-in's first photo, or null when it has none. */
+  photoUrl: string | null
 }
 
 export interface Preferences {
