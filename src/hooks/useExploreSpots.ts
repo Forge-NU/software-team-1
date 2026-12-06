@@ -27,6 +27,8 @@ export function useExploreSpots({
   const [spots, setSpots] = useState<ExploreSpot[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // When the current spots were fetched, for the "Updated X min ago" refresh button
+  const [updatedAt, setUpdatedAt] = useState<number | null>(null);
   const requestId = useRef(0);
   // Compare by value, so a new filters object with the same contents doesn't refetch
   const filtersKey = JSON.stringify(filters ?? {});
@@ -54,6 +56,7 @@ export function useExploreSpots({
       const result = await getExploreSpots(params);
       if (id !== requestId.current) return;
       setSpots(result);
+      setUpdatedAt(Date.now());
       setError(null);
     } catch {
       if (id !== requestId.current) return;
@@ -67,7 +70,7 @@ export function useExploreSpots({
     load();
   }, [load]);
 
-  return { spots, loading, error, refresh: load };
+  return { spots, loading, error, updatedAt, refresh: load };
 }
 
 /** True when any Explore filter is on. */

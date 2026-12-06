@@ -1,9 +1,11 @@
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 
 import { FormMessage } from '@/components/FormMessage';
 import { SpotCard, type SpotCardData } from '@/components/SpotCard';
 import { Button, Text } from '@/components/ui';
 import { useNow } from '@/hooks/useNow';
+import { formatTimeAgo } from '@/lib/spotFormat';
 import { colors } from '@/theme';
 
 export interface ExploreSpotListProps {
@@ -17,6 +19,10 @@ export interface ExploreSpotListProps {
   onRetry?: () => void;
   /** Shows a "Clear filters" button in the filtered empty state */
   onClearFilters?: () => void;
+  /** When the spots were last fetched (ms), shown on the refresh button */
+  updatedAt?: number | null;
+  /** Shows a refresh button beside the heading */
+  onRefresh?: () => void;
 }
 
 function headerText(count: number, filtered: boolean, loading: boolean) {
@@ -38,6 +44,8 @@ export function ExploreSpotList({
   onOpenSpot,
   onRetry,
   onClearFilters,
+  updatedAt = null,
+  onRefresh,
 }: ExploreSpotListProps) {
   const now = useNow();
 
@@ -77,11 +85,52 @@ export function ExploreSpotList({
 
   return (
     <View className="gap-sm">
-      <Text variant="heading" accessibilityRole="header">
-        {headerText(spots.length, filtered, loading)}
-      </Text>
+      <View className="flex-row items-center justify-between gap-sm">
+        <Text variant="heading" accessibilityRole="header" className="flex-1">
+          {headerText(spots.length, filtered, loading)}
+        </Text>
+        {onRefresh && updatedAt != null && (
+          <RefreshButton updatedAt={updatedAt} refreshing={loading} now={now} onPress={onRefresh} />
+        )}
+      </View>
       {spots.length > 0 && <FormMessage message={error} tone="error" />}
       {body}
     </View>
+  );
+}
+
+/** "↻ 2 min ago" in the brand blue, so it reads as an action rather than another label */
+function RefreshButton({
+  updatedAt,
+  refreshing,
+  now,
+  onPress,
+}: {
+  updatedAt: number;
+  refreshing: boolean;
+  now: number;
+  onPress: () => void;
+}) {
+  const updatedIso = new Date(updatedAt).toISOString();
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={refreshing}
+      hitSlop={8}
+      accessibilityRole="button"
+      accessibilityLabel={`Refresh spots, updated ${formatTimeAgo(updatedIso, now, true)}`}
+      accessibilityState={{ busy: refreshing }}
+      className="flex-row items-center gap-xs"
+      style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+    >
+      {refreshing ? (
+        <ActivityIndicator size="small" color={colors.primaryDark} />
+      ) : (
+        <Feather name="refresh-cw" size={14} color={colors.primaryDark} />
+      )}
+      <Text variant="captionStrong" color="primaryDark">
+        {refreshing ? 'Updating…' : formatTimeAgo(updatedIso, now)}
+      </Text>
+    </Pressable>
   );
 }

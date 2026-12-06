@@ -78,7 +78,7 @@ export default function ExploreScreen({
     // No pull-to-refresh here: the redesigned Explore sheet makes that gesture
     // fight sheet height changes; map-area refresh can land later separately.
     const { preferences } = useProfile();
-    const { spots, loading, error, refresh } = useExploreSpots({
+    const { spots, loading, error, updatedAt, refresh } = useExploreSpots({
         filters: exploreFilters,
         sort: EXPLORE_SORT,
         latitude: location?.latitude,
@@ -332,6 +332,8 @@ export default function ExploreScreen({
                                             onOpenSpot={onOpenSpot}
                                             onRetry={refresh}
                                             onClearFilters={clearAll}
+                                            updatedAt={updatedAt}
+                                            onRefresh={refresh}
                                         />
                                     </>
                                 )}
