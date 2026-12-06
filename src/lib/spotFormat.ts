@@ -25,12 +25,12 @@ export function formatDistance(meters: number, long = false): string {
 /** "just now", "12 min ago", "3 hr ago", "yesterday", "4 days ago". With `long`, units are spelled out. */
 export function formatTimeAgo(iso: string, now = Date.now(), long = false): string {
   const minutes = Math.max(0, Math.floor((now - Date.parse(iso)) / 60_000))
-  if (minutes < 1) return 'just now'
+  if (minutes < 1) return 'Just now'
   if (minutes < 60) return long ? `${minutes} ${minutes === 1 ? 'minute' : 'minutes'} ago` : `${minutes} min ago`
   const hours = Math.floor(minutes / 60)
   if (hours < 24) return long ? `${hours} ${hours === 1 ? 'hour' : 'hours'} ago` : `${hours} hr ago`
   const days = Math.floor(hours / 24)
-  return days === 1 ? 'yesterday' : `${days} days ago`
+  return days === 1 ? 'Yesterday' : `${days} days ago`
 }
 
 /** True while a post's crowd and noise still count as current (RECENT_MINUTES, same window as rankSpots). */
