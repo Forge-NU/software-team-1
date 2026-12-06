@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Feather } from '@expo/vector-icons';
 import {
     BackHandler,
@@ -36,26 +36,15 @@ import { getUnsupportedLabels, useFilters } from '../context/FiltersContext';
 import { hasActiveFilters, useExploreSpots } from '../hooks/useExploreSpots';
 import { useProfile } from '../context/ProfileContext';
 import { toExploreFilters } from '../lib/filterAdapter';
-import { NU_CAMPUS } from '../lib/exploreSource';
-import { getSearchOrigin, SearchOrigin } from '@/lib/checkIn';
+import { useUserLocation } from '../hooks/useUserLocation';
 
 type ExploreScreenProps = {
     onOpenFilters: () => void;
     onOpenSpot: (locationId: number) => void;
-    latitude?: number;
-    longitude?: number;
 };
 
 const DEFAULT_SNAP = 1;
 const FULL_SNAP = 2;
-
-function getUserLocation() {
-    const [location, setLocation] = useState<SearchOrigin | null>(null);
-    useEffect(() => {
-        getSearchOrigin().then(setLocation)
-    }, []);
-    return location;
-}
 
 /**
  * The header is gorhom's handle, so dragging anywhere on it moves the sheet. The handle component
@@ -82,7 +71,7 @@ export default function ExploreScreen({
     const { filters, activeChips, removeChip, clearAll } = useFilters();
     const exploreFilters = toExploreFilters(filters);
     const unsupported = getUnsupportedLabels(filters);
-    const location = getUserLocation();
+    const location = useUserLocation();
 
     // One fetch for the whole screen: the map and the list both render these `spots`.
     // Refetches when filters change (including chip removal).
