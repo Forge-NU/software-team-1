@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Feather } from '@expo/vector-icons';
 import {
     BackHandler,
@@ -37,6 +37,7 @@ import { hasActiveFilters, useExploreSpots } from '../hooks/useExploreSpots';
 import { useProfile } from '../context/ProfileContext';
 import { toExploreFilters } from '../lib/filterAdapter';
 import { NU_CAMPUS } from '../lib/exploreSource';
+import { getSearchOrigin, SearchOrigin } from '@/lib/checkIn';
 
 type ExploreScreenProps = {
     onOpenFilters: () => void;
@@ -47,6 +48,14 @@ type ExploreScreenProps = {
 
 const DEFAULT_SNAP = 1;
 const FULL_SNAP = 2;
+
+function getUserLocation() {
+    const [location, setLocation] = useState<SearchOrigin | null>(null);
+    useEffect(() => {
+        getSearchOrigin().then(setLocation)
+    }, []);
+    return location;
+}
 
 /**
  * The header is gorhom's handle, so dragging anywhere on it moves the sheet. The handle component
@@ -68,13 +77,12 @@ function SheetHandle() {
 export default function ExploreScreen({
     onOpenSpot,
     onOpenFilters,
-    latitude = NU_CAMPUS.latitude,
-    longitude = NU_CAMPUS.longitude,
 }: ExploreScreenProps) {
     // Shared filters: the same ones the Filters screen edits
     const { filters, activeChips, removeChip, clearAll } = useFilters();
     const exploreFilters = toExploreFilters(filters);
     const unsupported = getUnsupportedLabels(filters);
+    const location = getUserLocation();
 
     // One fetch for the whole screen: the map and the list both render these `spots`.
     // Refetches when filters change (including chip removal).
@@ -84,8 +92,8 @@ export default function ExploreScreen({
     const { spots, loading, error, refresh } = useExploreSpots({
         filters: exploreFilters,
         sort: EXPLORE_SORT,
-        latitude,
-        longitude,
+        latitude: location?.latitude,
+        longitude: location?.longitude,
         preferences,
     });
 
