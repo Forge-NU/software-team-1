@@ -34,13 +34,16 @@ export interface ExploreSpotListProps {
   updatedAt?: number | null;
   /** Shows a refresh button beside the heading */
   onRefresh?: () => void;
+  /** Spots are from "Search this area" rather than around the user */
+  inArea?: boolean;
 }
 
-function headerText(count: number, filtered: boolean, loading: boolean) {
-  if (!filtered) return 'Best options right now';
+function headerText(count: number, filtered: boolean, loading: boolean, inArea: boolean) {
+  const where = inArea ? 'in this area' : 'nearby';
+  if (!filtered) return inArea ? 'Best options in this area' : 'Best options right now';
   if (loading && count === 0) return 'Finding matching spots…';
-  if (count === 0) return 'No matching spots nearby';
-  return `${count} matching ${count === 1 ? 'spot' : 'spots'} nearby`;
+  if (count === 0) return `No matching spots ${where}`;
+  return `${count} matching ${count === 1 ? 'spot' : 'spots'} ${where}`;
 }
 
 /**
@@ -57,6 +60,7 @@ export function ExploreSpotList({
   onClearFilters,
   updatedAt = null,
   onRefresh,
+  inArea = false,
 }: ExploreSpotListProps) {
   const now = useNow();
 
@@ -73,11 +77,15 @@ export function ExploreSpotList({
   } else if (spots.length === 0) {
     body = (
       <View className="items-center gap-xs rounded-lg border border-border bg-surface p-lg">
-        <Text variant="bodyStrong">{filtered ? 'No spots match your filters' : 'No spots nearby yet'}</Text>
+        <Text variant="bodyStrong">
+          {filtered ? 'No spots match your filters' : inArea ? 'No spots in this area yet' : 'No spots nearby yet'}
+        </Text>
         <Text variant="bodySmall" color="textSecondary" className="text-center">
           {filtered
             ? 'Try turning off a filter or two to see more spots.'
-            : "We couldn't find any study spots near you. Check back soon."}
+            : inArea
+              ? "We couldn't find any study spots here. Try moving the map somewhere else."
+              : "We couldn't find any study spots near you. Check back soon."}
         </Text>
         {filtered && onClearFilters && (
           <Button label="Clear filters" variant="secondary" onPress={onClearFilters} className="mt-xs self-stretch" />
@@ -98,7 +106,7 @@ export function ExploreSpotList({
     <View className="gap-sm">
       <View className="flex-row items-center justify-between gap-sm">
         <Text variant="heading" accessibilityRole="header" className="flex-1">
-          {headerText(spots.length, filtered, loading)}
+          {headerText(spots.length, filtered, loading, inArea)}
         </Text>
         {onRefresh && updatedAt != null && (
           <RefreshButton updatedAt={updatedAt} refreshing={loading} now={now} onPress={onRefresh} />

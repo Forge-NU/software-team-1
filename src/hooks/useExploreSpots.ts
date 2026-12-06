@@ -9,6 +9,13 @@ import { getExploreSpots } from '@/lib/exploreSource';
 // Coming back to Explore only reloads if the spots are older than this, so quick tab switches don't
 const AUTO_REFRESH_AFTER_MS = 60_000;
 
+/** A map area picked with "Search this area" */
+export interface ExploreArea {
+  latitude: number;
+  longitude: number;
+  radiusMeters: number;
+}
+
 export interface UseExploreSpotsOptions {
   filters?: ExploreFilters;
   sort?: 'best' | 'distance';
@@ -16,6 +23,8 @@ export interface UseExploreSpotsOptions {
   longitude?: number;
   /** The user's study preferences; personalizes 'best' ranking (B-25). */
   preferences?: RankPreferences | null;
+  /** Search here instead of around latitude/longitude, which stay the origin for card distances */
+  area?: ExploreArea | null;
 }
 
 /**
@@ -28,6 +37,7 @@ export function useExploreSpots({
   latitude = DEFAULT_EXPLORE_ORIGIN.latitude,
   longitude = DEFAULT_EXPLORE_ORIGIN.longitude,
   preferences = null,
+  area = null,
 }: UseExploreSpotsOptions = {}) {
   const [spots, setSpots] = useState<ExploreSpot[]>([]);
   const [loading, setLoading] = useState(true);
@@ -47,16 +57,23 @@ export function useExploreSpots({
       : null,
   );
 
+  // Primitives, so a new area object with the same values doesn't refetch
+  const areaLatitude = area?.latitude;
+  const areaLongitude = area?.longitude;
+  const areaRadius = area?.radiusMeters;
+
   const load = useCallback(async () => {
     // Only the newest request may update state, in case filters change mid-fetch
     const id = ++requestId.current;
     setLoading(true);
     loadingRef.current = true;
     try {
+      const inArea = areaLatitude != null && areaLongitude != null && areaRadius != null;
       const params = {
-        latitude,
-        longitude,
-        radiusMeters: EXPLORE_RADIUS_METERS,
+        latitude: inArea ? areaLatitude : latitude,
+        longitude: inArea ? areaLongitude : longitude,
+        radiusMeters: inArea ? areaRadius : EXPLORE_RADIUS_METERS,
+        origin: inArea ? { latitude, longitude } : null,
         filters: JSON.parse(filtersKey) as ExploreFilters,
         sort,
         preferences: JSON.parse(preferencesKey) as RankPreferences | null,
@@ -77,7 +94,7 @@ export function useExploreSpots({
         loadingRef.current = false;
       }
     }
-  }, [filtersKey, preferencesKey, sort, latitude, longitude]);
+  }, [filtersKey, preferencesKey, sort, latitude, longitude, areaLatitude, areaLongitude, areaRadius]);
 
   useEffect(() => {
     load();
