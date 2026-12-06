@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useBottomSheetGestureHandlers } from '@gorhom/bottom-sheet';
 import {
@@ -11,6 +11,7 @@ import {
 } from 'react-native-gesture-handler';
 import Animated, {
     measure,
+    runOnJS,
     scrollTo,
     useAnimatedRef,
     useAnimatedScrollHandler,
@@ -35,6 +36,12 @@ interface SheetScrollAreaProps {
     keyboardShouldPersistTaps?: 'always' | 'never' | 'handled';
     keyboardDismissMode?: 'none' | 'on-drag' | 'interactive';
     children: ReactNode;
+    /** Called once each time the list scrolls within `endReachedThreshold` of its end, e.g. to show more */
+    onEndReached?: () => void;
+    /** Distance from the end, in points. Defaults to about a screen of cards */
+    endReachedThreshold?: number;
+    /** Scrolls back to the top whenever this changes, e.g. when the list starts over */
+    scrollResetKey?: unknown;
 }
 
 /**
@@ -51,6 +58,9 @@ export default function SheetScrollArea({
     keyboardShouldPersistTaps,
     keyboardDismissMode,
     children,
+    onEndReached,
+    endReachedThreshold = 600,
+    scrollResetKey,
 }: SheetScrollAreaProps) {
     const { handlePanGestureHandler } = useBottomSheetGestureHandlers();
     const scrollRef = useAnimatedRef<Animated.ScrollView>();
@@ -58,6 +68,24 @@ export default function SheetScrollArea({
     const scrollY = useSharedValue(0);
     const viewportHeight = useSharedValue(0);
     const contentHeight = useSharedValue(0);
+
+    // Fires once per approach to the end; re-armed when the content grows or the user scrolls back up
+    const nearEnd = useSharedValue(false);
+    const onEndReachedRef = useRef(onEndReached);
+    onEndReachedRef.current = onEndReached;
+    const callEndReached = useCallback(() => onEndReachedRef.current?.(), []);
+
+    // Without this, a list that shrinks leaves the view at its new end, which asks for more right away
+    const isFirstReset = useRef(true);
+    useEffect(() => {
+        if (isFirstReset.current) {
+            isFirstReset.current = false;
+            return;
+        }
+        scrollRef.current?.scrollTo({ y: 0, animated: false });
+        scrollY.value = 0;
+        nearEnd.value = false;
+    }, [scrollResetKey, scrollRef, scrollY, nearEnd]);
 
     // While the sheet follows the finger, the list is held at this edge so it doesn't scroll too
     const sheetDragging = useSharedValue(false);
@@ -79,6 +107,16 @@ export default function SheetScrollArea({
             return;
         }
         scrollY.value = event.contentOffset.y;
+
+        const fromEnd = contentHeight.value - (event.contentOffset.y + viewportHeight.value);
+        if (fromEnd < endReachedThreshold) {
+            if (!nearEnd.value) {
+                nearEnd.value = true;
+                runOnJS(callEndReached)();
+            }
+        } else {
+            nearEnd.value = false;
+        }
     });
 
     const lastY = useSharedValue(0);
@@ -168,7 +206,10 @@ export default function SheetScrollArea({
                         ref={scrollRef}
                         onScroll={onScroll}
                         scrollEventThrottle={16}
-                        onContentSizeChange={(_w, h) => { contentHeight.value = h; }}
+                        onContentSizeChange={(_w, h) => {
+                            if (h > contentHeight.value) nearEnd.value = false;
+                            contentHeight.value = h;
+                        }}
                         contentContainerStyle={contentContainerStyle}
                         keyboardShouldPersistTaps={keyboardShouldPersistTaps}
                         keyboardDismissMode={keyboardDismissMode}

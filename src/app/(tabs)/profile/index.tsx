@@ -8,12 +8,14 @@ export default function ProfileRoute() {
 
   return (
     <>
-      {/* Profile draws its own header band with the wordmark and Settings gear */}
+      {/* Profile draws its own header band with the wordmark, Find friends and Settings */}
       <Stack.Screen options={{ headerShown: false }} />
       <ProfileScreen
         onOpenSpot={(locationId) => router.push(spotHref('/profile', locationId))}
         onOpenSettings={() => router.push('/profile/settings')}
         onSeeAllCheckIns={() => router.push('/profile/check-ins')}
+        onOpenFriends={() => router.push('/profile/friends')}
+        onFindFriends={() => router.push('/profile/friends?search=1')}
         onFindSpot={() => router.navigate('/')}
         // Signing out ends the session; the auth gate in app/_layout.tsx then shows sign in
         onSignedOut={() => {}}

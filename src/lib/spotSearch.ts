@@ -1,11 +1,8 @@
 
 import { supabase } from './supabase'
 import { mockExploreRows } from './mocks/exploreMocks'
-import {
-    rankSpots,
-    type ExploreSpot,
-    type LocationRow,
-} from './exploreRanking'
+import type { LocationRow } from './exploreRanking'
+import { toSearchSpots, type SearchSpot } from './searchRanking'
 import {
     CROWDING_OPTIONS,
     type SearchOrigin,
@@ -15,7 +12,8 @@ import {
 // Keep mock search enabled until real Supabase search is tested.
 export const USE_MOCK_SEARCH = false
 
-const SEARCH_LIMIT = 50
+/** Results per page; the next page loads as the list nears its end */
+export const SEARCH_PAGE_SIZE = 20
 const WALKING_METERS_PER_MINUTE = 80
 
 // Use the same database relationships as Explore.
@@ -85,9 +83,9 @@ function getStatus(crowdLevelId: number | null): {
     return null
 }
 
-// Convert an Explore spot into a shared search result.
+// Convert a search result into the shared summary shown in lists.
 function toSummary(
-    spot: ExploreSpot,
+    spot: SearchSpot,
     row: LocationRow,
     origin: SearchOrigin
 ): SpotSummary {
@@ -122,7 +120,7 @@ function toSummary(
         outlets,
 
         // Hide walking time when actual location is unavailable.
-        walkMinutes: origin.isFallback
+        walkMinutes: origin.isFallback || spot.distance_meters == null
             ? null
             : Math.max(
                 1,
@@ -133,22 +131,24 @@ function toSummary(
     }
 }
 
-// Search actual locations from Supabase.
+// One page of search_locations: best name match first, then nearest to `origin`
 async function searchSupabase(
-    query: string
+    query: string,
+    origin: SearchOrigin,
+    page: number
 ): Promise<LocationRow[]> {
-    // Escape special characters used by SQL LIKE.
-    const escaped = query
-        .replace(/\\/g, '\\\\')
-        .replace(/%/g, '\\%')
-        .replace(/_/g, '\\_')
-
     const { data, error } = await supabase
-        .from('location')
+        .rpc('search_locations', {
+            query,
+            lat: origin.latitude,
+            lon: origin.longitude,
+            result_limit: SEARCH_PAGE_SIZE,
+            result_offset: page * SEARCH_PAGE_SIZE,
+        })
         .select(SEARCH_SELECT)
-        .ilike('name', `%${escaped}%`)
-        .order('name', { ascending: true })
-        .limit(SEARCH_LIMIT)
+        // Only the latest post is needed for the status and freshness
+        .order('created_at', { referencedTable: 'post', ascending: false })
+        .limit(1, { referencedTable: 'post' })
 
     if (error) {
         console.error('Supabase spot search error:', error)
@@ -158,10 +158,14 @@ async function searchSupabase(
     return (data ?? []) as unknown as LocationRow[]
 }
 
-// Shared search function for Explore and Check-in.
+/**
+ * Shared search for Explore and Check-in, a page at a time (`page` counts from 0). Fewer than
+ * SEARCH_PAGE_SIZE results means there are no more pages.
+ */
 export async function searchLocations(
     searchText: string,
-    origin: SearchOrigin
+    origin: SearchOrigin,
+    page = 0
 ): Promise<SpotSummary[]> {
     const query = searchText.trim()
 
@@ -172,33 +176,15 @@ export async function searchLocations(
     if (USE_MOCK_SEARCH) {
         const lower = query.toLowerCase()
 
-        rows = mockExploreRows().filter((spot) =>
-            spot.name.toLowerCase().includes(lower)
-        )
+        rows = mockExploreRows()
+            .filter((spot) => spot.name.toLowerCase().includes(lower))
+            .slice(page * SEARCH_PAGE_SIZE, (page + 1) * SEARCH_PAGE_SIZE)
     } else {
-        rows = await searchSupabase(query)
+        rows = await searchSupabase(query, origin, page)
     }
 
-    if (rows.length === 0) return []
+    // Keeps the database's order, so pages line up
+    const spots = toSearchSpots(rows, origin, new Date())
 
-    // Reuse existing Explore ranking and freshness logic.
-    const ranked = rankSpots(rows, {
-        latitude: origin.latitude,
-        longitude: origin.longitude,
-        radiusMeters: 1_000_000,
-        sort: 'distance',
-        limit: SEARCH_LIMIT,
-    })
-
-    const rowById = new Map(
-        rows.map((row) => [row.location_id, row])
-    )
-
-    return ranked.flatMap((spot) => {
-        const row = rowById.get(spot.location_id)
-
-        if (!row) return []
-
-        return [toSummary(spot, row, origin)]
-    })
+    return spots.map((spot, index) => toSummary(spot, rows[index], origin))
 }

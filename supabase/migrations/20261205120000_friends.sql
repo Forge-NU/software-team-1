@@ -5,8 +5,10 @@
 -- Declining a request deletes the other person's row, so let users remove adds aimed at them.
 create policy "Users can remove people who added them" on public.follow
   for delete to authenticated using (following_id = (select auth.uid()));
+
 -- Keeps partial name matches ("ma" -> "Maya") fast in search_users.
 create index users_name_trgm_idx on public.users using gin (lower(name) extensions.gin_trgm_ops);
+
 -- How many friends (mutual adds) a user has.
 create function public.friend_count(p_user_id uuid)
 returns integer
@@ -20,6 +22,7 @@ as $$
   join public.follow b on b.follower_id = a.following_id and b.following_id = a.follower_id
   where a.follower_id = p_user_id;
 $$;
+
 -- The caller's relationship to a user: 'self', 'friends', 'requested' (the caller added them),
 -- 'incoming' (they added the caller) or 'none'. Null when signed out.
 create function public.friend_status(p_user_id uuid)
@@ -44,6 +47,7 @@ as $$
       exists (select 1 from public.follow f where f.follower_id = p_user_id and f.following_id = me.id) as added_me
   ) rel;
 $$;
+
 -- People whose name contains the query, best matches first. Never includes the caller.
 -- Queries shorter than 2 characters return nothing.
 create function public.search_users(p_query text, p_limit integer default 20)
@@ -92,6 +96,7 @@ begin
   limit p_limit;
 end;
 $$;
+
 -- What another user's profile shows. No row when the user doesn't exist.
 create function public.get_user_profile(p_user_id uuid)
 returns table (
@@ -118,6 +123,7 @@ as $$
   where u.user_id = p_user_id
     and (select auth.uid()) is not null;
 $$;
+
 -- People who added the caller and haven't been added back, newest first.
 create function public.get_friend_requests()
 returns table (user_id uuid, name text, status text)
@@ -136,6 +142,7 @@ as $$
     )
   order by f.created_at desc, u.user_id;
 $$;
+
 -- A user's friends, most recently friended first, with the caller's relationship to each.
 create function public.get_friends(p_user_id uuid)
 returns table (user_id uuid, name text, status text)
@@ -152,6 +159,7 @@ as $$
     and (select auth.uid()) is not null
   order by greatest(a.created_at, b.created_at) desc, u.user_id;
 $$;
+
 -- One page of any user's posts, newest first. Same shape and paging as get_my_check_ins.
 create function public.get_user_check_ins(
   p_user_id uuid,
@@ -220,6 +228,7 @@ begin
   order by ids.ord;
 end;
 $$;
+
 -- Only signed-in users can call these.
 revoke execute on function public.friend_count(uuid) from public, anon;
 grant execute on function public.friend_count(uuid) to authenticated;
