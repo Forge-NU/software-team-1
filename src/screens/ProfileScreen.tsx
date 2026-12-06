@@ -62,6 +62,10 @@ export interface ProfileScreenProps {
   onOpenSpot: (locationId: number) => void
   onOpenSettings: () => void
   onSeeAllCheckIns: () => void
+  /** Your friends and requests. */
+  onOpenFriends: () => void
+  /** The same screen, with the search box focused. */
+  onFindFriends: () => void
   onFindSpot: () => void
   onSignedOut: () => void
 }
@@ -70,6 +74,8 @@ export default function ProfileScreen({
   onOpenSpot,
   onOpenSettings,
   onSeeAllCheckIns,
+  onOpenFriends,
+  onFindFriends,
   onFindSpot,
   onSignedOut,
 }: ProfileScreenProps) {
@@ -241,15 +247,26 @@ export default function ProfileScreen({
             <Text style={styles.wordmarkText}>Spotted</Text>
             <MaterialCommunityIcons name="paw" size={22} color={colors.textPrimary} />
           </View>
-          <Pressable
-            onPress={onOpenSettings}
-            style={styles.gear}
-            hitSlop={4}
-            accessibilityRole="button"
-            accessibilityLabel="Settings"
-          >
-            <Feather name="settings" size={22} color={colors.primaryDark} />
-          </Pressable>
+          <View style={styles.bandActions}>
+            <Pressable
+              onPress={onFindFriends}
+              style={styles.gear}
+              hitSlop={4}
+              accessibilityRole="button"
+              accessibilityLabel="Find friends"
+            >
+              <Feather name="user-plus" size={22} color={colors.primaryDark} />
+            </Pressable>
+            <Pressable
+              onPress={onOpenSettings}
+              style={styles.gear}
+              hitSlop={4}
+              accessibilityRole="button"
+              accessibilityLabel="Settings"
+            >
+              <Feather name="settings" size={22} color={colors.primaryDark} />
+            </Pressable>
+          </View>
         </View>
       </View>
 
@@ -320,6 +337,31 @@ export default function ProfileScreen({
             </View>
           ))}
         </View>
+
+        <Pressable
+          style={[styles.card, styles.friendsRow]}
+          onPress={onOpenFriends}
+          accessibilityRole="button"
+          accessibilityLabel={`${profile.friendCount ?? 'Unknown'} friends${
+            profile.requestCount ? `, ${profile.requestCount} new` : ''
+          }`}
+        >
+          <View style={styles.friendsLeft}>
+            <Feather name="users" size={20} color={colors.primaryDark} />
+            <View>
+              <Text style={styles.statValue}>{profile.friendCount ?? '–'}</Text>
+              <Text style={styles.statLabel}>{profile.friendCount === 1 ? 'Friend' : 'Friends'}</Text>
+            </View>
+          </View>
+          <View style={styles.friendsRight}>
+            {!!profile.requestCount && (
+              <View style={styles.requestBadge}>
+                <Text style={styles.requestBadgeText}>{profile.requestCount} new</Text>
+              </View>
+            )}
+            <Feather name="chevron-right" size={20} color={colors.textSecondary} />
+          </View>
+        </Pressable>
 
         <View style={styles.about}>
           <View style={styles.aboutHeader}>
@@ -438,6 +480,7 @@ const styles = StyleSheet.create({
   building: { alignItems: 'center' },
   buildingBlock: { backgroundColor: colors.primary, opacity: 0.55 },
   bandRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  bandActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   wordmark: { flexDirection: 'row', alignItems: 'center', gap: spacing.xxs },
   wordmarkText: { ...typography.display, color: colors.textPrimary },
   gear: {
@@ -508,6 +551,23 @@ const styles = StyleSheet.create({
   },
 
   stats: { flexDirection: 'row', marginTop: spacing.lg },
+  friendsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: spacing.sm,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.md,
+  },
+  friendsLeft: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xs },
+  friendsRight: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  requestBadge: {
+    backgroundColor: colors.primaryDark,
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.xs,
+    paddingVertical: 2,
+  },
+  requestBadgeText: { ...typography.tag, color: colors.textOnPrimary },
   stat: {
     flex: 1,
     flexDirection: 'row',
