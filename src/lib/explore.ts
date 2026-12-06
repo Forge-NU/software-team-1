@@ -4,11 +4,9 @@ import {
   type ExploreFilters,
   type ExploreSpot,
   type LocationRow,
+  type RankPreferences,
   rankSpots,
 } from "./exploreRanking";
-import { supabase } from './supabase'
-import { type ExploreFilters, type ExploreSpot, type LocationRow, type RankPreferences, rankSpots } from './exploreRanking'
-
 export type { ExploreFilters, ExploreSpot } from "./exploreRanking";
 
 export interface ExploreParams {
