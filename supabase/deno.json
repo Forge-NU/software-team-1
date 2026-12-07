@@ -5,7 +5,8 @@
     "../src/lib/supabase": "./tests/lib/supabase.ts",
     "../src/lib/authRedirect": "./tests/lib/authRedirect.ts",
     "../src/lib/authLinks": "../src/lib/authLinks.ts",
-    "../src/lib/pushTokens": "../src/lib/pushTokens.ts"
+    "../src/lib/pushTokens": "../src/lib/pushTokens.ts",
+    "@react-native-async-storage/async-storage": "./tests/lib/asyncStorage.ts"
   },
   "tasks": {
     "test": "deno test --allow-read --allow-env tests"

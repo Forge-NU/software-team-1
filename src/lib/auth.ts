@@ -41,19 +41,14 @@ export async function signOut() {
   try {
     await removePushTokens();
   } catch (err) {
-    return {
-      error: {
-        message: err instanceof Error
-          ? err.message
-          : "Couldn't remove notification tokens.",
-      },
-    };
+    console.warn(
+      "Failed to remove push token during sign-out",
+      err,
+    );
   }
 
   return await supabase.auth.signOut();
 }
-
-
 
 // Send password reset email
 export async function requestPasswordReset(

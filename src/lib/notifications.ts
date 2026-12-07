@@ -2,7 +2,9 @@ import * as Notifications from "expo-notifications";
 import * as Device from "expo-device";
 import Constants from "expo-constants";
 import { Platform } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { supabase } from "./supabase";
+import { PUSH_TOKEN_STORAGE_KEY } from "./pushTokens";
 
 /**
  * Requests notification permission and registers
@@ -33,7 +35,6 @@ export async function registerPushToken(): Promise<void> {
     // Request permission if necessary.
     if (existingStatus !== "granted") {
         const { status } = await Notifications.requestPermissionsAsync();
-
         finalStatus = status;
     }
 
@@ -78,5 +79,8 @@ export async function registerPushToken(): Promise<void> {
         );
 
     if (error) throw error;
-}
 
+    // Save the registered token locally so signing out
+    // only removes this device's token.
+    await AsyncStorage.setItem(PUSH_TOKEN_STORAGE_KEY, token);
+}
