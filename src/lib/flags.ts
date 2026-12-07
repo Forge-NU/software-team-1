@@ -3,7 +3,6 @@ import { supabase } from './supabase'
 export interface OpenFlag {
   flag_id: number
   reporter_id: string
-  review_id: number | null
   photo_id: number | null
   reported_user_id: string | null
   post_id: number | null
@@ -41,7 +40,7 @@ export async function listOpenFlags(): Promise<OpenFlag[]> {
   const { data, error } = await supabase
     .from('open_flags')
     .select(
-      'flag_id, reporter_id, review_id, photo_id, reported_user_id, post_id, reason, status, report_count',
+      'flag_id, reporter_id, photo_id, reported_user_id, post_id, reason, status, report_count',
     )
     .order('flag_id', { ascending: false })
 

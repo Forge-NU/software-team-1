@@ -55,21 +55,13 @@ Deno.test('orphaned_photos', async (t) => {
       assertEquals(await orphans(db), [`post-photos/${STUDENT}/snell.jpg`])
     }))
 
-  await t.step('checks review-photos against review_photo', () =>
+  await t.step('ignores files outside post-photos', () =>
     withDb(async (db) => {
-      const { seatingId } = await seed(db)
-      const [{ review_id }] = await db.query<{ review_id: number }>(
-        `insert into public.review (user_id, seating_id, overall_rating) values ($1, $2, 4) returning review_id`,
-        [STUDENT, seatingId],
-      )
-      await upload(db, 'review-photos', `${STUDENT}/review.jpg`, 48)
-      await db.query(`insert into public.review_photo (review_id, storage_path) values ($1, $2)`, [
-        review_id,
-        `${STUDENT}/review.jpg`,
-      ])
+      await seed(db)
+      // Leftovers in the retired review-photos bucket (B-27) are not post photos.
       await upload(db, 'review-photos', `${STUDENT}/old-review.jpg`, 48)
 
-      assertEquals(await orphans(db), [`review-photos/${STUDENT}/old-review.jpg`])
+      assertEquals(await orphans(db), [])
     }))
 
   await t.step('rejects a min_age that is not positive', () =>
