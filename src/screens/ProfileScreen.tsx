@@ -18,6 +18,7 @@ import * as ImagePicker from 'expo-image-picker'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { BrandBand, bandContentTop } from '../components/BrandBand'
 import { SwipeToDelete } from '../components/SwipeToDelete'
+import AvatarViewer from '../components/profile/AvatarViewer'
 import CheckInCard, { CHECK_IN_CARD_RADIUS } from '../components/profile/CheckInCard'
 import { deletePost } from '../lib/posts'
 import { getMyCheckIns, MAX_BIO_LENGTH, MAX_NAME_LENGTH, signOut } from '../lib/profile'
@@ -84,6 +85,7 @@ export default function ProfileScreen({
   const [bioError, setBioError] = useState<string | null>(null)
 
   const [savingAvatar, setSavingAvatar] = useState(false)
+  const [viewingAvatar, setViewingAvatar] = useState(false)
 
   // A different account must never see the previous one's updates
   useEffect(() => {
@@ -203,11 +205,18 @@ export default function ProfileScreen({
       pickAvatar()
       return
     }
-    Alert.alert('Profile picture', undefined, [
-      { text: 'Choose photo', onPress: pickAvatar },
-      { text: 'Remove photo', style: 'destructive', onPress: () => updateAvatar(removeAvatar) },
-      { text: 'Cancel', style: 'cancel' },
-    ])
+    // Android alerts fit three buttons at most, so Cancel there is the back button or a tap outside
+    Alert.alert(
+      'Profile picture',
+      undefined,
+      [
+        { text: 'View photo', onPress: () => setViewingAvatar(true) },
+        { text: 'Choose photo', onPress: pickAvatar },
+        { text: 'Remove photo', style: 'destructive', onPress: () => updateAvatar(removeAvatar) },
+        ...(Platform.OS === 'ios' ? [{ text: 'Cancel', style: 'cancel' as const }] : []),
+      ],
+      { cancelable: true },
+    )
   }
 
   const confirmSignOut = () => {
@@ -288,13 +297,13 @@ export default function ProfileScreen({
       />
 
       <View style={styles.body}>
-        {/* Your picture, or the Spotted logo until you choose one. Tap to change it. */}
+        {/* Your picture, or the Spotted logo until you choose one. Tap to view or change it. */}
         <Pressable
           onPress={changeAvatar}
           disabled={savingAvatar || !profile}
           style={styles.avatar}
           accessibilityRole="button"
-          accessibilityLabel={profile?.avatarUrl ? 'Change profile picture' : 'Add a profile picture'}
+          accessibilityLabel={profile?.avatarUrl ? 'View or change profile picture' : 'Add a profile picture'}
           accessibilityState={{ busy: savingAvatar, disabled: savingAvatar || !profile }}
         >
           {profile?.avatarUrl ? (
@@ -486,6 +495,11 @@ export default function ProfileScreen({
           <Text style={styles.signOutText}>Sign out</Text>
         </Pressable>
       </View>
+      <AvatarViewer
+        name={profile.displayName || 'You'}
+        uri={viewingAvatar ? profile.avatarUrl : null}
+        onClose={() => setViewingAvatar(false)}
+      />
     </ScrollView>
   )
 }
