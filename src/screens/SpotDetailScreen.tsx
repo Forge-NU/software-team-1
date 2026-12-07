@@ -34,6 +34,8 @@ interface SpotDetailScreenProps {
   /** Gets the spot's name too, so the check-in can show it without loading the spot again. */
   onCheckIn: (locationId: number, name: string) => void;
   onGetDirections: (location: Location) => void;
+  /** Opens the profile of an update's author. */
+  onOpenUser?: (userId: string) => void;
   walkMinutes?: number;
 }
 
@@ -43,6 +45,7 @@ export default function SpotDetailScreen({
   onSeeAllPhotos,
   onCheckIn,
   onGetDirections,
+  onOpenUser,
   walkMinutes,
 }: SpotDetailScreenProps) {
   const { location, posts, photos, seating, loading, vote, removePost, report } =
@@ -178,6 +181,7 @@ export default function SpotDetailScreen({
             onDelete={removePost}
             onOpenPhoto={(photoId) => onSeeAllPhotos(locationId, photoId)}
             onReport={setReportingPostId}
+            onOpenAuthor={onOpenUser}
           />
         </View>
       </ScrollView>

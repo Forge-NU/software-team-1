@@ -12,7 +12,7 @@ import {
 import type { PostWithVotes } from '../../lib/votes';
 import { colors, radius, spacing, typography } from '../../theme';
 import { authorName } from '../../lib/spotFormat';
-import Avatar from './Avatar';
+import { Avatar } from '../ui';
 import { spotStyles } from './styles';
 
 interface UpdateCardProps {
@@ -23,6 +23,8 @@ interface UpdateCardProps {
   onOpenPhoto: (photoId: number) => void;
   /** Leave off to hide Report, e.g. on your own update */
   onReport?: (postId: number) => void;
+  /** Opens the author's profile when their name or avatar is tapped. */
+  onOpenAuthor?: (userId: string) => void;
 }
 
 const VOTE_STYLES = {
@@ -66,6 +68,7 @@ export default function UpdateCard({
   onVote,
   onOpenPhoto,
   onReport,
+  onOpenAuthor,
 }: UpdateCardProps) {
   const author = authorName(post.author_name);
   const { myVote, upvotes, downvotes } = post.votes;
@@ -73,8 +76,14 @@ export default function UpdateCard({
 
   return (
     <View style={styles.card}>
-      <View style={styles.header}>
-        <Avatar name={author} />
+      <Pressable
+        style={styles.header}
+        onPress={onOpenAuthor ? () => onOpenAuthor(post.user_id) : undefined}
+        disabled={!onOpenAuthor}
+        accessibilityRole={onOpenAuthor ? 'button' : undefined}
+        accessibilityLabel={onOpenAuthor ? `Open ${author}'s profile` : undefined}
+      >
+        <Avatar name={author} uri={post.author_avatar_url} />
 
         <View style={styles.headerText}>
           <Text style={styles.author} numberOfLines={1}>
@@ -87,7 +96,7 @@ export default function UpdateCard({
             )}
           </Text>
         </View>
-      </View>
+      </Pressable>
 
       <Text style={styles.description}>
         {[

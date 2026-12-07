@@ -128,4 +128,18 @@ Deno.test('rankSpots', async (t) => {
     assertEquals(rankSpots(rows, { ...HERE, limit: 1 }).length, 1)
     assertEquals(rankSpots(rows, { ...HERE, filters: { locationTypes: ['library'] } })[0].latest_photo_path, 'new.jpg')
   })
+
+  await t.step('origin measures distance from the user while closeness scores from the searched area', () => {
+    // Searching around Jamaica Plain, about 4 km from the user at HERE
+    const area = { ...HERE, latitude: 42.3097, longitude: -71.1151 }
+    const rows = [
+      spot('Area Center', { lat: 42.3097, lng: -71.1151 }),
+      spot('Area Edge', { lat: 42.3187, lng: -71.1151 }),
+    ]
+    const withOrigin = rankSpots(rows, { ...area, origin: { latitude: HERE.latitude, longitude: HERE.longitude } })
+    assertEquals(names(withOrigin), ['Area Center', 'Area Edge'])
+    const center = withOrigin.find((s) => s.name === 'Area Center')!
+    assertEquals(Math.round(center.distance_meters / 100), 39)
+    assertEquals(Math.round(rankSpots(rows, area).find((s) => s.name === 'Area Center')!.distance_meters), 0)
+  })
 })

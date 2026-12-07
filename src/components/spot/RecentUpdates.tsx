@@ -19,6 +19,7 @@ interface RecentUpdatesProps {
   onDelete: (postId: number) => Promise<void>;
   onOpenPhoto: (photoId: number) => void;
   onReport: (postId: number) => void;
+  onOpenAuthor?: (userId: string) => void;
 }
 
 /** All updates, newest first. Says so when none are recent, and labels older ones outdated. */
@@ -30,6 +31,7 @@ export default function RecentUpdates({
   onDelete,
   onOpenPhoto,
   onReport,
+  onOpenAuthor,
 }: RecentUpdatesProps) {
   const hasFreshPosts = posts.some((post) => !isStale(post.created_at));
 
@@ -57,6 +59,7 @@ export default function RecentUpdates({
             onVote={onVote}
             onOpenPhoto={onOpenPhoto}
             onReport={post.user_id === currentUserId ? undefined : onReport}
+            onOpenAuthor={onOpenAuthor}
           />
         </SwipeToDelete>
       ))}

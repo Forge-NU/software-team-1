@@ -20,12 +20,12 @@ async function addAll(db: Db, names: string[]) {
 const search = async (
   db: Db,
   query: string,
-  opts: { lat?: number | null; lon?: number | null; limit?: number } = {},
+  opts: { lat?: number | null; lon?: number | null; limit?: number; offset?: number } = {},
   actor: string | null = null,
 ) =>
   (await db.as(actor).query<{ name: string }>(
-    'select name from public.search_locations($1, $2::float8, $3::float8, $4::int)',
-    [query, opts.lat ?? null, opts.lon ?? null, opts.limit ?? 20],
+    'select name from public.search_locations($1, $2::float8, $3::float8, $4::int, $5::int)',
+    [query, opts.lat ?? null, opts.lon ?? null, opts.limit ?? 20, opts.offset ?? 0],
   )).map((r) => r.name)
 
 Deno.test('search_locations', async (t) => {
@@ -95,6 +95,17 @@ Deno.test('search_locations', async (t) => {
       assertEquals((await search(db, 'cafe', { limit: 2 })).length, 2)
     }))
 
+  await t.step('pages with an offset, without repeats or gaps', () =>
+    withDb(async (db) => {
+      for (let i = 0; i < 5; i++) await addLocation(db, `Cafe ${i}`, BOSTON.lat + i * 0.001, BOSTON.lon)
+      const all = await search(db, 'cafe', { ...BOSTON })
+      const first = await search(db, 'cafe', { ...BOSTON, limit: 2 })
+      const second = await search(db, 'cafe', { ...BOSTON, limit: 2, offset: 2 })
+      const third = await search(db, 'cafe', { ...BOSTON, limit: 2, offset: 4 })
+      assertEquals([...first, ...second, ...third], all)
+      assertEquals(await search(db, 'cafe', { offset: 5 }), [])
+    }))
+
   await t.step('signed-out and signed-in callers can both search', () =>
     withDb(async (db) => {
       await addAll(db, ['Snell Library'])
@@ -108,6 +119,8 @@ Deno.test('search_locations', async (t) => {
       await assertPgError(search(db, 'snell', { lat: 0, lon: 200 }), RAISE_EXCEPTION)
       await assertPgError(search(db, 'snell', { limit: 0 }), RAISE_EXCEPTION)
       await assertPgError(search(db, 'snell', { limit: 51 }), RAISE_EXCEPTION)
+      await assertPgError(search(db, 'snell', { offset: -1 }), RAISE_EXCEPTION)
+      await assertPgError(search(db, 'snell', { offset: 1001 }), RAISE_EXCEPTION)
       await assertPgError(search(db, 'x'.repeat(101)), RAISE_EXCEPTION)
     }))
 

@@ -9,10 +9,11 @@ import { colors } from '@/theme';
 
 export interface FeedScreenProps {
   onOpenSpot: (locationId: number) => void;
+  onOpenUser?: (userId: string) => void;
 }
 
 /** Feed tab (Figma "Spotted - Feed"): recent check-ins across campus, newest first, paged. */
-export default function FeedScreen({ onOpenSpot }: FeedScreenProps) {
+export default function FeedScreen({ onOpenSpot, onOpenUser }: FeedScreenProps) {
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [cursor, setCursor] = useState<FeedCursor | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -117,7 +118,7 @@ export default function FeedScreen({ onOpenSpot }: FeedScreenProps) {
       <FlatList
         data={posts}
         keyExtractor={(post) => String(post.post_id)}
-        renderItem={({ item }) => <FeedCard post={item} onPress={onOpenSpot} />}
+        renderItem={({ item }) => <FeedCard post={item} onPress={onOpenSpot} onPressAuthor={onOpenUser} />}
         ListHeaderComponent={header}
         ListEmptyComponent={empty}
         ListFooterComponent={
