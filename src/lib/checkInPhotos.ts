@@ -4,6 +4,8 @@ export interface CheckInPhoto {
   height?: number
   /** Library photo id. The picker copies each pick to a new uri, so this is what spots a repeat. */
   assetId?: string | null
+  /** Where it came from: the preview offers "Retake" for camera shots and "Remove" for library picks. */
+  source?: 'camera' | 'library'
 }
 
 /** Most photos one check-in can have. Keep in sync with the post_max_photos backend setting. */

@@ -6,6 +6,8 @@ import { Feather } from '@expo/vector-icons'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { MAX_CHECK_IN_PHOTOS, photoCount, type CheckInPhoto } from '../../lib/checkInPhotos'
 import Button from '../../components/Button'
+// The design system's full-width button (Figma "BtnBlock"); the older Button above is kept for "Allow camera"
+import { Button as BlockButton } from '../../components/ui'
 import PhotoStrip from '../../components/PhotoStrip'
 import { useHeaderOverlap } from '../../hooks/useHeaderOverlap'
 import { colors, layout, radius, spacing, typography } from '../../theme'
@@ -18,7 +20,10 @@ interface PhotoStepProps {
   onNext: () => void
 }
 
-const toPhoto = ({ uri, width, height, assetId }: CheckInPhoto) => ({ uri, width, height, assetId })
+const toPhoto = (
+  { uri, width, height, assetId }: CheckInPhoto,
+  source: NonNullable<CheckInPhoto['source']>,
+): CheckInPhoto => ({ uri, width, height, assetId, source })
 
 export default function PhotoStep({ spotName, photos, onAdd, onRemove, onNext }: PhotoStepProps) {
   const headerOverlap = useHeaderOverlap()
@@ -39,7 +44,11 @@ export default function PhotoStep({ spotName, photos, onAdd, onRemove, onNext }:
     setError(null)
     try {
       const pic = await cameraRef.current.takePictureAsync({ quality: 0.8 })
-      if (pic) onAdd([toPhoto(pic)])
+      if (pic) {
+        onAdd([toPhoto(pic, 'camera')])
+        // Show the shot right away, so it can be kept or retaken
+        setPreviewUri(pic.uri)
+      }
     } catch {
       setError("Couldn't take the photo. Try again or choose one from your library.")
     } finally {
@@ -55,7 +64,7 @@ export default function PhotoStep({ spotName, photos, onAdd, onRemove, onNext }:
       allowsMultipleSelection: true,
       selectionLimit: MAX_CHECK_IN_PHOTOS - photos.length,
     })
-    if (!result.canceled) onAdd(result.assets.map(toPhoto))
+    if (!result.canceled) onAdd(result.assets.map((asset) => toPhoto(asset, 'library')))
   }
 
   const cameraReady = permission?.granted
@@ -110,7 +119,8 @@ export default function PhotoStep({ spotName, photos, onAdd, onRemove, onNext }:
             <View style={StyleSheet.absoluteFill}>
               <Image source={{ uri: preview.uri }} style={StyleSheet.absoluteFill} accessibilityLabel="Selected photo" />
               <View style={styles.previewBar}>
-                {previewAction('Retake', () => onRemove(preview.uri))}
+                {/* Retake removes the shot and goes back to the live camera; a library pick can only be removed */}
+                {previewAction(preview.source === 'camera' ? 'Retake' : 'Remove', () => onRemove(preview.uri))}
                 {previewAction('Use Photo', () => setPreviewUri(null))}
               </View>
             </View>
@@ -166,8 +176,10 @@ export default function PhotoStep({ spotName, photos, onAdd, onRemove, onNext }:
       </View>
       <View style={styles.footer}>
         {photos.length > 0 ? (
-          <Button
+          // Solid primary button, same look as the next step's "Post update"
+          <BlockButton
             label={`Next · ${photoCount(photos.length)}`}
+            accessibilityHint="Goes to the conditions step"
             onPress={() => {
               setPreviewUri(null)
               onNext()

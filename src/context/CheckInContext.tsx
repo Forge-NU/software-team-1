@@ -110,10 +110,15 @@ export function CheckInProvider({ children }: { children: ReactNode }) {
     setSubmitError(null)
     setProgress(0)
     try {
+      // One at a time: compressing several full-size photos at once can run out of memory on
+      // older phones. Each result is cached, so a retry only compresses photos it hasn't yet.
+      const ready: CheckInPhoto[] = []
+      for (const photo of photos) ready.push(await compress(photo))
+
       const result = await submitCheckIn(
         {
           location: spot,
-          photos: await Promise.all(photos.map(compress)),
+          photos: ready,
           crowding,
           noise,
           outlets,
