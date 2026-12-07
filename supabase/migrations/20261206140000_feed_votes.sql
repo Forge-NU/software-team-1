@@ -1,5 +1,6 @@
 -- Feed cards show votes: get_campus_feed now returns each post's vote totals and the caller's own vote,
 -- so people can vote from the feed. Votes still go through cast_vote, the same as on Spot Detail.
+-- Built on the version in 20261206120000_profile_pictures.sql (keeps author_avatar_path).
 -- New return columns need a drop and re-create (create or replace can't change them); grants are re-applied below.
 
 drop function public.get_campus_feed(timestamptz, bigint, integer, boolean);
@@ -18,6 +19,7 @@ returns table (
   location_name text,
   user_id uuid,
   author_name text,
+  author_avatar_path text,
   crowd_level_id smallint,
   crowd_level text,
   noise_level_id smallint,
@@ -64,6 +66,7 @@ begin
       l.name as f_location_name,
       p.user_id as f_user_id,
       u.name as f_author_name,
+      u.avatar_path as f_author_avatar_path,
       p.crowd_level_id as f_crowd_level_id,
       cl.label as f_crowd_level,
       p.noise_level_id as f_noise_level_id,
@@ -96,6 +99,7 @@ begin
     pg.f_location_name,
     pg.f_user_id,
     pg.f_author_name,
+    pg.f_author_avatar_path,
     pg.f_crowd_level_id,
     pg.f_crowd_level,
     pg.f_noise_level_id,

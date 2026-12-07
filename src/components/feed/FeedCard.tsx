@@ -2,7 +2,7 @@ import { Image, Pressable, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 
 import { CrowdBadge, NoiseTag } from '@/components/SpotStatus';
-import { Text } from '@/components/ui';
+import { Avatar, Text } from '@/components/ui';
 import { formatTimeAgo } from '@/lib/formatTime';
 import type { FeedPost } from '@/lib/posts';
 import {
@@ -17,12 +17,14 @@ import { colors, type ColorName } from '@/theme';
 interface FeedCardProps {
   post: FeedPost;
   onPress: (locationId: number) => void;
+  /** Opens the author's profile when their name is tapped. */
+  onPressAuthor?: (userId: string) => void;
   /** Up (1) or down (-1). Tapping your current vote again removes it. Leave off to hide voting. */
   onVote?: (postId: number, vote: 1 | -1) => void;
   /** Your own post: shows the counts but you can't vote on it (the database blocks it). */
   isOwnPost?: boolean;
-  /** Pass useNow() from the screen so "Updated X min ago" and its color keep counting. Defaults to render time. */
-  now?: number;
+  /** Pass useNow() from the screen so "Updated X min ago" and its color keep counting. */
+  now: number;
 }
 
 // Same icons and colors as Explore's FreshnessIndicator (green, orange, red), but the feed shows
@@ -70,7 +72,7 @@ function VoteButton({ direction, count, active, onPress }: VoteButtonProps) {
     <Pressable
       onPress={onPress}
       disabled={!onPress}
-      hitSlop={6}
+      hitSlop={10}
       accessibilityRole={onPress ? 'button' : 'text'}
       accessibilityLabel={`${label}${onPress ? '' : 's'}, ${count}`}
       accessibilityState={onPress ? { selected: active } : undefined}
@@ -90,7 +92,7 @@ function VoteButton({ direction, count, active, onPress }: VoteButtonProps) {
  * spot and author, the caption, noise and how fresh the report is, then votes.
  * Crowd, noise and time all come from this post (get_campus_feed).
  */
-export function FeedCard({ post, onPress, onVote, isOwnPost = false, now = Date.now() }: FeedCardProps) {
+export function FeedCard({ post, onPress, onPressAuthor, onVote, isOwnPost = false, now }: FeedCardProps) {
   const author = authorName(post.author_name);
   const { upvotes, downvotes, myVote } = post.votes;
   const canVote = !!onVote && !isOwnPost;
@@ -133,9 +135,19 @@ export function FeedCard({ post, onPress, onVote, isOwnPost = false, now = Date.
             <Text variant="heading" numberOfLines={1}>
               {post.location_name}
             </Text>
-            <Text variant="caption" color="textSecondary" numberOfLines={1}>
-              {author}
-            </Text>
+            <Pressable
+              onPress={onPressAuthor ? () => onPressAuthor(post.user_id) : undefined}
+              disabled={!onPressAuthor}
+              hitSlop={8}
+              accessibilityRole={onPressAuthor ? 'button' : undefined}
+              accessibilityLabel={onPressAuthor ? `Open ${author}'s profile` : undefined}
+              className="flex-row items-center gap-xs self-start"
+            >
+              <Avatar name={author} uri={post.author_avatar_url} size={24} />
+              <Text variant="caption" color="textSecondary" numberOfLines={1} className="shrink">
+                {author}
+              </Text>
+            </Pressable>
           </View>
 
           {post.caption ? (
