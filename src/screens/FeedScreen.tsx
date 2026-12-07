@@ -178,9 +178,10 @@ export default function FeedScreen({ onOpenSpot, onOpenUser }: FeedScreenProps) 
   // A header that fades into the page, then the newest posts to swipe through, then the toggle across the width
   const header = (
     <View className="gap-md pb-md">
-      <BrandBand variant="fade" style={{ paddingBottom: spacing.xl }}>
-        <Text variant="heading" accessibilityRole="header">
-          Your Feed
+      <BrandBand variant="fade" title="Feed" style={{ paddingBottom: spacing.xl }}>
+        {/* Regular weight so it reads as a subtitle under the bold title, just larger than body text */}
+        <Text variant="body" color="textSecondary" style={{ fontSize: 22, lineHeight: 28 }}>
+          See what's happening around Boston!
         </Text>
       </BrandBand>
       {/* Keyed by mode, so switching starts the carousel back at its first card */}

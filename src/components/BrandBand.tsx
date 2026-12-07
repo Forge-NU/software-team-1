@@ -42,9 +42,11 @@ interface BrandBandProps {
   style?: StyleProp<ViewStyle>
   /**
    * band (default): a solid band with a rounded corner and the skyline, as on Profile and Saved.
-   * fade: no edge; the color fades into the page background, with a bigger wordmark and the paw on the right (Feed).
+   * fade: no edge; the color fades into the page background, with a big title and the paw on the right (Feed).
    */
   variant?: 'band' | 'fade'
+  /** The big title in the fade variant, e.g. the tab's name. Defaults to "Spotted". */
+  title?: string
 }
 
 /**
@@ -64,7 +66,7 @@ function Skyline() {
   )
 }
 
-export function BrandBand({ actions, children, decoration, style, variant = 'band' }: BrandBandProps) {
+export function BrandBand({ actions, children, decoration, style, variant = 'band', title = 'Spotted' }: BrandBandProps) {
   const { top } = useSafeAreaInsets()
   const fade = variant === 'fade'
   const bandStyle = StyleSheet.flatten([
@@ -86,17 +88,17 @@ export function BrandBand({ actions, children, decoration, style, variant = 'ban
           {shownDecoration}
         </View>
         {fade ? (
-          // Big wordmark on the left, paw on the far right
+          // Big title on the left, paw on the far right
           <View style={styles.row}>
             <Text style={styles.wordmarkLarge} accessibilityRole="header">
-              Spotted
+              {title}
             </Text>
             <View style={styles.actions}>
               {actions}
               <MaterialCommunityIcons
                 name="paw"
-                size={32}
-                color={colors.primaryDark}
+                size={44}
+                color={colors.textPrimary}
                 accessibilityElementsHidden
                 importantForAccessibility="no"
               />
