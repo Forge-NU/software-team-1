@@ -1,18 +1,15 @@
-import { z } from "zod";
-import { plural } from "./spotFormat";
-import { supabase } from "./supabase";
-import { mockDb } from "./mocks/profileMocks";
-import { crowdLabels, noiseLabels } from "./spot";
-import { AMENITIES, AmenityId } from "../constants/lookups";
-import type { CheckIn, Preferences, Profile } from "../types/profile";
-import {
-  checkPageInput,
-  type FeedCursor,
-  nextCursorFor,
-  type PageOptions,
-  signedUrls,
-} from "./posts";
-import { signOut as authSignOut } from "./auth";
+
+import { z } from 'zod'
+import { plural } from './spotFormat'
+import { supabase } from './supabase'
+import { mockDb } from './mocks/profileMocks'
+import { crowdLabels, noiseLabels } from './spot'
+import { AMENITIES, AmenityId } from '../constants/lookups'
+import type { CheckIn, Preferences, Profile } from '../types/profile'
+import { avatarUrl } from './avatar'
+import { checkPageInput, nextCursorFor, signedUrls, type FeedCursor, type PageOptions } from './posts'
+import { signOut as authSignOut } from './auth'
+
 
 // Set to true to run the Profile and Settings screens against ./mocks/profileMocks instead of Supabase.
 export const USE_MOCK_DATA = false;
@@ -49,7 +46,7 @@ export async function getMyProfile(): Promise<Profile | null> {
   if (!user) return null;
 
   const [userResult, savedResult, statsResult, friendResult, requestResult] = await Promise.all([
-    supabase.from('users').select('name, bio').eq('user_id', user.id).maybeSingle(),
+    supabase.from('users').select('name, bio, avatar_path').eq('user_id', user.id).maybeSingle(),
     // RLS limits saved_spot to the caller's own rows
     supabase.from('saved_spot').select('location_id', { count: 'exact', head: true }),
     supabase.rpc('get_my_profile_stats'),
@@ -76,6 +73,7 @@ export async function getMyProfile(): Promise<Profile | null> {
     upvoteTotal: stats?.upvote_total ?? null,
     friendCount: friendResult.error ? null : ((friendResult.data as number | null) ?? 0),
     requestCount: requestResult.error ? null : ((requestResult.data as unknown[] | null) ?? []).length,
+    avatarUrl: avatarUrl(userResult.data?.avatar_path),
   }
 }
 

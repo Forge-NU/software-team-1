@@ -5,6 +5,9 @@ import { createPost } from './posts'
 import { exploreSpots, type ExploreSpot } from './explore'
 import { mockDb } from './mocks/profileMocks'
 import { mockSpots } from './mocks/checkInMocks'
+import { photoCount, type CheckInPhoto } from './checkInPhotos'
+
+export type { CheckInPhoto } from './checkInPhotos'
 
 // Separate from profile.ts's flag so check-ins can go live on their own.
 // Real posting needs a signed-in user (F-1) since createPost() checks auth.
@@ -68,15 +71,9 @@ export interface SpotSummary {
   walkMinutes?: number | null
 }
 
-export interface CheckInPhoto {
-  uri: string
-  width?: number
-  height?: number
-}
-
 export interface CheckInDraft {
   location: SpotSummary
-  photo: CheckInPhoto
+  photos: CheckInPhoto[]
   crowding: Crowding
   noise: Noise
   outlets: boolean
@@ -324,7 +321,7 @@ const wait = (ms: number) =>
   new Promise((resolve) => setTimeout(resolve, ms))
 
 /**
- * Uploads the compressed photo and creates the post.
+ * Uploads the compressed photos and creates the post.
  *
  * onProgress receives a value between 0 and 1.
  *
@@ -364,10 +361,10 @@ export async function submitCheckIn(
         crowdingLabel(draft.crowding),
         noiseLabel(draft.noise),
         ...(draft.outlets ? ['Outlets'] : []),
-        '1 photo',
+        photoCount(draft.photos.length),
       ],
       caption: draft.note.trim() || null,
-      photoUrl: draft.photo.uri,
+      photoUrl: draft.photos[0].uri,
     })
 
     return posted
@@ -377,8 +374,13 @@ export async function submitCheckIn(
   // so update progress in stages.
   onProgress(0.1)
 
-  const file = await fetch(draft.photo.uri)
-  const data = await file.arrayBuffer()
+  // compressPhoto always outputs JPEG.
+  const photos = await Promise.all(
+    draft.photos.map(async (photo) => ({
+      data: await (await fetch(photo.uri)).arrayBuffer(),
+      contentType: 'image/jpeg',
+    }))
+  )
 
   onProgress(0.3)
 
@@ -388,14 +390,7 @@ export async function submitCheckIn(
     crowdLevelId: crowdingDbId(draft.crowding),
     noiseLevelId: noiseDbId(draft.noise),
     caption: draft.note || null,
-
-    // compressPhoto always outputs JPEG.
-    photos: [
-      {
-        data,
-        contentType: 'image/jpeg',
-      },
-    ],
+    photos,
   })
 
   onProgress(1)

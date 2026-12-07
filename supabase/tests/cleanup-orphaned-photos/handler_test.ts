@@ -44,7 +44,7 @@ function request(
 const FILES = [
   orphan('post-photos', 'u1/a.jpg'),
   orphan('post-photos', 'u1/b.jpg'),
-  orphan('review-photos', 'u2/r.jpg'),
+  orphan('post-photos', 'u2/c.jpg'),
 ]
 
 Deno.test('POST /cleanup-orphaned-photos', async (t) => {
@@ -54,9 +54,9 @@ Deno.test('POST /cleanup-orphaned-photos', async (t) => {
     assertEquals(res.status, 200)
     const body = await res.json()
     assertEquals(body.dryRun, true)
-    assertEquals(body.found, { 'post-photos': 2, 'review-photos': 1 })
-    assertEquals(body.removed, { 'post-photos': 0, 'review-photos': 0 })
-    assertEquals(body.files.map((f: { path: string }) => f.path), ['u1/a.jpg', 'u1/b.jpg', 'u2/r.jpg'])
+    assertEquals(body.found, { 'post-photos': 3 })
+    assertEquals(body.removed, { 'post-photos': 0 })
+    assertEquals(body.files.map((f: { path: string }) => f.path), ['u1/a.jpg', 'u1/b.jpg', 'u2/c.jpg'])
     assertEquals(removeCalls, [])
   })
 
@@ -72,11 +72,10 @@ Deno.test('POST /cleanup-orphaned-photos', async (t) => {
     const res = await request(handler, { body: '{"dryRun": false}' })
     assertEquals(res.status, 200)
     const body = await res.json()
-    assertEquals(body.removed, { 'post-photos': 2, 'review-photos': 1 })
+    assertEquals(body.removed, { 'post-photos': 3 })
     assertEquals(body.files, undefined)
     assertEquals(removeCalls, [
-      { bucket: 'post-photos', paths: ['u1/a.jpg', 'u1/b.jpg'] },
-      { bucket: 'review-photos', paths: ['u2/r.jpg'] },
+      { bucket: 'post-photos', paths: ['u1/a.jpg', 'u1/b.jpg', 'u2/c.jpg'] },
     ])
   })
 

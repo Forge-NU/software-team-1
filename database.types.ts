@@ -163,14 +163,14 @@ isOneToOne: false
                   ]
                 },"flag": {
                   Row: {
-                    "flag_id": number,"photo_id": number | null,"post_id": number | null,"reason": string,"reported_user_id": string | null,"review_id": number | null,"status": string,"user_id": string
+                    "flag_id": number,"photo_id": number | null,"post_id": number | null,"reason": string,"reported_user_id": string | null,"status": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "flag_id"?: never,"photo_id"?: number | null,"post_id"?: number | null,"reason": string,"reported_user_id"?: string | null,"review_id"?: number | null,"status"?: string,"user_id"?: string
+                    "flag_id"?: never,"photo_id"?: number | null,"post_id"?: number | null,"reason": string,"reported_user_id"?: string | null,"status"?: string,"user_id"?: string
                   }
                   Update: {
-                    "flag_id"?: never,"photo_id"?: number | null,"post_id"?: number | null,"reason"?: string,"reported_user_id"?: string | null,"review_id"?: number | null,"status"?: string,"user_id"?: string
+                    "flag_id"?: never,"photo_id"?: number | null,"post_id"?: number | null,"reason"?: string,"reported_user_id"?: string | null,"status"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -197,12 +197,6 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "users"
       referencedColumns: ["user_id"]
-    },{
-      foreignKeyName: "flag_review_id_fkey"
-      columns: ["review_id"]
-isOneToOne: false
-      referencedRelation: "review"
-      referencedColumns: ["review_id"]
     },{
       foreignKeyName: "flag_user_id_fkey"
       columns: ["user_id"]
@@ -311,26 +305,6 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
-                },"overall_ratings": {
-                  Row: {
-                    "average_rating": number | null,"comfort_rating": number | null,"noise_rating": number | null,"review_count": number,"seating_id": number,"wifi_rating": number | null
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "average_rating"?: number | null,"comfort_rating"?: number | null,"noise_rating"?: number | null,"review_count"?: number,"seating_id": number,"wifi_rating"?: number | null
-                  }
-                  Update: {
-                    "average_rating"?: number | null,"comfort_rating"?: number | null,"noise_rating"?: number | null,"review_count"?: number,"seating_id"?: number,"wifi_rating"?: number | null
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "overall_ratings_seating_id_fkey"
-      columns: ["seating_id"]
-isOneToOne: true
-      referencedRelation: "seating_area"
-      referencedColumns: ["seating_id"]
-    }
-                  ]
                 },"phone_policy": {
                   Row: {
                     "label": string,"phone_policy_id": number
@@ -429,6 +403,7 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+
                 },"push_token": {
                   Row: {
                     "expo_push_token": string,"platform": string,"updated_at": string,"user_id": string
@@ -444,57 +419,12 @@ isOneToOne: false
                     {
       foreignKeyName: "push_token_user_id_fkey"
       columns: ["user_id"]
-isOneToOne: false
+      isOneToOne: false
       referencedRelation: "users"
       referencedColumns: ["user_id"]
     }
                   ]
-                },"review": {
-                  Row: {
-                    "comfort_rating": number | null,"comment": string | null,"created_at": string,"noise_rating": number | null,"overall_rating": number,"review_id": number,"seating_id": number,"user_id": string,"wifi_rating": number | null
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "comfort_rating"?: number | null,"comment"?: string | null,"created_at"?: string,"noise_rating"?: number | null,"overall_rating": number,"review_id"?: never,"seating_id": number,"user_id"?: string,"wifi_rating"?: number | null
-                  }
-                  Update: {
-                    "comfort_rating"?: number | null,"comment"?: string | null,"created_at"?: string,"noise_rating"?: number | null,"overall_rating"?: number,"review_id"?: never,"seating_id"?: number,"user_id"?: string,"wifi_rating"?: number | null
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "review_seating_id_fkey"
-      columns: ["seating_id"]
-isOneToOne: false
-      referencedRelation: "seating_area"
-      referencedColumns: ["seating_id"]
-    },{
-      foreignKeyName: "review_user_id_fkey"
-      columns: ["user_id"]
-isOneToOne: false
-      referencedRelation: "users"
-      referencedColumns: ["user_id"]
-    }
-                  ]
-                },"review_photo": {
-                  Row: {
-                    "created_at": string,"photo_id": number,"review_id": number,"storage_path": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "created_at"?: string,"photo_id"?: never,"review_id": number,"storage_path": string
-                  }
-                  Update: {
-                    "created_at"?: string,"photo_id"?: never,"review_id"?: number,"storage_path"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "review_photo_review_id_fkey"
-      columns: ["review_id"]
-isOneToOne: false
-      referencedRelation: "review"
-      referencedColumns: ["review_id"]
-    }
-                  ]
+
                 },"saved_spot": {
                   Row: {
                     "created_at": string,"location_id": number,"user_id": string
@@ -633,14 +563,14 @@ isOneToOne: true
                   ]
                 },"users": {
                   Row: {
-                    "bio": string | null,"created_at": string,"email": string,"name": string,"user_id": string,"user_type": string
+                    "avatar_path": string | null,"bio": string | null,"created_at": string,"email": string,"name": string,"user_id": string,"user_type": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "bio"?: string | null,"created_at"?: string,"email": string,"name": string,"user_id": string,"user_type"?: string
+                    "avatar_path"?: string | null,"bio"?: string | null,"created_at"?: string,"email": string,"name": string,"user_id": string,"user_type"?: string
                   }
                   Update: {
-                    "bio"?: string | null,"created_at"?: string,"email"?: string,"name"?: string,"user_id"?: string,"user_type"?: string
+                    "avatar_path"?: string | null,"bio"?: string | null,"created_at"?: string,"email"?: string,"name"?: string,"user_id"?: string,"user_type"?: string
                   }
                   Relationships: [
                     
@@ -682,14 +612,14 @@ isOneToOne: false
           Views: {
             "open_flags": {
                   Row: {
-                    "flag_id": number,"photo_id": number | null,"post_id": number | null,"reason": string,"report_count": number | null,"reported_user_id": string | null,"reporter_id": string,"review_id": number | null,"status": string
+                    "flag_id": number,"photo_id": number | null,"post_id": number | null,"reason": string,"report_count": number | null,"reported_user_id": string | null,"reporter_id": string,"status": string
                   }
                   ComputedFields: never
                   Insert: {
-                           "flag_id"?: number | null,"photo_id"?: number | null,"post_id"?: number | null,"reason"?: string | null,"report_count"?: never,"reported_user_id"?: string | null,"reporter_id"?: string | null,"review_id"?: number | null,"status"?: string | null
+                           "flag_id"?: number | null,"photo_id"?: number | null,"post_id"?: number | null,"reason"?: string | null,"report_count"?: never,"reported_user_id"?: string | null,"reporter_id"?: string | null,"status"?: string | null
                          }
                         Update: {
-                           "flag_id"?: number | null,"photo_id"?: number | null,"post_id"?: number | null,"reason"?: string | null,"report_count"?: never,"reported_user_id"?: string | null,"reporter_id"?: string | null,"review_id"?: number | null,"status"?: string | null
+                           "flag_id"?: number | null,"photo_id"?: number | null,"post_id"?: number | null,"reason"?: string | null,"report_count"?: never,"reported_user_id"?: string | null,"reporter_id"?: string | null,"status"?: string | null
                          }
                         Relationships: [
                     {
@@ -717,12 +647,6 @@ isOneToOne: false
       referencedRelation: "users"
       referencedColumns: ["user_id"]
     },{
-      foreignKeyName: "flag_review_id_fkey"
-      columns: ["review_id"]
-isOneToOne: false
-      referencedRelation: "review"
-      referencedColumns: ["review_id"]
-    },{
       foreignKeyName: "flag_user_id_fkey"
       columns: ["reporter_id"]
 isOneToOne: false
@@ -747,10 +671,7 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "attach_review_photos":
-{ Args: { "p_photo_paths": (string)[],"p_review_id": number }; Returns: undefined
-                           },
-"backend_setting":
+            "backend_setting":
 { Args: { "p_key": string }; Returns: string
                            },
 "cast_vote":
@@ -775,22 +696,22 @@ isOneToOne: false
                            },
 "get_campus_feed":
 { Args: { "p_before_created_at"?: string,"p_before_post_id"?: number,"p_limit"?: number,"p_saved_only"?: boolean }; Returns: {
-              "author_name": string,"caption": string,"created_at": string,"crowd_level": string,"crowd_level_id": number,"location_id": number,"location_name": string,"noise_level": string,"noise_level_id": number,"photo_path": string,"post_id": number,"user_id": string
+              "author_avatar_path": string,"author_name": string,"caption": string,"created_at": string,"crowd_level": string,"crowd_level_id": number,"downvotes": number,"location_id": number,"location_name": string,"my_vote": number,"noise_level": string,"noise_level_id": number,"photo_path": string,"post_id": number,"upvotes": number,"user_id": string,"vote_score": number
             }[]
                            },
 "get_friend_requests":
 { Args: Record<PropertyKey, never>; Returns: {
-              "name": string,"status": string,"user_id": string
+              "avatar_path": string,"name": string,"status": string,"user_id": string
             }[]
                            },
 "get_friends":
 { Args: { "p_user_id": string }; Returns: {
-              "name": string,"status": string,"user_id": string
+              "avatar_path": string,"name": string,"status": string,"user_id": string
             }[]
                            },
 "get_location_posts":
 { Args: { "p_crowd_level_ids"?: (number)[],"p_cursor_created_at"?: string,"p_cursor_post_id"?: number,"p_limit"?: number,"p_location_id": number,"p_oldest_first"?: boolean }; Returns: {
-              "author_name": string,"caption": string,"created_at": string,"crowd_level_id": number,"downvotes": number,"location_id": number,"my_vote": number,"noise_level_id": number,"photo_created_at": string,"photo_id": number,"photo_path": string,"post_id": number,"seating_id": number,"upvotes": number,"user_id": string,"vote_score": number,"wifi_mbps": number
+              "author_avatar_path": string,"author_name": string,"caption": string,"created_at": string,"crowd_level_id": number,"downvotes": number,"location_id": number,"my_vote": number,"noise_level_id": number,"photo_created_at": string,"photo_id": number,"photo_path": string,"post_id": number,"seating_id": number,"upvotes": number,"user_id": string,"vote_score": number,"wifi_mbps": number
             }[]
                            },
 "get_my_check_ins":
@@ -810,7 +731,7 @@ isOneToOne: false
                            },
 "get_user_profile":
 { Args: { "p_user_id": string }; Returns: {
-              "created_at": string,"friend_count": number,"name": string,"status": string,"update_count": number,"user_id": string
+              "avatar_path": string,"created_at": string,"friend_count": number,"name": string,"status": string,"update_count": number,"user_id": string
             }[]
                            },
 "is_admin":
@@ -841,9 +762,6 @@ isOneToOne: false
               "bucket_id": string,"created_at": string,"name": string
             }[]
                            },
-"refresh_overall_ratings":
-{ Args: { "p_seating_id": number }; Returns: undefined
-                           },
 "search_locations":
 { Args: { "lat"?: number,"lon"?: number,"query": string,"result_limit"?: number,"result_offset"?: number }; Returns: {
               "campus": string | null,
@@ -866,7 +784,7 @@ isOneToOne: false
       } },
 "search_users":
 { Args: { "p_limit"?: number,"p_query": string }; Returns: {
-              "name": string,"status": string,"user_id": string
+              "avatar_path": string,"name": string,"status": string,"user_id": string
             }[]
                            },
 "upsert_osm_places":

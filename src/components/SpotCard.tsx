@@ -1,9 +1,11 @@
-import { Pressable, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { Image, Pressable, View } from 'react-native';
 
 import { CrowdBadge, FreshnessIndicator, NoiseTag, NoRecentUpdatesBadge } from '@/components/SpotStatus';
 import { Text } from '@/components/ui';
 import type { ExploreSpot } from '@/lib/exploreRanking';
 import { crowdLabel, formatDistance, freshnessStatus, freshnessText } from '@/lib/spotFormat';
+import { radius } from '@/theme';
 
 /** The fields a card needs. Any ExploreSpot works; other screens can build this shape too. */
 export type SpotCardData = Pick<
@@ -26,9 +28,17 @@ export interface SpotCardProps {
   onPress?: (locationId: number) => void;
   /** Pass useNow() from a parent so "updated X min ago" and its fresh/aging/outdated status keep counting. Defaults to render time. */
   now?: number;
+  /** Show a rounded-square thumbnail on the left: the spot's latest photo, or the logo when null. Omit for no thumbnail. */
+  photoUrl?: string | null;
+  /** Shown on the right edge, outside the pressable area, e.g. a SaveButton. */
+  accessory?: ReactNode;
+  /** Smaller text and padding, with crowd moved under the name so long names get the full width. */
+  compact?: boolean;
   /** Layout only (margins) */
   className?: string;
 }
+
+const THUMB_SIZE = 44;
 
 /** A spot nobody has reported on yet keeps its pill + prompt instead of a freshness line. */
 const NO_REPORTS_LABEL = 'No reports yet';
@@ -55,61 +65,83 @@ function accessibilityLabel(spot: SpotCardData, rank: number | undefined, now: n
 }
 
 /** A spot in a list: rank, name, distance, crowdedness and noise, and how fresh that is. */
-export function SpotCard({ spot, rank, onPress, now = Date.now(), className = '' }: SpotCardProps) {
+export function SpotCard({ spot, rank, onPress, now = Date.now(), photoUrl, accessory, compact = false, className = '' }: SpotCardProps) {
   const neverReported = !spot.last_updated_at;
   const outdated = freshnessStatus(spot.last_updated_at, now) === 'outdated';
   const crowd = showsCrowd(spot, now) ? <CrowdBadge levelId={spot.crowd_level_id!} /> : null;
   const noise =
-    spot.noise_level_id != null ? <NoiseTag levelId={spot.noise_level_id} label={spot.noise_level} /> : null;
+    !neverReported && spot.noise_level_id != null ? (
+      <NoiseTag levelId={spot.noise_level_id} label={spot.noise_level} />
+    ) : null;
+  const status = neverReported ? (
+    <NoRecentUpdatesBadge label={NO_REPORTS_LABEL} />
+  ) : outdated ? (
+    <NoRecentUpdatesBadge />
+  ) : (
+    crowd
+  );
 
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel(spot, rank, now)}
-      accessibilityHint={onPress ? 'Opens spot details' : undefined}
-      disabled={!onPress}
-      onPress={onPress ? () => onPress(spot.location_id) : undefined}
-      className={`flex-row gap-sm rounded-lg border border-border bg-surface p-md active:opacity-80 ${className}`}
-    >
-
-      <View className="flex-1 gap-xs">
-        {/* Name top left, crowd top right. No crowd just leaves the corner empty. */}
-        <View className="flex-row items-start gap-xs">
-          <Text variant="bodyStrong" numberOfLines={2} className="flex-1">
-            {spot.name}
-          </Text>
-          {neverReported ? (
-            <View className="shrink-0">
-              <NoRecentUpdatesBadge label={NO_REPORTS_LABEL} />
-            </View>
-          ) : outdated ? (
-            <View className="shrink-0">
-              <NoRecentUpdatesBadge />
-            </View>
+    <View className={`flex-row items-center gap-xs rounded-lg border border-border bg-surface ${compact ? 'p-sm' : 'p-md'} ${className}`}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel(spot, rank, now)}
+        accessibilityHint={onPress ? 'Opens spot details' : undefined}
+        disabled={!onPress}
+        onPress={onPress ? () => onPress(spot.location_id) : undefined}
+        className="flex-1 flex-row items-center gap-sm active:opacity-80"
+      >
+        {photoUrl !== undefined &&
+          (photoUrl ? (
+            <Image
+              source={{ uri: photoUrl }}
+              style={{ width: THUMB_SIZE, height: THUMB_SIZE, borderRadius: radius.md }}
+              accessibilityIgnoresInvertColors
+            />
           ) : (
-            crowd && <View className="shrink-0">{crowd}</View>
-          )}
-        </View>
+            <View
+              className="items-center justify-center rounded-md bg-primaryLight"
+              style={{ width: THUMB_SIZE, height: THUMB_SIZE }}
+            >
+              <Image source={require('../../assets/logo.png')} style={{ width: 22, height: 24 }} resizeMode="contain" />
+            </View>
+          ))}
 
-        {!neverReported && noise}
-
-        {/* Distance and how fresh the report is along the bottom. */}
-        <View className="flex-row flex-wrap items-center gap-xs">
-          <Text variant="caption" color="textSecondary">
-            {formatDistance(spot.distance_meters)}
-          </Text>
-          <Text variant="caption" color="textSecondary" importantForAccessibility="no">
-            |
-          </Text>
-          {neverReported ? (
-            <Text variant="caption" color="textSecondary">
-              {CHECK_IN_PROMPT}
+        <View className={`flex-1 ${compact ? 'gap-xxs' : 'gap-xs'}`}>
+          {/* Name top left, crowd top right (compact: crowd and noise in a row under the name). */}
+          <View className="flex-row items-start gap-xs">
+            <Text variant={compact ? 'label' : 'bodyStrong'} numberOfLines={2} className="flex-1">
+              {spot.name}
             </Text>
-          ) : (
-            <FreshnessIndicator lastUpdatedAt={spot.last_updated_at} now={now} />
+            {!compact && status && <View className="shrink-0">{status}</View>}
+          </View>
+
+          {((compact && status) || noise) && (
+            <View className="flex-row flex-wrap items-center gap-xs">
+              {compact && status}
+              {noise}
+            </View>
           )}
+
+          {/* Distance and how fresh the report is along the bottom. */}
+          <View className="flex-row flex-wrap items-center gap-xs">
+            <Text variant="caption" color="textSecondary">
+              {formatDistance(spot.distance_meters)}
+            </Text>
+            <Text variant="caption" color="textSecondary" importantForAccessibility="no">
+              |
+            </Text>
+            {neverReported ? (
+              <Text variant="caption" color="textSecondary">
+                {CHECK_IN_PROMPT}
+              </Text>
+            ) : (
+              <FreshnessIndicator lastUpdatedAt={spot.last_updated_at} now={now} />
+            )}
+          </View>
         </View>
-      </View>
-    </Pressable>
+      </Pressable>
+      {accessory}
+    </View>
   );
 }

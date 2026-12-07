@@ -1,5 +1,8 @@
 import { randomUUID } from 'expo-crypto'
+import { avatarUrl } from './avatar'
 import { supabase } from './supabase'
+// Type only, so there's no runtime import cycle with votes.ts (which imports this file).
+import type { VoteSummary } from './votes'
 
 const BUCKET = 'post-photos'
 const RECENT_PHOTO_LIMIT = 24
@@ -30,6 +33,8 @@ export interface Post {
   caption: string | null
   created_at: string
   author_name: string
+  /** Public URL of the author's profile picture, or null. */
+  author_avatar_url: string | null
   photos: PostPhoto[]
 }
 
@@ -39,6 +44,8 @@ export interface RecentPhoto {
   url: string
   created_at: string
   author_name: string
+  /** Public URL of the author's profile picture, or null. */
+  author_avatar_url: string | null
   caption: string | null
 }
 
@@ -83,7 +90,7 @@ interface PostRow {
   wifi_mbps: number | null
   caption: string | null
   created_at: string
-  users: { name: string } | null
+  users: { name: string; avatar_path: string | null } | null
   post_photo: { photo_id: number; storage_path: string; created_at: string }[]
 }
 
@@ -92,12 +99,12 @@ interface RecentPhotoRow {
   post_id: number
   storage_path: string
   created_at: string
-  post: { caption: string | null; users: { name: string } | null }
+  post: { caption: string | null; users: { name: string; avatar_path: string | null } | null }
 }
 
 const POST_SELECT = `
   post_id, user_id, location_id, seating_id, crowd_level_id, noise_level_id, wifi_mbps, caption, created_at,
-  users!post_user_id_fkey ( name ),
+  users!post_user_id_fkey ( name, avatar_path ),
   post_photo ( photo_id, storage_path, created_at )
 `
 
@@ -123,6 +130,21 @@ export async function signedUrls(paths: string[]): Promise<Map<string, string>> 
     if (!urls.has(path)) throw new Error('Could not sign photo URL')
   }
   return urls
+}
+
+/**
+ * Signs each spot's latest_photo_path into latest_photo_url, in one request. Unlike signedUrls,
+ * a photo that can't be signed just leaves that spot without one.
+ */
+export async function withSignedPhotoUrls<T extends { latest_photo_path: string | null; latest_photo_url: string | null }>(
+  spots: T[],
+): Promise<T[]> {
+  const paths = spots.flatMap((s) => (s.latest_photo_path ? [s.latest_photo_path] : []))
+  if (paths.length === 0) return spots
+  const { data, error } = await supabase.storage.from(BUCKET).createSignedUrls(paths, SIGNED_URL_SECONDS)
+  if (error) throw error
+  const urls = new Map(data.map((item) => [item.path, item.signedUrl]))
+  return spots.map((s) => ({ ...s, latest_photo_url: s.latest_photo_path ? urls.get(s.latest_photo_path) ?? null : null }))
 }
 
 /** Uploads the photos, then saves the post. A failed upload never writes a post. */
@@ -191,6 +213,7 @@ export async function getPostsForLocation(locationId: number, options: PostListO
     caption: row.caption,
     created_at: row.created_at,
     author_name: row.users?.name ?? '',
+    author_avatar_url: avatarUrl(row.users?.avatar_path),
     photos: row.post_photo.map((photo) => ({
       photo_id: photo.photo_id,
       storage_path: photo.storage_path,
@@ -204,7 +227,7 @@ export async function getPostsForLocation(locationId: number, options: PostListO
 export async function getRecentPhotos(locationId: number, limit = RECENT_PHOTO_LIMIT): Promise<RecentPhoto[]> {
   const { data, error } = await supabase
     .from('post_photo')
-    .select('photo_id, post_id, storage_path, created_at, post!inner(location_id, caption, users!post_user_id_fkey ( name ))')
+    .select('photo_id, post_id, storage_path, created_at, post!inner(location_id, caption, users!post_user_id_fkey ( name, avatar_path ))')
     .eq('post.location_id', locationId)
     .order('created_at', { ascending: false })
     .limit(limit)
@@ -218,6 +241,7 @@ export async function getRecentPhotos(locationId: number, limit = RECENT_PHOTO_L
     url: urls.get(row.storage_path) ?? '',
     created_at: row.created_at,
     author_name: row.post.users?.name ?? '',
+    author_avatar_url: avatarUrl(row.post.users?.avatar_path),
     caption: row.post.caption,
   }))
 }
@@ -259,6 +283,8 @@ export interface FeedPost {
   location_name: string
   user_id: string
   author_name: string
+  /** Public URL of the author's profile picture, or null. */
+  author_avatar_url: string | null
   crowd_level_id: number
   crowd_level: string
   noise_level_id: number | null
@@ -267,6 +293,8 @@ export interface FeedPost {
   created_at: string
   /** Signed URL of the post's first photo. Every feed post has one. */
   photo_url: string
+  /** Totals and the signed-in user's own vote, so the card can show and change them. */
+  votes: VoteSummary
 }
 
 export interface FeedPage {
@@ -287,6 +315,7 @@ interface FeedRow {
   location_name: string
   user_id: string
   author_name: string
+  author_avatar_path: string | null
   crowd_level_id: number
   crowd_level: string
   noise_level_id: number | null
@@ -294,6 +323,10 @@ interface FeedRow {
   caption: string | null
   created_at: string
   photo_path: string
+  upvotes: number | null
+  downvotes: number | null
+  vote_score: number | null
+  my_vote: number | null
 }
 
 /**
@@ -327,6 +360,7 @@ export async function getCampusFeed(options: FeedOptions = {}): Promise<FeedPage
     location_name: row.location_name,
     user_id: row.user_id,
     author_name: row.author_name,
+    author_avatar_url: avatarUrl(row.author_avatar_path),
     crowd_level_id: row.crowd_level_id,
     crowd_level: row.crowd_level,
     noise_level_id: row.noise_level_id,
@@ -334,6 +368,12 @@ export async function getCampusFeed(options: FeedOptions = {}): Promise<FeedPage
     caption: row.caption,
     created_at: row.created_at,
     photo_url: urls.get(row.photo_path) ?? '',
+    votes: {
+      upvotes: row.upvotes ?? 0,
+      downvotes: row.downvotes ?? 0,
+      score: row.vote_score ?? 0,
+      myVote: row.my_vote === 1 ? 1 : row.my_vote === -1 ? -1 : null,
+    } satisfies VoteSummary,
   }))
 
   // A full page means there may be more; a short page means we've reached the end.
@@ -381,6 +421,7 @@ interface LocationPostRow extends VoteRow {
   caption: string | null
   created_at: string
   author_name: string | null
+  author_avatar_path: string | null
   photo_id: number | null
   photo_path: string | null
   photo_created_at: string | null
@@ -437,6 +478,7 @@ export async function getPostsPageForLocation(
     caption: row.caption,
     created_at: row.created_at,
     author_name: row.author_name ?? '',
+    author_avatar_url: avatarUrl(row.author_avatar_path),
     // Only the first photo, so each page signs one URL per post.
     photos:
       row.photo_id != null && row.photo_path

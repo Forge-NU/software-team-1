@@ -12,8 +12,11 @@ export interface Stat {
   badge?: string | null
 }
 
-/** A row of counts, like "12 Updates · 4 Friends". Tiles with onPress are tappable. */
-export default function StatTiles({ stats }: { stats: Stat[] }) {
+/**
+ * A row of counts, like "12 Updates · 4 Friends". Tiles with onPress are tappable.
+ * `compact` puts the number and label on one line, for slim headers.
+ */
+export default function StatTiles({ stats, compact = false }: { stats: Stat[]; compact?: boolean }) {
   return (
     <View style={styles.row}>
       {stats.map((stat) => (
@@ -23,10 +26,10 @@ export default function StatTiles({ stats }: { stats: Stat[] }) {
           disabled={!stat.onPress}
           accessibilityRole={stat.onPress ? 'button' : 'text'}
           accessibilityLabel={`${stat.value ?? 'Unknown'} ${stat.label}${stat.badge ? `, ${stat.badge}` : ''}`}
-          style={styles.tile}
+          style={[styles.tile, compact && styles.compactTile]}
           className="active:opacity-70"
         >
-          <Text style={styles.value}>{stat.value ?? '–'}</Text>
+          <Text style={compact ? styles.compactValue : styles.value}>{stat.value ?? '–'}</Text>
           <Text style={styles.label}>{stat.label}</Text>
           {stat.badge && (
             <View style={styles.badge}>
@@ -55,7 +58,9 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     elevation: 1,
   },
+  compactTile: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: spacing.xs, paddingVertical: spacing.xs },
   value: { ...typography.title, color: colors.textPrimary },
+  compactValue: { ...typography.heading, color: colors.textPrimary },
   label: { ...typography.caption, color: colors.textSecondary },
   badge: {
     position: 'absolute',

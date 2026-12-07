@@ -6,6 +6,7 @@ import {
   StyleSheet,
   Text,
   useWindowDimensions,
+  View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -18,9 +19,17 @@ import type { RecentPhoto } from '../../lib/posts';
 import { authorName } from '../../lib/spotFormat';
 import { colors, spacing, typography } from '../../theme';
 import ZoomablePhoto from './ZoomablePhoto';
+import { Avatar } from '../ui';
+
+/**
+ * A posted photo, or one still being checked in (only an id and url), which shows without
+ * the author bar.
+ */
+export type ViewerPhoto = Pick<RecentPhoto, 'photo_id' | 'url'> &
+  Partial<Pick<RecentPhoto, 'created_at' | 'author_name' | 'author_avatar_url' | 'caption'>>;
 
 interface PhotoViewerProps {
-  photos: RecentPhoto[];
+  photos: ViewerPhoto[];
   /** The photo to show, or null when the viewer is closed. */
   startIndex: number | null;
   onClose: () => void;
@@ -128,15 +137,18 @@ export default function PhotoViewer({
           </Pressable>
         </Animated.View>
 
-        {/* Hidden while zoomed, so it doesn't cover the photo */}
-        {photo && !zoomed && (
+        {/* Hidden while zoomed, so it doesn't cover the photo; not posted yet, so no author */}
+        {photo?.created_at && !zoomed && (
           <Animated.View
             pointerEvents="none"
             style={[styles.info, { paddingBottom: bottom + spacing.md }, chromeStyle]}
           >
-            <Text style={styles.author}>
-              {authorName(photo.author_name)} · {formatTimeAgo(photo.created_at)}
-            </Text>
+            <View style={styles.authorRow}>
+              <Avatar name={authorName(photo.author_name)} uri={photo.author_avatar_url} size={28} />
+              <Text style={styles.author}>
+                {authorName(photo.author_name)} · {formatTimeAgo(photo.created_at)}
+              </Text>
+            </View>
             {photo.caption ? <Text style={styles.caption}>{photo.caption}</Text> : null}
           </Animated.View>
         )}
@@ -182,6 +194,11 @@ const styles = StyleSheet.create({
     paddingTop: spacing.md,
     gap: spacing.xxs,
     backgroundColor: 'rgba(0, 0, 0, 0.55)',
+  },
+  authorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
   },
   author: {
     ...typography.label,

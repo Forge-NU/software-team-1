@@ -2,7 +2,7 @@
 //
 //   POST /delete-account   Authorization: Bearer <user jwt>
 //
-// Storage under {userId}/ in post-photos and review-photos is removed first,
+// Storage under {userId}/ in post-photos is removed first,
 // then auth.admin.deleteUser cascades public.users and related rows.
 // The service role key stays in Edge Function secrets — never in the app.
 

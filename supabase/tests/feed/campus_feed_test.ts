@@ -14,6 +14,10 @@ interface FeedRow {
   caption: string | null
   created_at: Date
   photo_path: string
+  upvotes: number
+  downvotes: number
+  vote_score: number
+  my_vote: number | null
 }
 
 interface Cursor {
@@ -110,6 +114,37 @@ Deno.test('get_campus_feed', async (t) => {
       assertEquals(post.caption, 'Plenty of seats')
       assertEquals(post.photo_path, older.photoPaths[0])
       assertEquals(rows[0].location_name, 'Curry Student Center')
+    }))
+
+  await t.step('returns vote totals and the caller\'s own vote, matching Spot Detail', () =>
+    withDb(async (db) => {
+      const { locationId } = await seed(db)
+      const noVotes = await addPost(db, { userId: OTHER_STUDENT, locationId, minute: 1 })
+      const upvoted = await addPost(db, { userId: OTHER_STUDENT, locationId, minute: 2 })
+      const downvoted = await addPost(db, { userId: STUDENT, locationId, minute: 3 })
+      // Inserted as the owner; the trigger still blocks voting on your own post.
+      await db.query('insert into public.vote (post_id, user_id, value) values ($1, $2, 1)', [upvoted.postId, STUDENT])
+      await db.query('insert into public.vote (post_id, user_id, value) values ($1, $2, -1)', [downvoted.postId, OTHER_STUDENT])
+
+      const asStudent = await feed(db, STUDENT)
+      const byId = (rows: FeedRow[], id: number) => rows.find((r) => Number(r.post_id) === id)!
+
+      const none = byId(asStudent, noVotes.postId)
+      assertEquals([none.upvotes, none.downvotes, none.vote_score, none.my_vote], [0, 0, 0, null])
+
+      const up = byId(asStudent, upvoted.postId)
+      assertEquals([up.upvotes, up.downvotes, up.vote_score, up.my_vote], [1, 0, 1, 1])
+
+      // Another user sees the same totals, but not STUDENT's vote as their own.
+      const asOther = await feed(db, OTHER_STUDENT)
+      assertEquals(byId(asOther, upvoted.postId).my_vote, null)
+      const down = byId(asOther, downvoted.postId)
+      assertEquals([down.upvotes, down.downvotes, down.vote_score, down.my_vote], [0, 1, -1, -1])
+
+      // A vote cast through cast_vote shows up on the next load.
+      await db.as(STUDENT).query('select public.cast_vote($1, $2::smallint)', [noVotes.postId, -1])
+      const after = byId(await feed(db, STUDENT), noVotes.postId)
+      assertEquals([after.downvotes, after.vote_score, after.my_vote], [1, -1, -1])
     }))
 
   await t.step('paging never repeats or skips posts, even when two share the same time', () =>

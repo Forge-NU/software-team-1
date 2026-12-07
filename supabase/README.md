@@ -21,12 +21,12 @@ supabase/
 
 | File | What it contains |
 | --- | --- |
-| `20261007013000_initial_schema.sql` | Every table from the ERD, indexes, triggers (`users` row on sign-up, `overall_ratings` recalculation) and row level security policies |
+| `20261007013000_initial_schema.sql` | Every table from the ERD, indexes, triggers (`users` row on sign-up, `overall_ratings` recalculation) and row level security policies. Reviews and ratings were dropped in `20261206221000` |
 | `20261007013100_seed_lookups.sql` | Values for the lookup tables (`location_type`, `campus`, `price_range`, `day`, `seat_type`, `capacity`, `outlet_level`, `crowd_level`, `noise_level`) |
 | `20261007013200_upsert_google_place.sql` | `upsert_google_place(jsonb)`, used by the former Google Places edge function (dropped in `20261018130000`) |
 | `20261013170000_postgis.sql` | Adds `PostGIS` and a computed `geo_location` column for distance queries |
 | `20261015161300_posts.sql` | Replaces `check_in` and `photo` with `post` and `post_photo`, the private `post-photos` bucket, and `create_post` |
-| `20261016150500_review_photos.sql` | Optional `review_photo` rows, the private `review-photos` bucket, and `attach_review_photos` |
+| `20261016150500_review_photos.sql` | Optional `review_photo` rows, the private `review-photos` bucket, and `attach_review_photos` (dropped in `20261206221000`) |
 | `20261018120000_openstreetmap.sql` | `osm_type`/`osm_id` on `location`, and `upsert_osm_places(jsonb)`, used by the OpenStreetMap import script to save locations, addresses and hours in one transaction |
 | `20261018130000_drop_google_places.sql` | Drops `upsert_google_place`. `google_place_id` is kept for locations imported before the switch |
 | `20261101120000_area_amenities.sql` | The `phone_policy` lookup table, and optional `phone_policy_id`, `time_limit_minutes` and `wheelchair_accessible` on `area`. Null means unknown or not applicable |
@@ -34,6 +34,7 @@ supabase/
 | `20261104120000_study_preferences.sql` | `user_preferences`: noise and amenity preferences and the saved-spot notification setting, visible only to their owner |
 | `20261110010000_abuse_controls.sql` | Post rate limits in `create_post`, `flag.post_id` + one-report-per-target, and `open_flags` for admins (no auto-hide) |
 | `20261111010000_backend_settings.sql` | `backend_settings` key/value table; `create_post` reads spot cooldown (10m) and hourly cap (100) from it |
+| `20261206221000_drop_reviews.sql` | Drops the unused reviews schema (`review`, `review_photo`, `overall_ratings`, `attach_review_photos`, `flag.review_id`) and the `review-photos` storage policies. `follow` stays for Friends. The bucket itself is deleted in the dashboard |
 
 ### Why the filenames look like that
 
@@ -87,8 +88,6 @@ post (
 
 Crowdedness is the latest post's crowd level. The photo strip signs `post_photo.storage_path` on the client. The author display name is `users.name`.
 
-Reviews use `src/lib/reviews.ts` (`createReview`, `getReviewsForSeating`). A review never requires a photo; when photos are included they live in the `review-photos` bucket and are linked with `attach_review_photos`.
-
 ## Account deletion (`delete-account`)
 
 App Store rules require in-app account deletion. The Expo app calls `deleteMyAccount()` in `src/lib/auth.ts`, which invokes the `delete-account` Edge Function with the user's JWT, then signs out.
@@ -96,8 +95,8 @@ App Store rules require in-app account deletion. The Expo app calls `deleteMyAcc
 The function:
 
 1. Resolves the caller from the JWT (never from the request body)
-2. Removes Storage objects under `{userId}/` in the private `post-photos` and `review-photos` buckets
-3. Calls `auth.admin.deleteUser`, which cascades `public.users` and related rows (posts, votes, reviews, follows, …)
+2. Removes Storage objects under `{userId}/` in the private `post-photos` bucket
+3. Calls `auth.admin.deleteUser`, which cascades `public.users` and related rows (posts, votes, follows, …)
 
 `SUPABASE_SERVICE_ROLE_KEY` is required only as an Edge Function secret (injected automatically by `supabase functions serve` / the hosted project). Do not put it in `.env` for Expo or any `EXPO_PUBLIC_*` variable.
 
@@ -108,7 +107,7 @@ npx supabase functions deploy delete-account  # hosted; service role is already 
 
 ## Orphaned photo cleanup (`cleanup-orphaned-photos`)
 
-Photo files can outlive their rows: deleting a location cascades to `post` and `post_photo` but not to the files, and an upload can be left behind if the app is killed before `create_post` runs. Once a day, the `cleanup-orphaned-photos` Edge Function removes files in `post-photos` and `review-photos` that have no `post_photo` / `review_photo` row and are **older than 24 hours** (so uploads still in progress are never touched).
+Photo files can outlive their rows: deleting a location cascades to `post` and `post_photo` but not to the files, and an upload can be left behind if the app is killed before `create_post` runs. Once a day, the `cleanup-orphaned-photos` Edge Function removes files in `post-photos` that have no `post_photo` row and are **older than 24 hours** (so uploads still in progress are never touched).
 
 - `public.orphaned_photos()` finds the files (service role only, up to 1000 per run). The function removes them through the Storage API in batches of 100.
 - It's called with `Authorization: Bearer <CRON_SECRET>`, not a user JWT (`verify_jwt = false` in `config.toml`).

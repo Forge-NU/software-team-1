@@ -23,6 +23,16 @@ const CROWD_TONES: Record<CrowdTone, { surface: string; dot: string; text: Color
   high: { surface: 'bg-crowdHighSurface', dot: 'bg-crowdHigh', text: 'crowdHigh' },
 };
 
+/** Same tones as CROWD_TONES, as raw colors for StyleSheet screens (e.g. the check-in picker). */
+export const CROWD_TONE_COLORS: Record<CrowdTone, { fg: string; surface: string }> = {
+  low: { fg: colors.crowdLow, surface: colors.crowdLowSurface },
+  moderate: { fg: colors.crowdModerate, surface: colors.crowdModerateSurface },
+  high: { fg: colors.crowdHigh, surface: colors.crowdHighSurface },
+};
+
+/** Icon shown with every crowd level, next to its colored dot. */
+export const CROWD_ICON: IconName = 'users';
+
 const NOISE_ICONS: Record<NoiseLevelId, IconName> = {
   1: 'volume-x',
   2: 'volume',
@@ -30,6 +40,11 @@ const NOISE_ICONS: Record<NoiseLevelId, IconName> = {
   4: 'volume-2',
   5: 'volume-2',
 };
+
+/** Speaker icon for a noise_level_id: more sound waves for louder levels. */
+export function noiseIcon(levelId: number): IconName {
+  return NOISE_ICONS[levelId as NoiseLevelId] ?? 'volume';
+}
 
 interface LevelProps {
   levelId: number;
@@ -49,7 +64,7 @@ export function CrowdBadge({ levelId }: { levelId: number }) {
   return (
     <View className={`flex-row items-center gap-xxs rounded-pill px-xs py-xxs ${tone.surface}`}>
       <View className={`h-2 w-2 rounded-pill ${tone.dot}`} />
-      <Feather name="users" size={12} color={colors[tone.text]} />
+      <Feather name={CROWD_ICON} size={12} color={colors[tone.text]} />
       <Text variant="captionStrong" color={tone.text}>
         {text}
       </Text>
@@ -63,7 +78,7 @@ export function NoiseTag({ levelId, label }: LevelProps) {
 
   return (
     <View className="flex-row items-center gap-xxs">
-      <Feather name={NOISE_ICONS[levelId as NoiseLevelId] ?? 'volume'} size={14} color={colors.textSecondary} />
+      <Feather name={noiseIcon(levelId)} size={14} color={colors.textSecondary} />
       <Text variant="caption" color="textSecondary">
         {text}
       </Text>

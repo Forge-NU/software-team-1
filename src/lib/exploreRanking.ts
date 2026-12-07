@@ -5,7 +5,7 @@ import type { Address, Location } from '../types/location.ts'
 import { getMostCommonValues } from './mostCommon.ts';
 import { isRecent, RECENT_MINUTES, spotFreshness, type SpotFreshness } from './spotFormat.ts';
 
-// searchRanking.ts and savedSpotRows.ts import it from here.
+// searchRanking.ts and savedSpotRows.ts import it (and latest) from here.
 export { RECENT_MINUTES }
 
 // Lookup ids from seed_lookups. Update these if those rows change.
@@ -114,9 +114,10 @@ export function distanceMeters(lat1: number, lng1: number, lat2: number, lng2: n
   return 2 * 6371000 * Math.asin(Math.sqrt(a))
 }
 
-function latest<T>(items: T[], time: (item: T) => string): T | null {
+/** The item with the newest created_at, or null when there are none. */
+export function latest<T extends { created_at: string }>(items: T[]): T | null {
   let best: T | null = null
-  for (const item of items) if (!best || time(item) > time(best)) best = item
+  for (const item of items) if (!best || item.created_at > best.created_at) best = item
   return best
 }
 
@@ -191,7 +192,7 @@ export function rankSpots(rows: LocationRow[], opts: RankOptions): ExploreSpot[]
     if (f.chargers && !row.seating_area.some((s) => s.outlet_level_id >= CHARGERS_OUTLET_LEVEL_ID)) continue
 
     const [isCurrent, rankings] = getRankings(row.post, now)
-    const post = latest(row.post.filter((p) => Date.parse(p.created_at) <= now), (p) => p.created_at)
+    const post = latest(row.post.filter((p) => Date.parse(p.created_at) <= now))
     const age = post ? now - Date.parse(post.created_at) : Infinity
 
     if (f.quiet) {
@@ -200,7 +201,7 @@ export function rankSpots(rows: LocationRow[], opts: RankOptions): ExploreSpot[]
       if (noise == null ? !quietPolicy : noise > QUIET_NOISE_LEVEL_ID) continue
     }
 
-    const photo = latest(row.post.flatMap((p) => p.post_photo), (p) => p.created_at)
+    const photo = latest(row.post.flatMap((p) => p.post_photo))
     const currentNoise = isCurrent ? rankings?.noise_level_id ?? null : null
     const score =
       0.3 * Math.max(0, 1 - fromCenter / Math.max(opts.radiusMeters, 1)) +
@@ -244,7 +245,7 @@ function getRankings(posts: PostRow[], now: number): [boolean, Rankings | null] 
 
   // If there are no current posts, fall back to the latest post
   if (currentPosts.length === 0) {
-    return [false, latest(pastPosts, (p) => p.created_at)]
+    return [false, latest(pastPosts)]
   }
 
   // Get the most common individual rankings among current posts, or the latest one if there is a tie
