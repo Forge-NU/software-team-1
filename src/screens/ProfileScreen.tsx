@@ -16,7 +16,7 @@ import { Feather } from '@expo/vector-icons'
 import { useFocusEffect } from 'expo-router'
 import * as ImagePicker from 'expo-image-picker'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { BrandBand } from '../components/BrandBand'
+import { BrandBand, bandContentTop } from '../components/BrandBand'
 import { SwipeToDelete } from '../components/SwipeToDelete'
 import CheckInCard, { CHECK_IN_CARD_RADIUS } from '../components/profile/CheckInCard'
 import { deletePost } from '../lib/posts'
@@ -258,9 +258,11 @@ export default function ProfileScreen({
         />
       }
     >
-      {/* Header band. The skyline illustration goes here once design sends it. */}
+      {/* Header band. The skyline illustration goes here once design sends it.
+          "Spotted" starts at bandContentTop (same height as Saved); the room it gives up at the top
+          goes to the bottom, so the band still ends at top + spacing.sm + PROFILE_BAND_HEIGHT. */}
       <BrandBand
-        style={styles.band}
+        style={[styles.band, { paddingBottom: BAND_PADDING_BOTTOM + top + spacing.sm - bandContentTop(top) }]}
         actions={
           <>
             <Pressable
