@@ -1,26 +1,17 @@
 import { useCallback, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  FlatList,
-  Platform,
-  Pressable,
-  RefreshControl,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Platform, Pressable, RefreshControl, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BrandBand } from '@/components/BrandBand';
-import { FeedCard } from '@/components/feed/FeedCard';
+import { FEED_CARD_SHADOW, FeedCard } from '@/components/feed/FeedCard';
+import { FeedHighlights } from '@/components/feed/FeedHighlights';
 import { Text } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import { useNow } from '@/hooks/useNow';
 import { getCampusFeed, type FeedCursor, type FeedPost } from '@/lib/posts';
 import { setVote, toggleVote } from '@/lib/votes';
-import { PROFILE_BAND_HEIGHT } from '@/screens/ProfileScreen';
 import { colors, spacing } from '@/theme';
 
 export interface FeedScreenProps {
@@ -36,26 +27,15 @@ const MODES: { value: FeedMode; label: string; icon: keyof typeof Feather.glyphM
   { value: 'friends', label: "Friends' posts", icon: 'users' },
 ];
 
-/** Below this screen width (e.g. iPhone SE) the options get less side padding, so the toggle fits beside "Spotted". */
-const NARROW_SCREEN = 380;
-
 /**
- * Two-option switch beside the wordmark: everyone's check-ins, or only your friends'.
- * The chosen option shows its icon. It's 48pt tall, but the -2pt vertical margin keeps the wordmark row at 44pt,
- * like Profile's buttons, so "Spotted" sits at the same height on both tabs.
+ * Full-width switch under the carousel: everyone's check-ins, or only your friends'.
+ * The chosen option fills with the brand color and shows its icon.
  */
 function FeedModeToggle({ mode, onChange }: { mode: FeedMode; onChange: (mode: FeedMode) => void }) {
-  const narrow = useWindowDimensions().width < NARROW_SCREEN;
   return (
     <View
-      className="-my-[2px] flex-row rounded-pill bg-surface p-xxs"
-      style={{
-        shadowColor: colors.primaryDark,
-        shadowOpacity: 0.15,
-        shadowRadius: 8,
-        shadowOffset: { width: 0, height: 2 },
-        elevation: 2,
-      }}
+      className="flex-row rounded-pill bg-surface p-xxs"
+      style={FEED_CARD_SHADOW}
       accessibilityRole="radiogroup"
       accessibilityLabel="Whose posts to show"
     >
@@ -65,18 +45,15 @@ function FeedModeToggle({ mode, onChange }: { mode: FeedMode; onChange: (mode: F
           <Pressable
             key={value}
             onPress={() => onChange(value)}
-            hitSlop={{ top: 2, bottom: 2 }}
             accessibilityRole="radio"
             accessibilityLabel={label}
             accessibilityState={{ selected }}
-            className={[
-              'h-[40px] flex-row items-center gap-xxs rounded-pill active:opacity-70',
-              narrow ? 'px-sm' : 'px-md',
-              selected ? 'bg-primaryDark' : '',
-            ].join(' ')}
+            className={`h-[48px] flex-1 flex-row items-center justify-center gap-xs rounded-pill active:opacity-70 ${
+              selected ? 'bg-primaryDark' : ''
+            }`}
           >
-            {selected ? <Feather name={icon} size={16} color={colors.textOnPrimary} /> : null}
-            <Text variant="label" color={selected ? 'textOnPrimary' : 'textOnPrimaryLight'}>
+            {selected ? <Feather name={icon} size={18} color={colors.textOnPrimary} /> : null}
+            <Text variant="bodyStrong" color={selected ? 'textOnPrimary' : 'textOnPrimaryLight'}>
               {label}
             </Text>
           </Pressable>
@@ -198,18 +175,19 @@ export default function FeedScreen({ onOpenSpot, onOpenUser }: FeedScreenProps) 
     }
   };
 
-  // Same band as Profile and Saved, ending at the same y (safeTop + spacing.sm + PROFILE_BAND_HEIGHT).
-  // The toggle takes the right side of the wordmark row, where Profile has its buttons.
+  // A header that fades into the page, then the newest posts to swipe through, then the toggle across the width
   const header = (
-    <View className="pb-md">
-      <BrandBand
-        style={{ height: safeTop + spacing.sm + PROFILE_BAND_HEIGHT }}
-        actions={<FeedModeToggle mode={mode} onChange={changeMode} />}
-      >
+    <View className="gap-md pb-md">
+      <BrandBand variant="fade" style={{ paddingBottom: spacing.xl }}>
         <Text variant="heading" accessibilityRole="header">
           Your Feed
         </Text>
       </BrandBand>
+      {/* Keyed by mode, so switching starts the carousel back at its first card */}
+      <FeedHighlights key={mode} posts={posts} loading={!loaded} onPress={onOpenSpot} now={now} />
+      <View className="px-gutter">
+        <FeedModeToggle mode={mode} onChange={changeMode} />
+      </View>
     </View>
   );
 
@@ -259,7 +237,7 @@ export default function FeedScreen({ onOpenSpot, onOpenUser }: FeedScreenProps) 
           ) : null}
         </View>
       }
-      ItemSeparatorComponent={() => <View className="h-sm" />}
+      ItemSeparatorComponent={() => <View className="h-md" />}
       // Profile and Saved get "automatic" from react-native-screens (it sets it on a tab's first scroll view),
       // which starts their band one status bar lower. Set here too, so the bands line up on every tab.
       contentInsetAdjustmentBehavior="automatic"
