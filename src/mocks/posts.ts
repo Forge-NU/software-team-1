@@ -28,6 +28,7 @@ function mockPost({ minutes_ago, photo_count = 1, ...post }: MockPostInput): Pos
   return {
     ...post,
     user_id: `mock-user-${post.author_name.toLowerCase()}`,
+    author_avatar_url: null,
     seating_id: null,
     wifi_mbps: null,
     created_at,

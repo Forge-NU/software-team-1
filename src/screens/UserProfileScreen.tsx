@@ -5,7 +5,7 @@ import { useFocusEffect } from 'expo-router'
 
 import CheckInCard from '../components/profile/CheckInCard'
 import FriendButton from '../components/friends/FriendButton'
-import UserAvatar from '../components/friends/UserAvatar'
+import { Avatar } from '../components/ui'
 import StatTiles from '../components/StatTiles'
 import { getUserCheckIns, getUserProfile } from '../lib/friends'
 import type { FeedCursor } from '../lib/posts'
@@ -119,7 +119,7 @@ export default function UserProfileScreen({ userId, onOpenSpot, onLoaded }: User
   const header = (
     <View>
       <View style={styles.identity}>
-        <UserAvatar name={profile.name} size={72} />
+        <Avatar name={profile.name} uri={profile.avatarUrl} size={72} />
         <View style={styles.flex}>
           <Text style={styles.name} numberOfLines={2}>
             {profile.name}

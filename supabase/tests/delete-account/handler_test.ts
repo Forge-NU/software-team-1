@@ -70,15 +70,17 @@ function fakeAdminClient(users: Set<string>, deleteError?: { status?: number; me
 }
 
 Deno.test('removeFolder / removeUserStorage', async (t) => {
-  await t.step('removes every object under the user prefix in both buckets', async () => {
+  await t.step('removes every object under the user prefix in every photo bucket', async () => {
     const objects: Stored = {
       'post-photos': [`${USER_A}/a.jpg`, `${USER_A}/b.png`, `${USER_B}/keep.jpg`],
       'review-photos': [`${USER_A}/r.jpg`, `${USER_B}/other.jpg`],
+      avatars: [`${USER_A}/me.jpg`, `${USER_B}/them.jpg`],
     }
     const client = fakeStorageClient(objects)
     await removeUserStorage(client, USER_A)
     assertEquals(objects['post-photos'], [`${USER_B}/keep.jpg`])
     assertEquals(objects['review-photos'], [`${USER_B}/other.jpg`])
+    assertEquals(objects.avatars, [`${USER_B}/them.jpg`])
   })
 
   await t.step('paginates when a folder has more than one page of files', async () => {
@@ -268,7 +270,7 @@ Deno.test('POST /delete-account', async (t) => {
     assertEquals(users.has(USER_B), true)
     assertEquals(objects['post-photos'], [`${USER_B}/b.jpg`])
     assertEquals(objects['review-photos'], [])
-    assertEquals([...PHOTO_BUCKETS], ['post-photos', 'review-photos'])
+    assertEquals([...PHOTO_BUCKETS], ['post-photos', 'review-photos', 'avatars'])
   })
 
   await t.step('leaves no storage objects for the deleted user', async () => {

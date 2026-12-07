@@ -1,3 +1,4 @@
+import { avatarUrl } from './avatar'
 import { supabase } from './supabase'
 import { checkPageInput, nextCursorFor, type PageOptions } from './posts'
 import { toCheckIns, type CheckInPage, type CheckInRow } from './profile'
@@ -12,12 +13,14 @@ export const MIN_SEARCH_LENGTH = 2
 interface UserRow {
   user_id: string
   name: string
+  avatar_path: string | null
   status: FriendStatus
 }
 
 const toUser = (row: UserRow): UserSummary => ({
   userId: row.user_id,
   name: row.name,
+  avatarUrl: avatarUrl(row.avatar_path),
   status: row.status,
 })
 
