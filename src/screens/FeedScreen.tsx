@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Platform, Pressable, RefreshControl, View } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -20,30 +21,44 @@ export interface FeedScreenProps {
 
 type FeedMode = 'all' | 'friends';
 
-const MODES: { value: FeedMode; label: string }[] = [
-  { value: 'all', label: 'All posts' },
-  { value: 'friends', label: "Friends' posts" },
+/** The globe matches the Feed tab's icon; the people icon matches Profile's friends row. */
+const MODES: { value: FeedMode; label: string; icon: keyof typeof Feather.glyphMap }[] = [
+  { value: 'all', label: 'All posts', icon: 'globe' },
+  { value: 'friends', label: "Friends' posts", icon: 'users' },
 ];
 
-/** Two-option switch under "Your Feed": everyone's check-ins, or only your friends'. */
+/**
+ * Two-option switch beside the wordmark: everyone's check-ins, or only your friends'.
+ * The chosen option shows its icon. 44pt tall like Profile's buttons, so "Spotted" sits at the same height;
+ * each option is 36pt, and hitSlop brings its touch area to 44.
+ */
 function FeedModeToggle({ mode, onChange }: { mode: FeedMode; onChange: (mode: FeedMode) => void }) {
   return (
     <View
-      className="flex-row self-start rounded-pill bg-surface p-xxs"
+      className="flex-row rounded-pill bg-surface p-xxs"
+      style={{
+        shadowColor: colors.primaryDark,
+        shadowOpacity: 0.15,
+        shadowRadius: 8,
+        shadowOffset: { width: 0, height: 2 },
+        elevation: 2,
+      }}
       accessibilityRole="radiogroup"
       accessibilityLabel="Whose posts to show"
     >
-      {MODES.map(({ value, label }) => {
+      {MODES.map(({ value, label, icon }) => {
         const selected = value === mode;
         return (
           <Pressable
             key={value}
             onPress={() => onChange(value)}
+            hitSlop={{ top: 4, bottom: 4 }}
             accessibilityRole="radio"
             accessibilityLabel={label}
             accessibilityState={{ selected }}
-            className={`min-h-[44px] justify-center rounded-pill px-md active:opacity-70 ${selected ? 'bg-primaryDark' : ''}`}
+            className={`h-[36px] flex-row items-center gap-xxs rounded-pill px-sm active:opacity-70 ${selected ? 'bg-primaryDark' : ''}`}
           >
+            {selected ? <Feather name={icon} size={14} color={colors.textOnPrimary} /> : null}
             <Text variant="label" color={selected ? 'textOnPrimary' : 'textOnPrimaryLight'}>
               {label}
             </Text>
@@ -167,19 +182,16 @@ export default function FeedScreen({ onOpenSpot, onOpenUser }: FeedScreenProps) 
   };
 
   // Same band as Profile and Saved, ending at the same y (safeTop + spacing.sm + PROFILE_BAND_HEIGHT).
-  // A smaller bottom padding keeps the wordmark, title and toggle inside that height on every phone.
+  // The toggle takes the right side of the wordmark row, where Profile has its buttons.
   const header = (
     <View className="pb-md">
       <BrandBand
-        style={{
-          height: safeTop + spacing.sm + PROFILE_BAND_HEIGHT,
-          paddingBottom: spacing.sm,
-        }}
+        style={{ height: safeTop + spacing.sm + PROFILE_BAND_HEIGHT }}
+        actions={<FeedModeToggle mode={mode} onChange={changeMode} />}
       >
-        <Text variant="heading" accessibilityRole="header" className="mb-sm">
+        <Text variant="heading" accessibilityRole="header">
           Your Feed
         </Text>
-        <FeedModeToggle mode={mode} onChange={changeMode} />
       </BrandBand>
     </View>
   );
