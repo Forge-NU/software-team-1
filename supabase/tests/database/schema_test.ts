@@ -536,6 +536,47 @@ Deno.test('post', async (t) => {
       )
     }))
 
+  /** Uploads n photos for STUDENT and returns their paths. */
+  const putPhotos = async (db: Parameters<Parameters<typeof withDb>[0]>[0], n: number) => {
+    const paths = Array.from({ length: n }, (_, i) => photoPath(STUDENT, `multi-${i}.jpg`))
+    for (const path of paths) await putPhoto(db, path)
+    return paths
+  }
+
+  await t.step('saves up to post_max_photos photos and rejects more, leaving no post', () =>
+    withDb(async (db) => {
+      const { locationId } = await seed(db)
+      const paths = await putPhotos(db, 6)
+      await assertPgError(createPost(db, STUDENT, locationId, paths), CHECK)
+      assertEquals(await postCount(db), [{ n: 0 }])
+
+      const [{ post_id }] = await createPost(db, STUDENT, locationId, paths.slice(0, 5))
+      assertEquals(
+        await db.query('select count(*)::int as n from public.post_photo where post_id = $1', [post_id]),
+        [{ n: 5 }],
+      )
+    }))
+
+  await t.step('the photo cap follows the post_max_photos setting', () =>
+    withDb(async (db) => {
+      const { locationId } = await seed(db)
+      await db.query(`update public.backend_settings set value = '2' where key = 'post_max_photos'`)
+      const paths = await putPhotos(db, 3)
+      await assertPgError(createPost(db, STUDENT, locationId, paths), CHECK)
+      await createPost(db, STUDENT, locationId, paths.slice(0, 2))
+    }))
+
+  await t.step('a photo added later cannot push a post past the cap', () =>
+    withDb(async (db) => {
+      const { locationId } = await seed(db)
+      const paths = await putPhotos(db, 5)
+      const [{ post_id }] = await createPost(db, STUDENT, locationId, paths)
+      await assertPgError(
+        db.query(`insert into public.post_photo (post_id, storage_path) values ($1, $2)`, [post_id, 'extra.jpg']),
+        CHECK,
+      )
+    }))
+
   await t.step('a seat from another location is rejected and leaves no post', () =>
     withDb(async (db) => {
       const { locationId } = await seed(db)

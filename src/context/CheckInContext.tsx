@@ -8,17 +8,18 @@ import {
   SpotSummary,
   submitCheckIn,
 } from '../lib/checkIn'
+import { addPhotos as mergePhotos } from '../lib/checkInPhotos'
 
 /**
- * Answers for the check-in in progress: photo → details → done.
+ * Answers for the check-in in progress: photos → details → done.
  *
  * Each step is its own screen in the tab's stack (see src/navigation/CheckInRoutes.tsx), so
- * the answers live here instead. Going back a step, retaking the photo, switching tabs, or a
+ * the answers live here instead. Going back a step, changing the photos, switching tabs, or a
  * failed upload never loses what the user entered. Only startAt() and reset() clear them.
  */
 interface CheckInContextValue {
   spot: SpotSummary | null
-  photo: CheckInPhoto | null
+  photos: CheckInPhoto[]
   crowding: Crowding | null
   noise: Noise | null
   outlets: boolean
@@ -35,7 +36,9 @@ interface CheckInContextValue {
 
   /** Starts a fresh check-in at this spot, e.g. when opened from Spot Detail. */
   startAt: (spot: SpotSummary) => void
-  setPhoto: (photo: CheckInPhoto) => void
+  /** Adds photos, skipping duplicates and any past MAX_CHECK_IN_PHOTOS. */
+  addPhotos: (photos: CheckInPhoto[]) => void
+  removePhoto: (uri: string) => void
   setCrowding: (crowding: Crowding) => void
   setNoise: (noise: Noise) => void
   setOutlets: (outlets: boolean) => void
@@ -50,7 +53,7 @@ const CheckInContext = createContext<CheckInContextValue | undefined>(undefined)
 
 export function CheckInProvider({ children }: { children: ReactNode }) {
   const [spot, setSpot] = useState<SpotSummary | null>(null)
-  const [photo, setPhotoState] = useState<CheckInPhoto | null>(null)
+  const [photos, setPhotos] = useState<CheckInPhoto[]>([])
   const [crowding, setCrowding] = useState<Crowding | null>(null)
   const [noise, setNoise] = useState<Noise | null>(null)
   const [outlets, setOutlets] = useState(false)
@@ -61,12 +64,12 @@ export function CheckInProvider({ children }: { children: ReactNode }) {
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [posted, setPosted] = useState<PostedCheckIn | null>(null)
 
-  // Compress once per photo, so a retry doesn't redo it.
-  const compressed = useRef<{ source: string; photo: CheckInPhoto } | null>(null)
+  // Compressed copies by original uri, so a retry doesn't redo them.
+  const compressed = useRef(new Map<string, CheckInPhoto>())
 
   const reset = useCallback(() => {
     setSpot(null)
-    setPhotoState(null)
+    setPhotos([])
     setCrowding(null)
     setNoise(null)
     setOutlets(false)
@@ -75,7 +78,7 @@ export function CheckInProvider({ children }: { children: ReactNode }) {
     setProgress(0)
     setSubmitError(null)
     setPosted(null)
-    compressed.current = null
+    compressed.current.clear()
   }, [])
 
   const startAt = useCallback(
@@ -86,24 +89,36 @@ export function CheckInProvider({ children }: { children: ReactNode }) {
     [reset]
   )
 
-  const setPhoto = useCallback((next: CheckInPhoto) => {
-    setPhotoState(next)
+  const addPhotos = useCallback((added: CheckInPhoto[]) => {
+    setPhotos((current) => mergePhotos(current, added))
     setSubmitError(null)
   }, [])
 
+  const removePhoto = useCallback((uri: string) => {
+    setPhotos((current) => current.filter((p) => p.uri !== uri))
+  }, [])
+
+  const compress = async (photo: CheckInPhoto) => {
+    let done = compressed.current.get(photo.uri)
+    if (!done) compressed.current.set(photo.uri, (done = await compressPhoto(photo)))
+    return done
+  }
+
   const submit = useCallback(async () => {
-    if (!spot || !photo || !crowding || !noise || submitting) return false
+    if (!spot || photos.length === 0 || !crowding || !noise || submitting) return false
     setSubmitting(true)
     setSubmitError(null)
     setProgress(0)
     try {
-      if (compressed.current?.source !== photo.uri) {
-        compressed.current = { source: photo.uri, photo: await compressPhoto(photo) }
-      }
+      // One at a time: compressing several full-size photos at once can run out of memory on
+      // older phones. Each result is cached, so a retry only compresses photos it hasn't yet.
+      const ready: CheckInPhoto[] = []
+      for (const photo of photos) ready.push(await compress(photo))
+
       const result = await submitCheckIn(
         {
           location: spot,
-          photo: compressed.current.photo,
+          photos: ready,
           crowding,
           noise,
           outlets,
@@ -121,23 +136,24 @@ export function CheckInProvider({ children }: { children: ReactNode }) {
     } finally {
       setSubmitting(false)
     }
-  }, [spot, photo, crowding, noise, outlets, note, submitting])
+  }, [spot, photos, crowding, noise, outlets, note, submitting])
 
   const value = useMemo<CheckInContextValue>(
     () => ({
       spot,
-      photo,
+      photos,
       crowding,
       noise,
       outlets,
       note,
-      hasAnswers: photo !== null || crowding !== null || noise !== null || note.length > 0,
+      hasAnswers: photos.length > 0 || crowding !== null || noise !== null || note.length > 0,
       submitting,
       progress,
       submitError,
       posted,
       startAt,
-      setPhoto,
+      addPhotos,
+      removePhoto,
       setCrowding,
       setNoise,
       setOutlets,
@@ -145,7 +161,7 @@ export function CheckInProvider({ children }: { children: ReactNode }) {
       submit,
       reset,
     }),
-    [spot, photo, crowding, noise, outlets, note, submitting, progress, submitError, posted, startAt, setPhoto, submit, reset]
+    [spot, photos, crowding, noise, outlets, note, submitting, progress, submitError, posted, startAt, addPhotos, removePhoto, submit, reset]
   )
 
   return <CheckInContext.Provider value={value}>{children}</CheckInContext.Provider>

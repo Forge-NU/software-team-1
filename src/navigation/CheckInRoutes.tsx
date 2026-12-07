@@ -18,18 +18,18 @@ export function checkInHref(base: TabBase) {
 
 export function CheckInPhotoRoute({ base }: { base: TabBase }) {
   const router = useRouter();
-  const { spot, setPhoto } = useCheckIn();
+  const { spot, photos, addPhotos, removePhoto } = useCheckIn();
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Photo' }} />
+      <Stack.Screen options={{ title: 'Photos' }} />
       {spot && (
         <PhotoStep
           spotName={spot.name}
-          onPhoto={(photo) => {
-            setPhoto(photo);
-            router.push(`${checkInHref(base)}/details`);
-          }}
+          photos={photos}
+          onAdd={addPhotos}
+          onRemove={removePhoto}
+          onNext={() => router.push(`${checkInHref(base)}/details`)}
         />
       )}
     </>
@@ -39,16 +39,16 @@ export function CheckInPhotoRoute({ base }: { base: TabBase }) {
 export function CheckInDetailsRoute({ base }: { base: TabBase }) {
   const router = useRouter();
   const checkIn = useCheckIn();
-  const { spot, photo, submitting } = checkIn;
+  const { spot, photos, submitting } = checkIn;
 
   return (
     <>
       {/* No leaving mid-upload */}
       <Stack.Screen options={{ title: 'Conditions', headerBackVisible: !submitting, gestureEnabled: !submitting }} />
-      {spot && photo && (
+      {spot && photos.length > 0 && (
         <DetailsStep
           spotName={spot.name}
-          photo={photo}
+          photos={photos}
           crowding={checkIn.crowding}
           noise={checkIn.noise}
           outlets={checkIn.outlets}
@@ -58,7 +58,7 @@ export function CheckInDetailsRoute({ base }: { base: TabBase }) {
           onOutlets={checkIn.setOutlets}
           onNote={checkIn.setNote}
           // The photo step is right below this one
-          onRetake={() => router.back()}
+          onEditPhotos={() => router.back()}
           onSubmit={async () => {
             if (await checkIn.submit()) router.push(`${checkInHref(base)}/done`);
           }}
