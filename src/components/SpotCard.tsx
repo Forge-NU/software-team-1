@@ -17,7 +17,7 @@ export type SpotCardData = Pick<
   | 'crowd_level'
   | 'noise_level_id'
   | 'noise_level'
-  |  | 'last_updated_at'
+  | 'last_updated_at'
 > & {
   thumb_url?: string | null;
   latest_photo_url?: string | null;
