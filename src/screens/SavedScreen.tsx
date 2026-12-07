@@ -3,7 +3,7 @@ import { ActivityIndicator, Image, Platform, Pressable, RefreshControl, ScrollVi
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BrandBand } from '@/components/BrandBand';
+import { BrandBand, bandContentTop } from '@/components/BrandBand';
 import { BrandMark } from '@/components/BrandMark';
 import { FormMessage } from '@/components/FormMessage';
 import SaveButton from '@/components/spot/SaveButton';
@@ -136,8 +136,8 @@ export default function SavedScreen({ onOpenSpot, onFindSpots }: SavedScreenProp
   const { spots, loading, error, refresh } = useSavedSpots();
   const now = useNow();
   const { top: safeTop, bottom } = useSafeAreaInsets();
-  // The band's content starts a little into the status bar's padding, so it sits higher than Profile's
-  const top = Math.max(safeTop - spacing.md, 0);
+  // Where BrandBand starts its content; the confetti and photos are placed from here
+  const top = bandContentTop(safeTop);
   const tabBarOverlap = Platform.OS === 'ios' ? bottom : 0;
   const [refreshing, setRefreshing] = useState(false);
   const [byDistance, setByDistance] = useState(false);
@@ -210,7 +210,7 @@ export default function SavedScreen({ onOpenSpot, onFindSpots }: SavedScreenProp
         <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primaryDark} progressViewOffset={safeTop} />
       }
     >
-      {/* Ends at the same y as Profile's band (whose content starts at safeTop + spacing.sm) and holds the stat tiles */}
+      {/* Ends at the same y as Profile's band (safeTop + spacing.sm + PROFILE_BAND_HEIGHT) and holds the stat tiles */}
       <BrandBand
         decoration={
           <>
@@ -219,7 +219,6 @@ export default function SavedScreen({ onOpenSpot, onFindSpots }: SavedScreenProp
           </>
         }
         style={{
-          paddingTop: top,
           height: safeTop + spacing.sm + PROFILE_BAND_HEIGHT,
           backgroundColor: colors.primaryLightStrong,
         }}

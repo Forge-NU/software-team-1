@@ -23,6 +23,14 @@ const SKYLINE: { w: number; h: number; roof?: { w: number; h: number } }[] = [
 /** Taller than any pull-down, so the band's color reaches the top of the screen. */
 const OVERSCROLL_FILL = 1000
 
+/**
+ * Where the band's content (the "Spotted" row) starts: a little into the status bar's padding,
+ * so the wordmark sits at the same height on every tab.
+ */
+export function bandContentTop(safeTop: number): number {
+  return Math.max(safeTop - spacing.md, 0)
+}
+
 interface BrandBandProps {
   /** Buttons on the right of the wordmark. */
   actions?: ReactNode
@@ -53,7 +61,7 @@ function Skyline() {
 
 export function BrandBand({ actions, children, decoration = <Skyline />, style }: BrandBandProps) {
   const { top } = useSafeAreaInsets()
-  const bandStyle = StyleSheet.flatten([styles.band, { paddingTop: top + spacing.sm }, style])
+  const bandStyle = StyleSheet.flatten([styles.band, { paddingTop: bandContentTop(top) }, style])
 
   return (
     <>
