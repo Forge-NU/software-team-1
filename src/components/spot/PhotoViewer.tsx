@@ -21,8 +21,15 @@ import { colors, spacing, typography } from '../../theme';
 import ZoomablePhoto from './ZoomablePhoto';
 import { Avatar } from '../ui';
 
+/**
+ * A posted photo, or one still being checked in (only an id and url), which shows without
+ * the author bar.
+ */
+export type ViewerPhoto = Pick<RecentPhoto, 'photo_id' | 'url'> &
+  Partial<Pick<RecentPhoto, 'created_at' | 'author_name' | 'author_avatar_url' | 'caption'>>;
+
 interface PhotoViewerProps {
-  photos: RecentPhoto[];
+  photos: ViewerPhoto[];
   /** The photo to show, or null when the viewer is closed. */
   startIndex: number | null;
   onClose: () => void;
@@ -130,8 +137,8 @@ export default function PhotoViewer({
           </Pressable>
         </Animated.View>
 
-        {/* Hidden while zoomed, so it doesn't cover the photo */}
-        {photo && !zoomed && (
+        {/* Hidden while zoomed, so it doesn't cover the photo; not posted yet, so no author */}
+        {photo?.created_at && !zoomed && (
           <Animated.View
             pointerEvents="none"
             style={[styles.info, { paddingBottom: bottom + spacing.md }, chromeStyle]}

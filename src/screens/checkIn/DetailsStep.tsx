@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useMemo, useState } from 'react'
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -22,11 +22,14 @@ import {
 import { photoCount } from '../../lib/checkInPhotos'
 import { crowdTone } from '../../lib/spotFormat'
 import PhotoStrip from '../../components/PhotoStrip'
+import PhotoViewer, { type ViewerPhoto } from '../../components/spot/PhotoViewer'
 import { CROWD_ICON, CROWD_TONE_COLORS, noiseIcon } from '../../components/SpotStatus'
 import { spotStyles, type FeatherName } from '../../components/spot/styles'
 import { colors, layout, radius, spacing, typography } from '../../theme'
 
 const MAX_NOTE_LENGTH = 140
+/** Thumbnail height: a bit bigger than the strip's default, so photos are easy to check */
+const THUMB_SIZE = 104
 
 interface DetailsStepProps {
   spotName: string
@@ -141,6 +144,13 @@ export default function DetailsStep(props: DetailsStepProps) {
     submitting, progress, submitError,
   } = props
 
+  // Which photo is open full screen, or null
+  const [previewIndex, setPreviewIndex] = useState<number | null>(null)
+  const viewerPhotos = useMemo<ViewerPhoto[]>(
+    () => photos.map((p, i) => ({ photo_id: i, url: p.uri })),
+    [photos],
+  )
+
   const ready = crowding !== null && noise !== null
   const percent = Math.round(progress * 100)
   const buttonLabel = submitting
@@ -187,7 +197,12 @@ export default function DetailsStep(props: DetailsStepProps) {
               </Pressable>
             }
           >
-            <PhotoStrip photos={photos} />
+            <PhotoStrip
+              photos={photos}
+              size={THUMB_SIZE}
+              onPress={(uri) => setPreviewIndex(photos.findIndex((p) => p.uri === uri))}
+            />
+            <Text style={styles.photoHint}>Tap a photo to preview it.</Text>
           </Section>
 
           <Section icon={CROWD_ICON} title="How crowded is it?" answered={crowding !== null} bare>
@@ -308,6 +323,8 @@ export default function DetailsStep(props: DetailsStepProps) {
           <Text style={styles.readyHint}>Pick how crowded and how noisy it is to post.</Text>
         )}
       </ScrollView>
+      {/* Full screen, as in the spot's gallery: swipe between photos, pinch to zoom */}
+      <PhotoViewer photos={viewerPhotos} startIndex={previewIndex} onClose={() => setPreviewIndex(null)} />
     </KeyboardAvoidingView>
   )
 }
@@ -340,6 +357,7 @@ const styles = StyleSheet.create({
   optional: { ...typography.caption, color: colors.textSecondary },
   editLink: { flexDirection: 'row', alignItems: 'center', gap: spacing.xxs, minHeight: 32 },
   editText: { ...typography.label, color: colors.primaryDark },
+  photoHint: { ...typography.caption, color: colors.textSecondary },
 
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   pill: {
