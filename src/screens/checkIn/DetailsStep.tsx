@@ -222,26 +222,30 @@ export default function DetailsStep(props: DetailsStepProps) {
             </View>
           </Section>
 
-          {/* Same zap icon as the Outlets stat on the spot page */}
-          <Pressable
-            style={({ pressed }) => [styles.card, styles.toggleRow, pressed && styles.pressed]}
+          {/* Same zap icon as the Outlets stat on the spot page. A plain style array, not a
+              pressed callback: the callback's styles were dropped, which stacked this row. */}
+          <TouchableOpacity
+            style={[styles.card, styles.toggleRow, outlets && styles.toggleRowOn]}
             onPress={() => onOutlets(!outlets)}
             disabled={submitting}
+            activeOpacity={0.7}
             accessibilityRole="checkbox"
             accessibilityLabel="Outlets available where you're sitting"
             accessibilityState={{ checked: outlets, disabled: submitting }}
           >
-            <View style={spotStyles.iconTile}>
-              <Feather name="zap" size={16} color={colors.primaryDark} />
+            <View style={[spotStyles.iconTile, outlets && styles.iconTileOn]}>
+              <Feather name="zap" size={16} color={outlets ? colors.textOnPrimary : colors.primaryDark} />
             </View>
             <View style={styles.toggleText}>
-              <Text style={styles.cardTitle}>Outlets available</Text>
-              <Text style={styles.toggleSub}>Where you’re sitting</Text>
+              <Text style={styles.toggleTitle}>Outlets available</Text>
+              <Text style={styles.toggleSub}>
+                {outlets ? 'There’s a plug near your seat' : 'Tap if there’s a plug where you’re sitting'}
+              </Text>
             </View>
             <View style={[styles.checkbox, outlets && styles.checkboxOn]}>
               {outlets && <Feather name="check" size={16} color={colors.textOnPrimary} />}
             </View>
-          </Pressable>
+          </TouchableOpacity>
 
           <Section
             icon="message-square"
@@ -361,11 +365,14 @@ const styles = StyleSheet.create({
   dot:{ width: 8, height: 8, borderRadius: radius.pill },
   // Same weight picked or not, so the pill's width doesn't change
   pillLabel: { ...typography.label, color: colors.textPrimary },
-  pressed: { opacity: 0.7 },
   disabled: { opacity: 0.5 },
 
-  toggleRow: { flexDirection: 'row', alignItems: 'center' },
-  toggleText: { flex: 1 },
+  // Icon, text and checkbox on one line; the card turns light blue when checked
+  toggleRow: { flexDirection: 'row', alignItems: 'center', minHeight: 64 },
+  toggleRowOn: { backgroundColor: colors.primaryLight, borderColor: colors.primaryDark },
+  iconTileOn: { backgroundColor: colors.primaryDark },
+  toggleText: { flex: 1, gap: 2 },
+  toggleTitle: { ...typography.bodyStrong, color: colors.textPrimary },
   toggleSub: { ...typography.caption, color: colors.textSecondary },
   checkbox: {
     width: 28,
