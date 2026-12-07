@@ -1,6 +1,8 @@
 import { randomUUID } from 'expo-crypto'
 import { avatarUrl } from './avatar'
 import { supabase } from './supabase'
+// Type only, so there's no runtime import cycle with votes.ts (which imports this file).
+import type { VoteSummary } from './votes'
 
 const BUCKET = 'post-photos'
 const RECENT_PHOTO_LIMIT = 24
@@ -276,6 +278,8 @@ export interface FeedPost {
   created_at: string
   /** Signed URL of the post's first photo. Every feed post has one. */
   photo_url: string
+  /** Totals and the signed-in user's own vote, so the card can show and change them. */
+  votes: VoteSummary
 }
 
 export interface FeedPage {
@@ -304,6 +308,10 @@ interface FeedRow {
   caption: string | null
   created_at: string
   photo_path: string
+  upvotes: number | null
+  downvotes: number | null
+  vote_score: number | null
+  my_vote: number | null
 }
 
 /**
@@ -345,6 +353,12 @@ export async function getCampusFeed(options: FeedOptions = {}): Promise<FeedPage
     caption: row.caption,
     created_at: row.created_at,
     photo_url: urls.get(row.photo_path) ?? '',
+    votes: {
+      upvotes: row.upvotes ?? 0,
+      downvotes: row.downvotes ?? 0,
+      score: row.vote_score ?? 0,
+      myVote: row.my_vote === 1 ? 1 : row.my_vote === -1 ? -1 : null,
+    } satisfies VoteSummary,
   }))
 
   // A full page means there may be more; a short page means we've reached the end.
