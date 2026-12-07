@@ -1,5 +1,14 @@
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Platform, Pressable, RefreshControl, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  Platform,
+  Pressable,
+  RefreshControl,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -27,15 +36,19 @@ const MODES: { value: FeedMode; label: string; icon: keyof typeof Feather.glyphM
   { value: 'friends', label: "Friends' posts", icon: 'users' },
 ];
 
+/** Below this screen width (e.g. iPhone SE) the options get less side padding, so the toggle fits beside "Spotted". */
+const NARROW_SCREEN = 380;
+
 /**
  * Two-option switch beside the wordmark: everyone's check-ins, or only your friends'.
- * The chosen option shows its icon. 44pt tall like Profile's buttons, so "Spotted" sits at the same height;
- * each option is 36pt, and hitSlop brings its touch area to 44.
+ * The chosen option shows its icon. It's 48pt tall, but the -2pt vertical margin keeps the wordmark row at 44pt,
+ * like Profile's buttons, so "Spotted" sits at the same height on both tabs.
  */
 function FeedModeToggle({ mode, onChange }: { mode: FeedMode; onChange: (mode: FeedMode) => void }) {
+  const narrow = useWindowDimensions().width < NARROW_SCREEN;
   return (
     <View
-      className="flex-row rounded-pill bg-surface p-xxs"
+      className="-my-[2px] flex-row rounded-pill bg-surface p-xxs"
       style={{
         shadowColor: colors.primaryDark,
         shadowOpacity: 0.15,
@@ -52,13 +65,17 @@ function FeedModeToggle({ mode, onChange }: { mode: FeedMode; onChange: (mode: F
           <Pressable
             key={value}
             onPress={() => onChange(value)}
-            hitSlop={{ top: 4, bottom: 4 }}
+            hitSlop={{ top: 2, bottom: 2 }}
             accessibilityRole="radio"
             accessibilityLabel={label}
             accessibilityState={{ selected }}
-            className={`h-[36px] flex-row items-center gap-xxs rounded-pill px-sm active:opacity-70 ${selected ? 'bg-primaryDark' : ''}`}
+            className={[
+              'h-[40px] flex-row items-center gap-xxs rounded-pill active:opacity-70',
+              narrow ? 'px-sm' : 'px-md',
+              selected ? 'bg-primaryDark' : '',
+            ].join(' ')}
           >
-            {selected ? <Feather name={icon} size={14} color={colors.textOnPrimary} /> : null}
+            {selected ? <Feather name={icon} size={16} color={colors.textOnPrimary} /> : null}
             <Text variant="label" color={selected ? 'textOnPrimary' : 'textOnPrimaryLight'}>
               {label}
             </Text>
