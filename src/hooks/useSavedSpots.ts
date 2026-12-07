@@ -5,7 +5,7 @@ import { getSearchOrigin } from '@/lib/checkIn';
 import { distanceMeters } from '@/lib/exploreRanking';
 import { listSavedSpots, type SavedSpot } from '@/lib/savedSpots';
 
-type SavedSpotWithDistance = SavedSpot & { distance_meters: number };
+export type SavedSpotWithDistance = SavedSpot & { distance_meters: number };
 
 // The user's saved spots, it reloads whenever the tab is focused, so a save or unsave made on Spot Detail shows instantly
 export function useSavedSpots() {

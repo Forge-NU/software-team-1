@@ -1,3 +1,4 @@
+import { withSignedPhotoUrls } from './posts'
 import { supabase } from './supabase'
 import { type SavedSpot, type SavedSpotRow, toSavedSpots } from './savedSpotRows'
 
@@ -8,7 +9,10 @@ const SAVED_SELECT = `
   location (
     location_id, name, location_type, campus, latitude, longitude,
     address ( street_one, city ),
-    post ( created_at, crowd_level_id, noise_level_id, crowd_level ( label ), noise_level ( label ) )
+    post (
+      created_at, crowd_level_id, noise_level_id, crowd_level ( label ), noise_level ( label ),
+      post_photo ( storage_path, created_at )
+    )
   )
 `
 
@@ -43,7 +47,8 @@ export async function unsaveSpot(locationId: number): Promise<void> {
 
 /**
  * The user's saved spots, most recently saved first, each with its latest
- * report and that report's time (freshness). One request, however many spots.
+ * report, that report's time (freshness) and its newest photo.
+ * One query, plus one request to sign the photos, however many spots.
  */
 export async function listSavedSpots(now: Date = new Date()): Promise<SavedSpot[]> {
   const userId = await currentUserId()
@@ -52,11 +57,20 @@ export async function listSavedSpots(now: Date = new Date()): Promise<SavedSpot[
     .select(SAVED_SELECT)
     .eq('user_id', userId)
     .order('created_at', { ascending: false })
-    // Only the latest post per location is needed.
+    // Only the latest post per location, and its newest photo, are needed.
     .order('created_at', { referencedTable: 'location.post', ascending: false })
     .limit(1, { referencedTable: 'location.post' })
+    .order('created_at', { referencedTable: 'location.post.post_photo', ascending: false })
+    .limit(1, { referencedTable: 'location.post.post_photo' })
   if (error) throw error
-  return toSavedSpots((data ?? []) as unknown as SavedSpotRow[], now)
+  const spots = toSavedSpots((data ?? []) as unknown as SavedSpotRow[], now)
+  try {
+    return await withSignedPhotoUrls(spots)
+  } catch (e) {
+    // Photos are decoration here; the list is still useful without them.
+    console.error('Could not sign saved spot photos:', e)
+    return spots
+  }
 }
 
 /** Whether the user has saved this spot, for the bookmark button's state. */

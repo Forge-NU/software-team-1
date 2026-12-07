@@ -132,6 +132,21 @@ export async function signedUrls(paths: string[]): Promise<Map<string, string>> 
   return urls
 }
 
+/**
+ * Signs each spot's latest_photo_path into latest_photo_url, in one request. Unlike signedUrls,
+ * a photo that can't be signed just leaves that spot without one.
+ */
+export async function withSignedPhotoUrls<T extends { latest_photo_path: string | null; latest_photo_url: string | null }>(
+  spots: T[],
+): Promise<T[]> {
+  const paths = spots.flatMap((s) => (s.latest_photo_path ? [s.latest_photo_path] : []))
+  if (paths.length === 0) return spots
+  const { data, error } = await supabase.storage.from(BUCKET).createSignedUrls(paths, SIGNED_URL_SECONDS)
+  if (error) throw error
+  const urls = new Map(data.map((item) => [item.path, item.signedUrl]))
+  return spots.map((s) => ({ ...s, latest_photo_url: s.latest_photo_path ? urls.get(s.latest_photo_path) ?? null : null }))
+}
+
 /** Uploads the photos, then saves the post. A failed upload never writes a post. */
 export async function createPost(input: CreatePostInput): Promise<number> {
   if (input.photos.length < 1) throw new Error('A post needs at least one photo.')

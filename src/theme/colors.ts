@@ -36,6 +36,8 @@ export const colors = {
     primary: palette.blue400,
     /** Secondary button fill, active tab tile, icon tiles */
     primaryLight: palette.blue100,
+    /** A step darker than primaryLight: Saved's header band */
+    primaryLightStrong: palette.blue200,
     /** Primary buttons, links, active tab label */
     primaryDark: palette.blue700,
     /** Page background */

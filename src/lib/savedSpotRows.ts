@@ -2,6 +2,7 @@
 // tests can run it (same approach as exploreRanking.ts).
 
 import type { Address, Location } from '../types/location.ts'
+import { latest } from './exploreRanking.ts'
 import { spotFreshness, type SpotFreshness } from './spotFormat.ts'
 
 type LocationFields = Pick<
@@ -20,6 +21,9 @@ export interface SavedSpot extends LocationFields, AddressFields {
   noise_level: string | null
   /** Time of the most recent report, even if it's no longer current (freshness timestamp). */
   last_updated_at: string | null
+  /** Newest photo from that report, in the private post-photos bucket; listSavedSpots signs it into latest_photo_url. */
+  latest_photo_path: string | null
+  latest_photo_url: string | null
 }
 
 export interface SavedSpotPost {
@@ -28,6 +32,7 @@ export interface SavedSpotPost {
   noise_level_id: number | null
   crowd_level: { label: string } | null
   noise_level: { label: string } | null
+  post_photo: { storage_path: string; created_at: string }[]
 }
 
 export interface SavedSpotRow {
@@ -36,12 +41,6 @@ export interface SavedSpotRow {
     address: AddressFields | null
     post: SavedSpotPost[]
   }) | null
-}
-
-function latest(posts: SavedSpotPost[]): SavedSpotPost | null {
-  let best: SavedSpotPost | null = null
-  for (const p of posts) if (!best || p.created_at > best.created_at) best = p
-  return best
 }
 
 /**
@@ -54,6 +53,7 @@ export function toSavedSpots(rows: SavedSpotRow[], now: Date): SavedSpot[] {
     const loc = row.location
     if (!loc) return []
     const post = latest(loc.post.filter((p) => Date.parse(p.created_at) <= nowMs))
+    const photo = latest(post?.post_photo ?? [])
 
     return [
       {
@@ -72,6 +72,8 @@ export function toSavedSpots(rows: SavedSpotRow[], now: Date): SavedSpot[] {
         noise_level_id: post?.noise_level_id ?? null,
         noise_level: post?.noise_level?.label ?? null,
         last_updated_at: post?.created_at ?? null,
+        latest_photo_path: photo?.storage_path ?? null,
+        latest_photo_url: null,
       },
     ]
   })
