@@ -490,6 +490,11 @@ export default function ProfileScreen({
 
 const AVATAR_SIZE = 112
 const AVATAR_BORDER = 5
+const BUTTON_SIZE = 44
+const BAND_PADDING_BOTTOM = AVATAR_SIZE / 2 + spacing.lg
+
+/** Profile's band height under its top padding (button row + room for the avatar), so Saved can match it */
+export const PROFILE_BAND_HEIGHT = BUTTON_SIZE + BAND_PADDING_BOTTOM
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
@@ -497,10 +502,10 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
   spinner: { marginTop: spacing.xl },
 
-  band: { paddingBottom: AVATAR_SIZE / 2 + spacing.lg },
+  band: { paddingBottom: BAND_PADDING_BOTTOM },
   gear: {
-    width: 44,
-    height: 44,
+    width: BUTTON_SIZE,
+    height: BUTTON_SIZE,
     borderRadius: radius.pill,
     backgroundColor: colors.surface,
     alignItems: 'center',

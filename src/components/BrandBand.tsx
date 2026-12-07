@@ -20,6 +20,9 @@ const SKYLINE: { w: number; h: number; roof?: { w: number; h: number } }[] = [
   { w: 24, h: 52 },
 ]
 
+/** Taller than any pull-down, so the band's color reaches the top of the screen. */
+const OVERSCROLL_FILL = 1000
+
 interface BrandBandProps {
   /** Buttons on the right of the wordmark. */
   actions?: ReactNode
@@ -33,7 +36,7 @@ interface BrandBandProps {
 
 /**
  * The header band at the top of a tab (Profile, Saved): "Spotted" wordmark with the paw over a
- * skyline. It draws under the status bar, so use it in a ScrollView without automatic insets.
+ * skyline. It draws under the status bar, so use it at the top of a ScrollView without automatic insets.
  */
 function Skyline() {
   return (
@@ -50,21 +53,26 @@ function Skyline() {
 
 export function BrandBand({ actions, children, decoration = <Skyline />, style }: BrandBandProps) {
   const { top } = useSafeAreaInsets()
+  const bandStyle = StyleSheet.flatten([styles.band, { paddingTop: top + spacing.sm }, style])
 
   return (
-    <View style={[styles.band, { paddingTop: top + spacing.sm }, style]}>
-      <View style={StyleSheet.absoluteFill} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        {decoration}
-      </View>
-      <View style={styles.row}>
-        <View style={styles.wordmark} accessible accessibilityRole="header" accessibilityLabel="Spotted">
-          <Text style={styles.wordmarkText}>Spotted</Text>
-          <MaterialCommunityIcons name="paw" size={22} color={colors.textPrimary} />
+    <>
+      {/* Fills the space above the band when you pull down */}
+      <View pointerEvents="none" style={[styles.overscroll, { backgroundColor: bandStyle?.backgroundColor }]} />
+      <View style={bandStyle}>
+        <View style={StyleSheet.absoluteFill} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          {decoration}
         </View>
-        {actions && <View style={styles.actions}>{actions}</View>}
+        <View style={styles.row}>
+          <View style={styles.wordmark} accessible accessibilityRole="header" accessibilityLabel="Spotted">
+            <Text style={styles.wordmarkText}>Spotted</Text>
+            <MaterialCommunityIcons name="paw" size={22} color={colors.textPrimary} />
+          </View>
+          {actions && <View style={styles.actions}>{actions}</View>}
+        </View>
+        {children}
       </View>
-      {children}
-    </View>
+    </>
   )
 }
 
@@ -76,6 +84,7 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: 48,
     overflow: 'hidden',
   },
+  overscroll: { position: 'absolute', top: -OVERSCROLL_FILL, left: 0, right: 0, height: OVERSCROLL_FILL },
   skyline: {
     position: 'absolute',
     right: spacing.lg,

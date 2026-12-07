@@ -14,6 +14,7 @@ import { useNow } from '@/hooks/useNow';
 import { useSavedSpots, type SavedSpotWithDistance } from '@/hooks/useSavedSpots';
 import { useSpotBookmark } from '@/hooks/useSpotBookmark';
 import { freshnessStatus } from '@/lib/spotFormat';
+import { PROFILE_BAND_HEIGHT } from '@/screens/ProfileScreen';
 import { colors, spacing } from '@/theme';
 
 interface SavedScreenProps {
@@ -135,8 +136,8 @@ export default function SavedScreen({ onOpenSpot, onFindSpots }: SavedScreenProp
   const { spots, loading, error, refresh } = useSavedSpots();
   const now = useNow();
   const { top: safeTop, bottom } = useSafeAreaInsets();
-  // The band's content starts a little into the status bar's padding, so it sits higher
-  const top = Math.max(safeTop - spacing.xs, 0);
+  // The band's content starts a little into the status bar's padding, so it sits higher than Profile's
+  const top = Math.max(safeTop - spacing.md, 0);
   const tabBarOverlap = Platform.OS === 'ios' ? bottom : 0;
   const [refreshing, setRefreshing] = useState(false);
   const [byDistance, setByDistance] = useState(false);
@@ -209,7 +210,7 @@ export default function SavedScreen({ onOpenSpot, onFindSpots }: SavedScreenProp
         <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primaryDark} progressViewOffset={safeTop} />
       }
     >
-      {/* Sits higher than Profile's band (no extra top padding) and holds the stat tiles */}
+      {/* Ends at the same y as Profile's band (whose content starts at safeTop + spacing.sm) and holds the stat tiles */}
       <BrandBand
         decoration={
           <>
@@ -217,7 +218,11 @@ export default function SavedScreen({ onOpenSpot, onFindSpots }: SavedScreenProp
             <PhotoFan urls={photoUrls} top={top} />
           </>
         }
-        style={{ paddingTop: top, backgroundColor: colors.primaryLightStrong }}
+        style={{
+          paddingTop: top,
+          height: safeTop + spacing.sm + PROFILE_BAND_HEIGHT,
+          backgroundColor: colors.primaryLightStrong,
+        }}
       >
         <Text variant="heading" accessibilityRole="header" className="mb-sm">
           Your go-to study spots
