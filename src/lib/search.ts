@@ -1,13 +1,10 @@
-import { supabase } from "./supabase";
-import { EXPLORE_SELECT } from "./explore";
-import type { LocationRow } from "./exploreRanking";
-import { signedThumbnailUrls } from "./photoThumbnails";
-import { type SearchSpot, toSearchSpots } from "./searchRanking";
+import { supabase } from './supabase'
+import { EXPLORE_SELECT } from './explore'
+import { withSignedPhotoUrls } from './posts'
+import type { LocationRow } from './exploreRanking'
+import { type SearchSpot, toSearchSpots } from './searchRanking'
 
 export type { SearchSpot } from "./searchRanking";
-
-const PHOTO_BUCKET = "post-photos";
-const SIGNED_URL_SECONDS = 60 * 60;
 
 export interface SearchParams {
   query: string;
@@ -43,61 +40,12 @@ export async function searchSpots(
       result_limit: params.limit ?? 20,
     })
     .select(EXPLORE_SELECT)
-    .order("created_at", {
-      referencedTable: "post",
-      ascending: false,
-    })
-    .limit(1, {
-      referencedTable: "post",
-    })
-    .order("created_at", {
-      referencedTable: "post.post_photo",
-      ascending: false,
-    })
-    .limit(1, {
-      referencedTable: "post.post_photo",
-    });
+    // Only the latest post and its newest photo are needed (same as exploreSpots).
+    .order('created_at', { referencedTable: 'post', ascending: false })
+    .limit(1, { referencedTable: 'post' })
+    .order('created_at', { referencedTable: 'post.post_photo', ascending: false })
+    .limit(1, { referencedTable: 'post.post_photo' })
+  if (error) throw error
 
-  if (error) throw error;
-
-  const spots = toSearchSpots(
-    data as unknown as LocationRow[],
-    origin,
-    new Date(),
-  );
-
-  const paths = spots.flatMap((spot) =>
-    spot.latest_photo_path ? [spot.latest_photo_path] : []
-  );
-
-  if (paths.length === 0) return spots;
-
-  const [originals, thumbs] = await Promise.all([
-    supabase.storage
-      .from(PHOTO_BUCKET)
-      .createSignedUrls(paths, SIGNED_URL_SECONDS),
-
-    signedThumbnailUrls(paths),
-  ]);
-
-  if (originals.error) throw originals.error;
-
-  const urls = new Map(
-    (originals.data ?? []).map((item) => [
-      item.path,
-      item.signedUrl,
-    ]),
-  );
-
-  return spots.map((spot) => ({
-    ...spot,
-
-    latest_photo_url: spot.latest_photo_path
-      ? urls.get(spot.latest_photo_path) ?? null
-      : null,
-
-    thumb_url: spot.latest_photo_path
-      ? thumbs.get(spot.latest_photo_path) ?? null
-      : null,
-  }));
+  return withSignedPhotoUrls(toSearchSpots(data as unknown as LocationRow[], origin, new Date()))
 }

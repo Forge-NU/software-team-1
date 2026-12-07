@@ -1,10 +1,13 @@
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, RefreshControl, View } from 'react-native';
 import { Stack, useFocusEffect } from 'expo-router';
 
 import { FeedCard } from '@/components/feed/FeedCard';
 import { Text } from '@/components/ui';
+import { useAuth } from '@/context/AuthContext';
+import { useNow } from '@/hooks/useNow';
 import { getCampusFeed, type FeedCursor, type FeedPost } from '@/lib/posts';
+import { setVote, toggleVote } from '@/lib/votes';
 import { colors } from '@/theme';
 
 export interface FeedScreenProps {
@@ -20,6 +23,10 @@ export default function FeedScreen({ onOpenSpot, onOpenUser }: FeedScreenProps) 
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { session } = useAuth();
+  const currentUserId = session?.user.id ?? null;
+  // Keeps each card's "Updated X min ago" counting while the feed stays open
+  const now = useNow();
 
   // Each first-page load gets an id, so a slow older response can't overwrite a newer one
   const requestId = useRef(0);
@@ -59,6 +66,28 @@ export default function FeedScreen({ onOpenSpot, onOpenUser }: FeedScreenProps) 
 
   const refresh = () => loadFirstPage({ showSpinner: true });
 
+  /** Shows the new counts right away, then saves. If saving fails, only this post goes back. */
+  const vote = async (postId: number, selected: 1 | -1) => {
+    const post = posts.find((item) => item.post_id === postId);
+    if (!post) return;
+
+    const previous = post.votes;
+    const next = toggleVote(previous, selected);
+    setPosts((current) =>
+      current.map((item) => (item.post_id === postId ? { ...item, votes: next.votes } : item)),
+    );
+
+    try {
+      await setVote(postId, next.value);
+    } catch (err) {
+      console.error('Could not save vote:', err);
+      setPosts((current) =>
+        current.map((item) => (item.post_id === postId ? { ...item, votes: previous } : item)),
+      );
+      Alert.alert('Vote not saved', 'Please try voting again.');
+    }
+  };
+
   const loadMore = async () => {
     if (!cursor || loadingMore || refreshing) return;
     const id = requestId.current;
@@ -92,9 +121,6 @@ export default function FeedScreen({ onOpenSpot, onOpenUser }: FeedScreenProps) 
 
       <View className="flex-row items-center justify-between">
         <Text variant="bodyStrong">Recent check-ins</Text>
-        <Text variant="caption" color="textSecondary">
-          Newest first
-        </Text>
       </View>
     </View>
   );
@@ -118,7 +144,16 @@ export default function FeedScreen({ onOpenSpot, onOpenUser }: FeedScreenProps) 
       <FlatList
         data={posts}
         keyExtractor={(post) => String(post.post_id)}
-        renderItem={({ item }) => <FeedCard post={item} onPress={onOpenSpot} onPressAuthor={onOpenUser} />}
+        renderItem={({ item }) => (
+          <FeedCard
+            post={item}
+            onPress={onOpenSpot}
+            onPressAuthor={onOpenUser}
+            onVote={vote}
+            isOwnPost={currentUserId !== null && item.user_id === currentUserId}
+            now={now}
+          />
+        )}
         ListHeaderComponent={header}
         ListEmptyComponent={empty}
         ListFooterComponent={

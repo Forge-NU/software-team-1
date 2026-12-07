@@ -1,8 +1,10 @@
 import React from 'react'
-import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { Feather } from '@expo/vector-icons'
 import { crowdingLabel, noiseLabel, PostedCheckIn } from '../../lib/checkIn'
+import { photoCount } from '../../lib/checkInPhotos'
 import Badge from '../../components/Badge'
+import PhotoStrip from '../../components/PhotoStrip'
 import { colors, layout, radius, spacing, typography } from '../../theme'
 
 interface ConfirmationStepProps {
@@ -22,7 +24,9 @@ export default function ConfirmationStep({
   onBackToExplore,
 }: ConfirmationStepProps) {
   const firstName = displayName ? firstWord(displayName) : null
-  const extras = [posted.outlets ? 'Outlets available' : null, '1 photo added'].filter(Boolean).join(' · ')
+  const extras = [posted.outlets ? 'Outlets available' : null, `${photoCount(posted.photos.length)} added`]
+    .filter(Boolean)
+    .join(' · ')
 
   return (
     <View style={styles.screen}>
@@ -55,10 +59,10 @@ export default function ConfirmationStep({
 
         <View style={styles.card}>
           <View style={styles.rowBetween}>
-            <Text style={styles.cardTitle}>Photo</Text>
-            <Badge label="1 added" />
+            <Text style={styles.cardTitle}>Photos</Text>
+            <Badge label={`${posted.photos.length} added`} />
           </View>
-          <Image source={{ uri: posted.photo.uri }} style={styles.photo} accessibilityLabel="Your check-in photo" />
+          <PhotoStrip photos={posted.photos} size={180} />
         </View>
 
         <View style={styles.actions}>
@@ -126,13 +130,6 @@ const styles = StyleSheet.create({
   line: { ...typography.bodySmall, color: colors.textPrimary },
   cardFooter: { marginTop: spacing.sm },
   extras: { ...typography.bodySmall, color: colors.textSecondary },
-  photo: {
-    width: '100%',
-    aspectRatio: 4 / 3,
-    borderRadius: radius.lg,
-    backgroundColor: colors.primaryLight,
-    marginTop: spacing.xs,
-  },
   actions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs },
   actionButton: {
     flex: 1,

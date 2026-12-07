@@ -1,8 +1,9 @@
 // Pure mapping for saved spots. Only pure, React-free imports, so the backend
 // tests can run it (same approach as exploreRanking.ts).
 
-import type { Address, Location } from "../types/location.ts";
-import { type SpotFreshness, spotFreshness } from "./spotFormat.ts";
+import type { Address, Location } from '../types/location.ts'
+import { latest } from './exploreRanking.ts'
+import { spotFreshness, type SpotFreshness } from './spotFormat.ts'
 
 type LocationFields = Pick<
   Location,
@@ -18,35 +19,27 @@ type AddressFields = Pick<Address, "street_one" | "city">;
 
 export interface SavedSpot extends LocationFields, AddressFields {
   /** When the user saved it. */
-  saved_at: string;
-
-  freshness: SpotFreshness;
-
-  crowd_level_id: number | null;
-  crowd_level: string | null;
-  noise_level_id: number | null;
-  noise_level: string | null;
-
-  /** Time of the most recent report, even if it is no longer current. */
-  last_updated_at: string | null;
-
-  // B-23: Photo paths and URLs for saved spot cards.
-  latest_photo_path?: string | null;
-  latest_photo_url?: string | null;
-  thumb_url?: string | null;
+  saved_at: string
+  freshness: SpotFreshness
+  crowd_level_id: number | null
+  crowd_level: string | null
+  noise_level_id: number | null
+  noise_level: string | null
+  /** Time of the most recent report, even if it's no longer current (freshness timestamp). */
+  last_updated_at: string | null
+  /** Newest photo from that report, in the private post-photos bucket; listSavedSpots signs it into latest_photo_url. */
+latest_photo_path: string | null
+latest_photo_url: string | null
+thumb_url?: string | null
 }
 
 export interface SavedSpotPost {
-  created_at: string;
-  crowd_level_id: number;
-  noise_level_id: number | null;
-  crowd_level: { label: string } | null;
-  noise_level: { label: string } | null;
-
-  post_photo?: {
-    storage_path: string;
-    created_at: string;
-  }[];
+  created_at: string
+  crowd_level_id: number
+  noise_level_id: number | null
+  crowd_level: { label: string } | null
+  noise_level: { label: string } | null
+  post_photo: { storage_path: string; created_at: string }[]
 }
 
 export interface SavedSpotRow {
@@ -57,18 +50,6 @@ export interface SavedSpotRow {
       post: SavedSpotPost[];
     })
     | null;
-}
-
-function latest(posts: SavedSpotPost[]): SavedSpotPost | null {
-  let best: SavedSpotPost | null = null;
-
-  for (const p of posts) {
-    if (!best || p.created_at > best.created_at) {
-      best = p;
-    }
-  }
-
-  return best;
 }
 
 /**
@@ -82,19 +63,10 @@ export function toSavedSpots(
   const nowMs = now.getTime();
 
   return rows.flatMap((row) => {
-    const loc = row.location;
-
-    if (!loc) return [];
-
-    const post = latest(
-      loc.post.filter(
-        (p) => Date.parse(p.created_at) <= nowMs,
-      ),
-    );
-
-    // Find the newest photo from the latest post.
-    const photo = [...(post?.post_photo ?? [])]
-      .sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+    const loc = row.location
+    if (!loc) return []
+    const post = latest(loc.post.filter((p) => Date.parse(p.created_at) <= nowMs))
+    const photo = latest(post?.post_photo ?? [])
 
     return [
       {

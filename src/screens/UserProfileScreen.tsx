@@ -3,9 +3,10 @@ import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from '
 import { Feather } from '@expo/vector-icons'
 import { useFocusEffect } from 'expo-router'
 
+import AvatarViewer from '../components/profile/AvatarViewer'
 import CheckInCard from '../components/profile/CheckInCard'
 import FriendButton from '../components/friends/FriendButton'
-import UserAvatar from '../components/friends/UserAvatar'
+import { Avatar } from '../components/ui'
 import StatTiles from '../components/StatTiles'
 import { getUserCheckIns, getUserProfile } from '../lib/friends'
 import type { FeedCursor } from '../lib/posts'
@@ -35,6 +36,7 @@ export default function UserProfileScreen({ userId, onOpenSpot, onLoaded }: User
   const [profile, setProfile] = useState<PublicProfile | null>(null)
   const [notFound, setNotFound] = useState(false)
   const [loadFailed, setLoadFailed] = useState(false)
+  const [viewingAvatar, setViewingAvatar] = useState(false)
 
   const [checkIns, setCheckIns] = useState<CheckIn[]>([])
   const [nextCursor, setNextCursor] = useState<FeedCursor | null>(null)
@@ -119,7 +121,19 @@ export default function UserProfileScreen({ userId, onOpenSpot, onLoaded }: User
   const header = (
     <View>
       <View style={styles.identity}>
-        <UserAvatar name={profile.name} size={72} />
+        {/* Tap to see the picture full size. Just their initial has nothing to open. */}
+        {profile.avatarUrl ? (
+          <Pressable
+            onPress={() => setViewingAvatar(true)}
+            accessibilityRole="imagebutton"
+            accessibilityLabel={`${profile.name}'s profile picture`}
+            accessibilityHint="Opens it full screen"
+          >
+            <Avatar name={profile.name} uri={profile.avatarUrl} size={72} />
+          </Pressable>
+        ) : (
+          <Avatar name={profile.name} uri={null} size={72} />
+        )}
         <View style={styles.flex}>
           <Text style={styles.name} numberOfLines={2}>
             {profile.name}
@@ -181,6 +195,11 @@ export default function UserProfileScreen({ userId, onOpenSpot, onLoaded }: User
         renderItem={({ item }) => (
           <CheckInCard checkIn={item} onPress={() => onOpenSpot(item.locationId)} />
         )}
+      />
+      <AvatarViewer
+        name={profile.name}
+        uri={viewingAvatar ? profile.avatarUrl : null}
+        onClose={() => setViewingAvatar(false)}
       />
     </View>
   )

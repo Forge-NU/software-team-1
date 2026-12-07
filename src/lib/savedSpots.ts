@@ -1,10 +1,6 @@
-import { supabase } from "./supabase";
-import { signedThumbnailUrls } from "./photoThumbnails";
-import {
-  type SavedSpot,
-  type SavedSpotRow,
-  toSavedSpots,
-} from "./savedSpotRows";
+import { withSignedPhotoUrls } from './posts'
+import { supabase } from './supabase'
+import { type SavedSpot, type SavedSpotRow, toSavedSpots } from './savedSpotRows'
 
 export type { SavedSpot } from "./savedSpotRows";
 
@@ -17,11 +13,7 @@ const SAVED_SELECT = `
     location_id, name, location_type, campus, latitude, longitude,
     address ( street_one, city ),
     post (
-      created_at,
-      crowd_level_id,
-      noise_level_id,
-      crowd_level ( label ),
-      noise_level ( label ),
+      created_at, crowd_level_id, noise_level_id, crowd_level ( label ), noise_level ( label ),
       post_photo ( storage_path, created_at )
     )
   )
@@ -82,8 +74,9 @@ export async function unsaveSpot(
 }
 
 /**
- * Returns saved spots with their latest report
- * and signed photo and thumbnail URLs.
+ * The user's saved spots, most recently saved first, each with its latest
+ * report, that report's time (freshness) and its newest photo.
+ * One query, plus one request to sign the photos, however many spots.
  */
 export async function listSavedSpots(
   now: Date = new Date(),
@@ -93,69 +86,22 @@ export async function listSavedSpots(
   const { data, error } = await supabase
     .from("saved_spot")
     .select(SAVED_SELECT)
-    .eq("user_id", userId)
-    .order("created_at", {
-      ascending: false,
-    })
-    // Only retrieve the latest post.
-    .order("created_at", {
-      referencedTable: "location.post",
-      ascending: false,
-    })
-    .limit(1, {
-      referencedTable: "location.post",
-    })
-    // Only retrieve the latest photo.
-    .order("created_at", {
-      referencedTable: "location.post.post_photo",
-      ascending: false,
-    })
-    .limit(1, {
-      referencedTable: "location.post.post_photo",
-    });
-
-  if (error) throw error;
-
-  const spots = toSavedSpots(
-    (data ?? []) as unknown as SavedSpotRow[],
-    now,
-  );
-
-  const paths = spots.flatMap((spot) =>
-    spot.latest_photo_path ? [spot.latest_photo_path] : []
-  );
-
-  if (paths.length === 0) return spots;
-
-  // Retrieve both original and thumbnail URLs.
-  const [originals, thumbs] = await Promise.all([
-    supabase.storage
-      .from(PHOTO_BUCKET)
-      .createSignedUrls(paths, SIGNED_URL_SECONDS),
-
-    signedThumbnailUrls(paths),
-  ]);
-
-  if (originals.error) throw originals.error;
-
-  const urls = new Map(
-    (originals.data ?? []).map((item) => [
-      item.path,
-      item.signedUrl,
-    ]),
-  );
-
-  return spots.map((spot) => ({
-    ...spot,
-
-    latest_photo_url: spot.latest_photo_path
-      ? urls.get(spot.latest_photo_path) ?? null
-      : null,
-
-    thumb_url: spot.latest_photo_path
-      ? thumbs.get(spot.latest_photo_path) ?? null
-      : null,
-  }));
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+    // Only the latest post per location, and its newest photo, are needed.
+    .order('created_at', { referencedTable: 'location.post', ascending: false })
+    .limit(1, { referencedTable: 'location.post' })
+    .order('created_at', { referencedTable: 'location.post.post_photo', ascending: false })
+    .limit(1, { referencedTable: 'location.post.post_photo' })
+  if (error) throw error
+  const spots = toSavedSpots((data ?? []) as unknown as SavedSpotRow[], now)
+  try {
+    return await withSignedPhotoUrls(spots)
+  } catch (e) {
+    // Photos are decoration here; the list is still useful without them.
+    console.error('Could not sign saved spot photos:', e)
+    return spots
+  }
 }
 
 /**

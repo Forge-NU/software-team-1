@@ -30,6 +30,23 @@ export function voteSummaryFromRow(row: {
   }
 }
 
+/**
+ * What tapping up (1) or down (-1) does: tapping your current vote removes it, otherwise it
+ * switches to the new one. Returns the value to send to setVote and the counts to show right away.
+ */
+export function toggleVote(votes: VoteSummary, selected: 1 | -1): { value: VoteValue; votes: VoteSummary } {
+  const value: VoteValue = votes.myVote === selected ? 0 : selected
+  let { upvotes, downvotes } = votes
+  if (votes.myVote === 1) upvotes -= 1
+  if (votes.myVote === -1) downvotes -= 1
+  if (value === 1) upvotes += 1
+  if (value === -1) downvotes += 1
+  return {
+    value,
+    votes: { upvotes, downvotes, score: upvotes - downvotes, myVote: value === 0 ? null : value },
+  }
+}
+
 /** Cast (1 / -1), change, or remove (0) a vote. Voting the same way twice never double-counts. */
 export async function setVote(postId: number, value: VoteValue): Promise<void> {
   const { error } = await supabase.rpc('cast_vote', { p_post_id: postId, p_value: value })

@@ -4,12 +4,18 @@ import { type SavedSpotPost, type SavedSpotRow, toSavedSpots } from '../../../sr
 const NOW = new Date('2026-11-03T12:00:00Z')
 const minutesAgo = (m: number) => new Date(NOW.getTime() - m * 60_000).toISOString()
 
-const post = (createdAt: string, crowd = 2, noise: number | null = 2): SavedSpotPost => ({
+const post = (
+  createdAt: string,
+  crowd = 2,
+  noise: number | null = 2,
+  photos: { storage_path: string; created_at: string }[] = [],
+): SavedSpotPost => ({
   created_at: createdAt,
   crowd_level_id: crowd,
   noise_level_id: noise,
   crowd_level: { label: `crowd ${crowd}` },
   noise_level: noise == null ? null : { label: `noise ${noise}` },
+  post_photo: photos,
 })
 
 const row = (posts: SavedSpotPost[], savedAt = minutesAgo(1000)): SavedSpotRow => ({
@@ -65,5 +71,34 @@ Deno.test('toSavedSpots', async (t) => {
     const spots = toSavedSpots([row([], minutesAgo(30)), { created_at: minutesAgo(1), location: null }], NOW)
     assertEquals(spots.length, 1)
     assertEquals([spots[0].saved_at, spots[0].street_one], [minutesAgo(30), '360 Huntington Ave'])
+  })
+
+  await t.step('takes the newest photo of the latest post, unsigned', () => {
+    const [spot] = toSavedSpots(
+      [
+        row([
+          post(minutesAgo(60), 2, 2, [{ storage_path: 'old-post.jpg', created_at: minutesAgo(60) }]),
+          post(minutesAgo(5), 2, 2, [
+            { storage_path: 'a.jpg', created_at: minutesAgo(6) },
+            { storage_path: 'b.jpg', created_at: minutesAgo(5) },
+          ]),
+        ]),
+      ],
+      NOW,
+    )
+    assertEquals([spot.latest_photo_path, spot.latest_photo_url], ['b.jpg', null])
+  })
+
+  await t.step('no posts means no photo', () => {
+    const [spot] = toSavedSpots([row([])], NOW)
+    assertEquals(spot.latest_photo_path, null)
+  })
+
+  await t.step('ignores the photo of a future post', () => {
+    const [spot] = toSavedSpots(
+      [row([post(minutesAgo(-30), 2, 2, [{ storage_path: 'future.jpg', created_at: minutesAgo(-30) }])])],
+      NOW,
+    )
+    assertEquals(spot.latest_photo_path, null)
   })
 })

@@ -24,7 +24,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { GestureDetector } from 'react-native-gesture-handler';
 import { Feather } from '@expo/vector-icons';
 
-import Avatar from '../components/spot/Avatar';
+import { Avatar } from '../components/ui';
 import PhotoViewer from '../components/spot/PhotoViewer';
 import SaveButton from '../components/spot/SaveButton';
 import { spotStyles } from '../components/spot/styles';
@@ -339,10 +339,15 @@ function DayCard({ day, index, width, photoHeight, interval, scrollX, onOpen }: 
   const count = day.photos.length;
   const next = () => setShift((s) => s + 1);
 
-  // Everyone who posted that day, newest first, without repeats
-  const authors = [...new Set(day.photos.map((p) => authorName(p.author_name)))];
+  // Everyone who posted that day, newest first, without repeats, with their profile picture
+  const avatars = new Map<string, string | null>();
+  for (const p of day.photos) {
+    const name = authorName(p.author_name);
+    if (!avatars.has(name)) avatars.set(name, p.author_avatar_url);
+  }
+  const authors = [...avatars].map(([name, uri]) => ({ name, uri }));
   const who =
-    authors.length > 1 ? `${authors[0]} + ${plural(authors.length - 1, 'other')}` : authors[0];
+    authors.length > 1 ? `${authors[0].name} + ${plural(authors.length - 1, 'other')}` : authors[0]?.name;
 
   // Full size when centred; the neighbours shrink and fade as they move aside
   const animatedStyle = useAnimatedStyle(() => {
@@ -384,7 +389,8 @@ interface StackCardProps {
   label: string;
   /** Who posted that day, e.g. "Maya R. + 1 other", and their names for the avatars. */
   who: string;
-  authors: string[];
+  /** Everyone who posted that day, with their profile picture. */
+  authors: { name: string; uri: string | null }[];
   photoHeight: number;
   onNext: () => void;
   onOpen: () => void;
@@ -463,8 +469,14 @@ function StackCard({
           <View style={styles.cardInfo}>
             <View style={styles.authorRow}>
               <View style={styles.avatars}>
-                {authors.slice(0, MAX_AVATARS).map((name, i) => (
-                  <Avatar key={name} name={name} size={28} style={i > 0 && styles.avatarOverlap} />
+                {authors.slice(0, MAX_AVATARS).map(({ name, uri }, i) => (
+                  <Avatar
+                    key={name}
+                    name={name}
+                    uri={uri}
+                    size={28}
+                    style={i > 0 && styles.avatarOverlap}
+                  />
                 ))}
               </View>
               <Text style={styles.authorName} numberOfLines={1}>

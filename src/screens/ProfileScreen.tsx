@@ -12,10 +12,13 @@ import {
   TextInput,
   View,
 } from 'react-native'
-import { Feather, MaterialCommunityIcons } from '@expo/vector-icons'
+import { Feather } from '@expo/vector-icons'
 import { useFocusEffect } from 'expo-router'
+import * as ImagePicker from 'expo-image-picker'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { BrandBand, bandContentTop } from '../components/BrandBand'
 import { SwipeToDelete } from '../components/SwipeToDelete'
+import AvatarViewer from '../components/profile/AvatarViewer'
 import CheckInCard, { CHECK_IN_CARD_RADIUS } from '../components/profile/CheckInCard'
 import { deletePost } from '../lib/posts'
 import { getMyCheckIns, MAX_BIO_LENGTH, MAX_NAME_LENGTH, signOut } from '../lib/profile'
@@ -25,34 +28,6 @@ import { colors, layout, radius, spacing, typography } from '../theme'
 
 /** How many check-ins Recent Activity shows; "See all" has the rest. */
 const RECENT_COUNT = 3
-
-/**
- * A simple skyline drawn from blocks, standing in until design sends the illustration.
- * Each building: width, height, and an optional roof (a narrower block on top).
- */
-const SKYLINE: { w: number; h: number; roof?: { w: number; h: number } }[] = [
-  { w: 22, h: 34 },
-  { w: 30, h: 56, roof: { w: 10, h: 14 } },
-  { w: 18, h: 40 },
-  { w: 26, h: 72, roof: { w: 6, h: 22 } },
-  { w: 34, h: 46 },
-  { w: 20, h: 60 },
-  { w: 40, h: 38, roof: { w: 18, h: 12 } },
-  { w: 24, h: 52 },
-]
-
-function Skyline() {
-  return (
-    <View style={styles.skyline} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {SKYLINE.map((b, i) => (
-        <View key={i} style={styles.building}>
-          {b.roof && <View style={[styles.buildingBlock, { width: b.roof.w, height: b.roof.h }]} />}
-          <View style={[styles.buildingBlock, { width: b.w, height: b.h }]} />
-        </View>
-      ))}
-    </View>
-  )
-}
 
 /**
  * Navigation is passed in as callbacks so this screen works with whatever
@@ -82,7 +57,15 @@ export default function ProfileScreen({
   const { top, bottom } = useSafeAreaInsets()
   // iOS screens run under the glass tab bar (included in the safe area); Android's end above it
   const tabBarOverlap = Platform.OS === 'ios' ? bottom : 0
-  const { profile, loading: profileLoading, refresh: refreshProfile, setDisplayName, setBio } = useProfile()
+  const {
+    profile,
+    loading: profileLoading,
+    refresh: refreshProfile,
+    setDisplayName,
+    setBio,
+    setAvatar,
+    removeAvatar,
+  } = useProfile()
   const [checkIns, setCheckIns] = useState<CheckIn[]>([])
   // `loaded` drives the first-load spinner; the ref lets `load` read it without changing identity
   const [loaded, setLoaded] = useState(false)
@@ -100,6 +83,9 @@ export default function ProfileScreen({
   const [draftBio, setDraftBio] = useState('')
   const [savingBio, setSavingBio] = useState(false)
   const [bioError, setBioError] = useState<string | null>(null)
+
+  const [savingAvatar, setSavingAvatar] = useState(false)
+  const [viewingAvatar, setViewingAvatar] = useState(false)
 
   // A different account must never see the previous one's updates
   useEffect(() => {
@@ -191,6 +177,48 @@ export default function ProfileScreen({
     }
   }
 
+  // Runs a profile picture change with a spinner over the avatar; the old picture stays if it fails
+  const updateAvatar = async (change: () => Promise<void>) => {
+    setSavingAvatar(true)
+    try {
+      await change()
+    } catch (e: any) {
+      Alert.alert("Couldn't update your profile picture", e?.message ?? 'Check your connection and try again.')
+    } finally {
+      setSavingAvatar(false)
+    }
+  }
+
+  const pickAvatar = async () => {
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.8,
+    })
+    const uri = !result.canceled ? result.assets[0]?.uri : undefined
+    if (uri) await updateAvatar(() => setAvatar(uri))
+  }
+
+  const changeAvatar = () => {
+    if (!profile?.avatarUrl) {
+      pickAvatar()
+      return
+    }
+    // Android alerts fit three buttons at most, so Cancel there is the back button or a tap outside
+    Alert.alert(
+      'Profile picture',
+      undefined,
+      [
+        { text: 'View photo', onPress: () => setViewingAvatar(true) },
+        { text: 'Choose photo', onPress: pickAvatar },
+        { text: 'Remove photo', style: 'destructive', onPress: () => updateAvatar(removeAvatar) },
+        ...(Platform.OS === 'ios' ? [{ text: 'Cancel', style: 'cancel' as const }] : []),
+      ],
+      { cancelable: true },
+    )
+  }
+
   const confirmSignOut = () => {
     Alert.alert('Sign out of Spotted?', undefined, [
       { text: 'Cancel', style: 'cancel' },
@@ -239,15 +267,13 @@ export default function ProfileScreen({
         />
       }
     >
-      {/* Header band. The skyline illustration goes here once design sends it. */}
-      <View style={[styles.band, { paddingTop: top + spacing.sm }]}>
-        <Skyline />
-        <View style={styles.bandRow}>
-          <View style={styles.wordmark} accessible accessibilityRole="header" accessibilityLabel="Spotted">
-            <Text style={styles.wordmarkText}>Spotted</Text>
-            <MaterialCommunityIcons name="paw" size={22} color={colors.textPrimary} />
-          </View>
-          <View style={styles.bandActions}>
+      {/* Header band. The skyline illustration goes here once design sends it.
+          "Spotted" starts at bandContentTop (same height as Saved); the room it gives up at the top
+          goes to the bottom, so the band still ends at top + spacing.sm + PROFILE_BAND_HEIGHT. */}
+      <BrandBand
+        style={[styles.band, { paddingBottom: BAND_PADDING_BOTTOM + top + spacing.sm - bandContentTop(top) }]}
+        actions={
+          <>
             <Pressable
               onPress={onFindFriends}
               style={styles.gear}
@@ -266,15 +292,34 @@ export default function ProfileScreen({
             >
               <Feather name="settings" size={22} color={colors.primaryDark} />
             </Pressable>
-          </View>
-        </View>
-      </View>
+          </>
+        }
+      />
 
       <View style={styles.body}>
-        {/* Everyone gets the default avatar until avatar upload is built */}
-        <View style={styles.avatar} accessible accessibilityRole="image" accessibilityLabel="Profile picture">
-          <Image source={require('../../assets/logo.png')} style={styles.avatarImage} resizeMode="contain" />
-        </View>
+        {/* Your picture, or the Spotted logo until you choose one. Tap to view or change it. */}
+        <Pressable
+          onPress={changeAvatar}
+          disabled={savingAvatar || !profile}
+          style={styles.avatar}
+          accessibilityRole="button"
+          accessibilityLabel={profile?.avatarUrl ? 'View or change profile picture' : 'Add a profile picture'}
+          accessibilityState={{ busy: savingAvatar, disabled: savingAvatar || !profile }}
+        >
+          {profile?.avatarUrl ? (
+            <Image source={{ uri: profile.avatarUrl }} style={styles.avatarPhoto} resizeMode="cover" />
+          ) : (
+            <Image source={require('../../assets/logo.png')} style={styles.avatarImage} resizeMode="contain" />
+          )}
+          {savingAvatar ? (
+            <View style={styles.avatarBusy}>
+              <ActivityIndicator color={colors.surface} />
+            </View>
+          ) : null}
+          <View style={styles.avatarBadge} pointerEvents="none">
+            <Feather name="camera" size={16} color={colors.primaryDark} />
+          </View>
+        </Pressable>
 
         {editingName ? (
           <View style={styles.nameEdit}>
@@ -450,11 +495,22 @@ export default function ProfileScreen({
           <Text style={styles.signOutText}>Sign out</Text>
         </Pressable>
       </View>
+      <AvatarViewer
+        name={profile.displayName || 'You'}
+        uri={viewingAvatar ? profile.avatarUrl : null}
+        onClose={() => setViewingAvatar(false)}
+      />
     </ScrollView>
   )
 }
 
 const AVATAR_SIZE = 112
+const AVATAR_BORDER = 5
+const BUTTON_SIZE = 44
+const BAND_PADDING_BOTTOM = AVATAR_SIZE / 2 + spacing.lg
+
+/** Profile's band height under its top padding (button row + room for the avatar), so Saved can match it */
+export const PROFILE_BAND_HEIGHT = BUTTON_SIZE + BAND_PADDING_BOTTOM
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
@@ -462,30 +518,10 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
   spinner: { marginTop: spacing.xl },
 
-  band: {
-    backgroundColor: colors.primaryLight,
-    paddingHorizontal: layout.screenPaddingHorizontal,
-    paddingBottom: AVATAR_SIZE / 2 + spacing.lg,
-    borderBottomRightRadius: 48,
-    overflow: 'hidden',
-  },
-  skyline: {
-    position: 'absolute',
-    right: spacing.lg,
-    bottom: 0,
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: 3,
-  },
-  building: { alignItems: 'center' },
-  buildingBlock: { backgroundColor: colors.primary, opacity: 0.55 },
-  bandRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  bandActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  wordmark: { flexDirection: 'row', alignItems: 'center', gap: spacing.xxs },
-  wordmarkText: { ...typography.display, color: colors.textPrimary },
+  band: { paddingBottom: BAND_PADDING_BOTTOM },
   gear: {
-    width: 44,
-    height: 44,
+    width: BUTTON_SIZE,
+    height: BUTTON_SIZE,
     borderRadius: radius.pill,
     backgroundColor: colors.surface,
     alignItems: 'center',
@@ -504,7 +540,7 @@ const styles = StyleSheet.create({
     marginTop: -AVATAR_SIZE / 2,
     borderRadius: radius.pill,
     backgroundColor: colors.primary,
-    borderWidth: 5,
+    borderWidth: AVATAR_BORDER,
     borderColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
@@ -516,6 +552,32 @@ const styles = StyleSheet.create({
   },
   // The logo is pale grey-blue, so it's tinted white to stand out on the blue circle
   avatarImage: { width: AVATAR_SIZE * 0.55, height: AVATAR_SIZE * 0.58, tintColor: colors.surface },
+  // Fills the circle inside the white border
+  avatarPhoto: {
+    width: AVATAR_SIZE - AVATAR_BORDER * 2,
+    height: AVATAR_SIZE - AVATAR_BORDER * 2,
+    borderRadius: radius.pill,
+  },
+  avatarBusy: {
+    ...StyleSheet.absoluteFill,
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(0, 0, 0, 0.35)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarBadge: {
+    position: 'absolute',
+    right: -AVATAR_BORDER,
+    bottom: -AVATAR_BORDER,
+    width: 32,
+    height: 32,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: spacing.sm },
   name: { ...typography.title, flexShrink: 1, color: colors.textPrimary },

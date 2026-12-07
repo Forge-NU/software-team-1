@@ -1,6 +1,9 @@
-import { randomUUID } from "expo-crypto";
-import { supabase } from "./supabase";
-import { signedThumbnailUrls } from "./photoThumbnails";
+
+import { randomUUID } from 'expo-crypto'
+import { avatarUrl } from './avatar'
+import { supabase } from './supabase'
+import { signedThumbnailUrls } from './photoThumbnails'
+import type { VoteSummary } from './votes'
 
 const BUCKET = "post-photos";
 const RECENT_PHOTO_LIMIT = 24;
@@ -23,29 +26,31 @@ export interface PostPhoto {
 }
 
 export interface Post {
-  post_id: number;
-  user_id: string;
-  location_id: number;
-  seating_id: number | null;
-  crowd_level_id: number;
-  noise_level_id: number | null;
-  wifi_mbps: number | null;
-  caption: string | null;
-  created_at: string;
-  author_name: string;
-  photos: PostPhoto[];
+  post_id: number
+  user_id: string
+  location_id: number
+  seating_id: number | null
+  crowd_level_id: number
+  noise_level_id: number | null
+  wifi_mbps: number | null
+  caption: string | null
+  created_at: string
+  author_name: string
+  /** Public URL of the author's profile picture, or null. */
+  author_avatar_url: string | null
+  photos: PostPhoto[]
 }
 
 export interface RecentPhoto {
-  photo_id: number;
-  post_id: number;
-  url: string;
-  thumb_url?: string | null;
-  created_at: string;
-  author_name: string;
-  caption: string | null;
+  photo_id: number
+  post_id: number
+  url: string
+  thumb_url?: string | null
+  created_at: string
+  author_name: string
+  author_avatar_url: string | null
+  caption: string | null
 }
-
 export interface CreatePostPhoto {
   data: Blob | ArrayBuffer;
   contentType: string;
@@ -79,37 +84,30 @@ const CROWD_BY_REVIEW: Record<PostReview, number[]> = {
 };
 
 interface PostRow {
-  post_id: number;
-  user_id: string;
-  location_id: number;
-  seating_id: number | null;
-  crowd_level_id: number;
-  noise_level_id: number | null;
-  wifi_mbps: number | null;
-  caption: string | null;
-  created_at: string;
-  users: { name: string } | null;
-  post_photo: {
-    photo_id: number;
-    storage_path: string;
-    created_at: string;
-  }[];
+  post_id: number
+  user_id: string
+  location_id: number
+  seating_id: number | null
+  crowd_level_id: number
+  noise_level_id: number | null
+  wifi_mbps: number | null
+  caption: string | null
+  created_at: string
+  users: { name: string; avatar_path: string | null } | null
+  post_photo: { photo_id: number; storage_path: string; created_at: string }[]
 }
 
 interface RecentPhotoRow {
-  photo_id: number;
-  post_id: number;
-  storage_path: string;
-  created_at: string;
-  post: {
-    caption: string | null;
-    users: { name: string } | null;
-  };
+  photo_id: number
+  post_id: number
+  storage_path: string
+  created_at: string
+  post: { caption: string | null; users: { name: string; avatar_path: string | null } | null }
 }
 
 const POST_SELECT = `
   post_id, user_id, location_id, seating_id, crowd_level_id, noise_level_id, wifi_mbps, caption, created_at,
-  users!post_user_id_fkey ( name ),
+  users!post_user_id_fkey ( name, avatar_path ),
   post_photo ( photo_id, storage_path, created_at )
 `;
 
@@ -155,11 +153,58 @@ export async function signedUrls(paths: string[]): Promise<Map<string, string>> 
  * Uploads original photos and thumbnails before creating the post.
  * Removes uploaded files if the post fails.
  */
+/**
+ * Signs original photos and thumbnails for spot list screens.
+ */
+export async function withSignedPhotoUrls<
+  T extends {
+    latest_photo_path: string | null
+    latest_photo_url: string | null
+    thumb_url?: string | null
+  },
+>(spots: T[]): Promise<T[]> {
+  const paths = spots.flatMap((s) =>
+    s.latest_photo_path ? [s.latest_photo_path] : []
+  )
+
+  if (paths.length === 0) return spots
+
+  const [originals, thumbs] = await Promise.all([
+    supabase.storage
+      .from(BUCKET)
+      .createSignedUrls(paths, SIGNED_URL_SECONDS),
+    signedThumbnailUrls(paths),
+  ])
+
+  if (originals.error) throw originals.error
+
+  const urls = new Map(
+    (originals.data ?? []).map((item) => [
+      item.path,
+      item.signedUrl,
+    ])
+  )
+
+  return spots.map((s) => ({
+    ...s,
+    latest_photo_url: s.latest_photo_path
+      ? urls.get(s.latest_photo_path) ?? null
+      : null,
+    thumb_url: s.latest_photo_path
+      ? thumbs.get(s.latest_photo_path) ?? null
+      : null,
+  }))
+}
+
+/**
+ * Uploads original photos and thumbnails before creating the post.
+ * Removes uploaded files if the post fails.
+ */
 export async function createPost(
   input: CreatePostInput,
 ): Promise<number> {
   if (!input.photos.length) {
-    throw new Error("A post needs at least one photo.");
+    throw new Error('A post needs at least one photo.')
   }
 
   const {
@@ -306,7 +351,8 @@ export async function getPostsForLocation(
     wifi_mbps: row.wifi_mbps,
     caption: row.caption,
     created_at: row.created_at,
-    author_name: row.users?.name ?? "",
+    author_name: row.users?.name ?? '',
+    author_avatar_url: avatarUrl(row.users?.avatar_path),
     photos: row.post_photo.map((photo) => ({
       photo_id: photo.photo_id,
       storage_path: photo.storage_path,
@@ -323,23 +369,24 @@ export async function getRecentPhotos(
   limit = RECENT_PHOTO_LIMIT,
 ): Promise<RecentPhoto[]> {
   const { data, error } = await supabase
-    .from("post_photo")
+
+    .from('post_photo')
     .select(
-      "photo_id, post_id, storage_path, created_at, post!inner(location_id, caption, users!post_user_id_fkey ( name ))",
+      'photo_id, post_id, storage_path, created_at, post!inner(location_id, caption, users!post_user_id_fkey ( name, avatar_path ))'
     )
-    .eq("post.location_id", locationId)
-    .order("created_at", { ascending: false })
-    .limit(limit);
+    .eq('post.location_id', locationId)
+    .order('created_at', { ascending: false })
+    .limit(limit)
 
-  if (error) throw error;
+  if (error) throw error
 
-  const rows = (data ?? []) as unknown as RecentPhotoRow[];
-  const paths = rows.map((row) => row.storage_path);
+  const rows = (data ?? []) as unknown as RecentPhotoRow[]
+  const paths = rows.map((row) => row.storage_path)
 
   const [urls, thumbs] = await Promise.all([
     signedUrls(paths),
     signedThumbnailUrls(paths),
-  ]);
+  ])
 
   return rows.map((row) => ({
     photo_id: row.photo_id,
@@ -347,7 +394,8 @@ export async function getRecentPhotos(
     url: urls.get(row.storage_path) ?? "",
     thumb_url: thumbs.get(row.storage_path) ?? null,
     created_at: row.created_at,
-    author_name: row.post.users?.name ?? "",
+    author_name: row.post.users?.name ?? '',
+    author_avatar_url: avatarUrl(row.post.users?.avatar_path),
     caption: row.post.caption,
   }));
 }
@@ -402,19 +450,21 @@ export interface FeedCursor {
 }
 
 export interface FeedPost {
-  post_id: number;
-  location_id: number;
-  location_name: string;
-  user_id: string;
-  author_name: string;
-  crowd_level_id: number;
-  crowd_level: string;
-  noise_level_id: number | null;
-  noise_level: string | null;
-  caption: string | null;
-  created_at: string;
-  photo_url: string;
-  thumb_url?: string | null;
+  post_id: number
+  location_id: number
+  location_name: string
+  user_id: string
+  author_name: string
+  author_avatar_url: string | null
+  crowd_level_id: number
+  crowd_level: string
+  noise_level_id: number | null
+  noise_level: string | null
+  caption: string | null
+  created_at: string
+  photo_url: string
+  thumb_url?: string | null
+  votes: VoteSummary
 }
 
 export interface FeedPage {
@@ -430,18 +480,23 @@ export interface FeedOptions {
 }
 
 interface FeedRow {
-  post_id: number;
-  location_id: number;
-  location_name: string;
-  user_id: string;
-  author_name: string;
-  crowd_level_id: number;
-  crowd_level: string;
-  noise_level_id: number | null;
-  noise_level: string | null;
-  caption: string | null;
-  created_at: string;
-  photo_path: string;
+  post_id: number
+  location_id: number
+  location_name: string
+  user_id: string
+  author_name: string
+  author_avatar_path: string | null
+  crowd_level_id: number
+  crowd_level: string
+  noise_level_id: number | null
+  noise_level: string | null
+  caption: string | null
+  created_at: string
+  photo_path: string
+  upvotes: number | null
+  downvotes: number | null
+  vote_score: number | null
+  my_vote: number | null
 }
 
 /**
@@ -500,15 +555,24 @@ export async function getCampusFeed(
     location_name: row.location_name,
     user_id: row.user_id,
     author_name: row.author_name,
+    author_avatar_url: avatarUrl(row.author_avatar_path),
     crowd_level_id: row.crowd_level_id,
     crowd_level: row.crowd_level,
     noise_level_id: row.noise_level_id,
     noise_level: row.noise_level,
     caption: row.caption,
     created_at: row.created_at,
-    photo_url: urls.get(row.photo_path) ?? "",
+
+    photo_url: urls.get(row.photo_path) ?? '',
     thumb_url: thumbs.get(row.photo_path) ?? null,
-  }));
+    votes: {
+      upvotes: row.upvotes ?? 0,
+      downvotes: row.downvotes ?? 0,
+      score: row.vote_score ?? 0,
+      myVote: row.my_vote === 1 ? 1 : row.my_vote === -1 ? -1 : null,
+    } satisfies VoteSummary,
+  }))
+
 
   const last = rows[rows.length - 1];
 
@@ -551,19 +615,20 @@ export type PostWithVoteRow = Post & {
 };
 
 interface LocationPostRow extends VoteRow {
-  post_id: number;
-  user_id: string;
-  location_id: number;
-  seating_id: number | null;
-  crowd_level_id: number;
-  noise_level_id: number | null;
-  wifi_mbps: number | null;
-  caption: string | null;
-  created_at: string;
-  author_name: string | null;
-  photo_id: number | null;
-  photo_path: string | null;
-  photo_created_at: string | null;
+  post_id: number
+  user_id: string
+  location_id: number
+  seating_id: number | null
+  crowd_level_id: number
+  noise_level_id: number | null
+  wifi_mbps: number | null
+  caption: string | null
+  created_at: string
+  author_name: string | null
+  author_avatar_path: string | null
+  photo_id: number | null
+  photo_path: string | null
+  photo_created_at: string | null
 }
 
 /** Validates the page limit and cursor. */
@@ -654,18 +719,21 @@ export async function getPostsPageForLocation(
     wifi_mbps: row.wifi_mbps,
     caption: row.caption,
     created_at: row.created_at,
-    author_name: row.author_name ?? "",
-    photos: row.photo_id != null && row.photo_path
-      ? [
-        {
-          photo_id: row.photo_id,
-          storage_path: row.photo_path,
-          url: urls.get(row.photo_path) ?? "",
-          thumb_url: thumbs.get(row.photo_path) ?? null,
-          created_at: row.photo_created_at ?? row.created_at,
-        },
-      ]
-      : [],
+
+    author_name: row.author_name ?? '',
+    author_avatar_url: avatarUrl(row.author_avatar_path),
+    // Only the first photo is needed for the list preview.
+    photos:
+      row.photo_id != null && row.photo_path
+        ? [{
+            photo_id: row.photo_id,
+            storage_path: row.photo_path,
+            url: urls.get(row.photo_path) ?? '',
+            thumb_url: thumbs.get(row.photo_path) ?? null,
+            created_at: row.photo_created_at ?? row.created_at,
+          }]
+        : [],
+
     vote_row: {
       upvotes: row.upvotes,
       downvotes: row.downvotes,
