@@ -1,7 +1,6 @@
 import React from 'react'
 import {
   ActivityIndicator,
-  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -20,13 +19,15 @@ import {
   Noise,
   NOISE_OPTIONS,
 } from '../../lib/checkIn'
+import { photoCount } from '../../lib/checkInPhotos'
+import PhotoStrip from '../../components/PhotoStrip'
 import { colors, layout, radius, spacing, typography } from '../../theme'
 
 const MAX_NOTE_LENGTH = 140
 
 interface DetailsStepProps {
   spotName: string
-  photo: CheckInPhoto
+  photos: CheckInPhoto[]
   crowding: Crowding | null
   noise: Noise | null
   outlets: boolean
@@ -35,7 +36,8 @@ interface DetailsStepProps {
   onNoise: (v: Noise) => void
   onOutlets: (v: boolean) => void
   onNote: (v: string) => void
-  onRetake: () => void
+  /** Goes back to the photo step to add or remove photos. */
+  onEditPhotos: () => void
   onSubmit: () => void
   submitting: boolean
   progress: number
@@ -75,8 +77,8 @@ function Chips<T extends string>({
 
 export default function DetailsStep(props: DetailsStepProps) {
   const {
-    spotName, photo, crowding, noise, outlets, note,
-    onCrowding, onNoise, onOutlets, onNote, onRetake, onSubmit,
+    spotName, photos, crowding, noise, outlets, note,
+    onCrowding, onNoise, onOutlets, onNote, onEditPhotos, onSubmit,
     submitting, progress, submitError,
   } = props
 
@@ -101,15 +103,13 @@ export default function DetailsStep(props: DetailsStepProps) {
         <Text style={styles.step}>STEP 2 OF 2 · CONDITIONS</Text>
         <Text style={styles.spotName}>{spotName}</Text>
 
-        <View style={styles.photoRow}>
-          <Image source={{ uri: photo.uri }} style={styles.thumb} accessibilityLabel="Your check-in photo" />
-          <View>
-            <Text style={styles.photoTitle}>Room photo added</Text>
-            <Pressable onPress={onRetake} disabled={submitting} hitSlop={8} accessibilityRole="button">
-              <Text style={styles.photoSub}>Just now · Retake →</Text>
-            </Pressable>
-          </View>
+        <View style={styles.photoHeader}>
+          <Text style={styles.photoTitle}>{photoCount(photos.length)} added</Text>
+          <Pressable onPress={onEditPhotos} disabled={submitting} hitSlop={8} accessibilityRole="button">
+            <Text style={styles.photoSub}>Edit photos →</Text>
+          </Pressable>
         </View>
+        <PhotoStrip photos={photos} />
 
         <Text style={styles.question}>How crowded is it?</Text>
         <Chips options={CROWDING_OPTIONS} selected={crowding} onSelect={onCrowding} label="How crowded is it?" />
@@ -146,7 +146,7 @@ export default function DetailsStep(props: DetailsStepProps) {
           <View style={styles.errorBox} accessibilityLiveRegion="polite">
             <Text style={styles.errorTitle}>Couldn’t post your update</Text>
             <Text style={styles.errorBody}>
-              {submitError} Your photo and answers are saved, so you can try again.
+              {submitError} Your photos and answers are saved, so you can try again.
             </Text>
           </View>
         )}
@@ -183,17 +183,15 @@ const styles = StyleSheet.create({
   step: { ...typography.label, color: colors.textSecondary, marginTop: spacing.lg },
   spotName: { ...typography.title, color: colors.textPrimary, marginTop: spacing.xs },
 
-  photoRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.md },
-  thumb: {
-    width: 104,
-    height: 76,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.primaryLight,
+  photoHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: spacing.md,
+    marginBottom: spacing.xs,
   },
   photoTitle: { ...typography.label, color: colors.textPrimary },
-  photoSub: { ...typography.bodySmall, color: colors.textSecondary, marginTop: spacing.xxs },
+  photoSub: { ...typography.bodySmall, color: colors.textSecondary },
 
   question: { ...typography.body, color: colors.textPrimary, marginTop: spacing.lg, marginBottom: spacing.xs },
   sectionTitle: { ...typography.heading, color: colors.textPrimary, marginTop: spacing.lg, marginBottom: spacing.xs },
