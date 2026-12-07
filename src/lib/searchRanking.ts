@@ -1,7 +1,7 @@
 // Pure mapping for name search results. Only pure, React-free imports, so the
 // backend tests can run it (same approach as exploreRanking.ts and savedSpotRows.ts).
 
-import { distanceMeters, type ExploreSpot, type LocationRow } from './exploreRanking.ts'
+import { distanceMeters, type ExploreSpot, latest, type LocationRow } from './exploreRanking.ts'
 import { spotFreshness } from './spotFormat.ts'
 
 /** Same shape as an Explore spot, but distance is only known when the user's location is. */
@@ -15,12 +15,6 @@ export interface SearchOrigin {
   longitude: number
 }
 
-function latest<T>(items: T[], time: (item: T) => string): T | null {
-  let best: T | null = null
-  for (const item of items) if (!best || time(item) > time(best)) best = item
-  return best
-}
-
 /**
  * Turns search_locations rows into SearchSpots, keeping the database's order
  * (best name match first, then nearest). A post only counts as current within
@@ -29,8 +23,8 @@ function latest<T>(items: T[], time: (item: T) => string): T | null {
 export function toSearchSpots(rows: LocationRow[], origin: SearchOrigin | null, now: Date): SearchSpot[] {
   const nowMs = now.getTime()
   return rows.map((row) => {
-    const post = latest(row.post.filter((p) => Date.parse(p.created_at) <= nowMs), (p) => p.created_at)
-    const photo = latest(row.post.flatMap((p) => p.post_photo), (p) => p.created_at)
+    const post = latest(row.post.filter((p) => Date.parse(p.created_at) <= nowMs))
+    const photo = latest(row.post.flatMap((p) => p.post_photo))
 
     return {
       location_id: row.location_id,

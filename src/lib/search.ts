@@ -1,12 +1,10 @@
 import { supabase } from './supabase'
 import { EXPLORE_SELECT } from './explore'
+import { withSignedPhotoUrls } from './posts'
 import type { LocationRow } from './exploreRanking'
 import { type SearchSpot, toSearchSpots } from './searchRanking'
 
 export type { SearchSpot } from './searchRanking'
-
-const PHOTO_BUCKET = 'post-photos'
-const SIGNED_URL_SECONDS = 60 * 60
 
 export interface SearchParams {
   query: string
@@ -45,17 +43,5 @@ export async function searchSpots(params: SearchParams): Promise<SearchSpot[]> {
     .limit(1, { referencedTable: 'post.post_photo' })
   if (error) throw error
 
-  const spots = toSearchSpots(data as unknown as LocationRow[], origin, new Date())
-
-  const paths = spots.flatMap((s) => (s.latest_photo_path ? [s.latest_photo_path] : []))
-  if (paths.length === 0) return spots
-  const { data: signed, error: signError } = await supabase.storage
-    .from(PHOTO_BUCKET)
-    .createSignedUrls(paths, SIGNED_URL_SECONDS)
-  if (signError) throw signError
-  const urls = new Map(signed.map((item) => [item.path, item.signedUrl]))
-  return spots.map((s) => ({
-    ...s,
-    latest_photo_url: s.latest_photo_path ? urls.get(s.latest_photo_path) ?? null : null,
-  }))
+  return withSignedPhotoUrls(toSearchSpots(data as unknown as LocationRow[], origin, new Date()))
 }

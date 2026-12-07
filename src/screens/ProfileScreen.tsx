@@ -12,9 +12,10 @@ import {
   TextInput,
   View,
 } from 'react-native'
-import { Feather, MaterialCommunityIcons } from '@expo/vector-icons'
+import { Feather } from '@expo/vector-icons'
 import { useFocusEffect } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { BrandBand } from '../components/BrandBand'
 import { SwipeToDelete } from '../components/SwipeToDelete'
 import CheckInCard, { CHECK_IN_CARD_RADIUS } from '../components/profile/CheckInCard'
 import { deletePost } from '../lib/posts'
@@ -25,34 +26,6 @@ import { colors, layout, radius, spacing, typography } from '../theme'
 
 /** How many check-ins Recent Activity shows; "See all" has the rest. */
 const RECENT_COUNT = 3
-
-/**
- * A simple skyline drawn from blocks, standing in until design sends the illustration.
- * Each building: width, height, and an optional roof (a narrower block on top).
- */
-const SKYLINE: { w: number; h: number; roof?: { w: number; h: number } }[] = [
-  { w: 22, h: 34 },
-  { w: 30, h: 56, roof: { w: 10, h: 14 } },
-  { w: 18, h: 40 },
-  { w: 26, h: 72, roof: { w: 6, h: 22 } },
-  { w: 34, h: 46 },
-  { w: 20, h: 60 },
-  { w: 40, h: 38, roof: { w: 18, h: 12 } },
-  { w: 24, h: 52 },
-]
-
-function Skyline() {
-  return (
-    <View style={styles.skyline} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {SKYLINE.map((b, i) => (
-        <View key={i} style={styles.building}>
-          {b.roof && <View style={[styles.buildingBlock, { width: b.roof.w, height: b.roof.h }]} />}
-          <View style={[styles.buildingBlock, { width: b.w, height: b.h }]} />
-        </View>
-      ))}
-    </View>
-  )
-}
 
 /**
  * Navigation is passed in as callbacks so this screen works with whatever
@@ -240,14 +213,10 @@ export default function ProfileScreen({
       }
     >
       {/* Header band. The skyline illustration goes here once design sends it. */}
-      <View style={[styles.band, { paddingTop: top + spacing.sm }]}>
-        <Skyline />
-        <View style={styles.bandRow}>
-          <View style={styles.wordmark} accessible accessibilityRole="header" accessibilityLabel="Spotted">
-            <Text style={styles.wordmarkText}>Spotted</Text>
-            <MaterialCommunityIcons name="paw" size={22} color={colors.textPrimary} />
-          </View>
-          <View style={styles.bandActions}>
+      <BrandBand
+        style={styles.band}
+        actions={
+          <>
             <Pressable
               onPress={onFindFriends}
               style={styles.gear}
@@ -266,9 +235,9 @@ export default function ProfileScreen({
             >
               <Feather name="settings" size={22} color={colors.primaryDark} />
             </Pressable>
-          </View>
-        </View>
-      </View>
+          </>
+        }
+      />
 
       <View style={styles.body}>
         {/* Everyone gets the default avatar until avatar upload is built */}
@@ -462,27 +431,7 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
   spinner: { marginTop: spacing.xl },
 
-  band: {
-    backgroundColor: colors.primaryLight,
-    paddingHorizontal: layout.screenPaddingHorizontal,
-    paddingBottom: AVATAR_SIZE / 2 + spacing.lg,
-    borderBottomRightRadius: 48,
-    overflow: 'hidden',
-  },
-  skyline: {
-    position: 'absolute',
-    right: spacing.lg,
-    bottom: 0,
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: 3,
-  },
-  building: { alignItems: 'center' },
-  buildingBlock: { backgroundColor: colors.primary, opacity: 0.55 },
-  bandRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  bandActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  wordmark: { flexDirection: 'row', alignItems: 'center', gap: spacing.xxs },
-  wordmarkText: { ...typography.display, color: colors.textPrimary },
+  band: { paddingBottom: AVATAR_SIZE / 2 + spacing.lg },
   gear: {
     width: 44,
     height: 44,

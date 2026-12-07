@@ -1,3 +1,4 @@
+import { withSignedPhotoUrls } from './posts'
 import { supabase } from './supabase'
 import {
   type ExploreFilters,
@@ -24,8 +25,6 @@ export interface ExploreParams {
   origin?: { latitude: number; longitude: number } | null
 }
 
-const PHOTO_BUCKET = 'post-photos'
-const SIGNED_URL_SECONDS = 60 * 60
 // The most nearby_locations allows per page
 const NEARBY_PAGE_SIZE = 100
 
@@ -85,12 +84,5 @@ export async function exploreSpots(params: ExploreParams): Promise<ExploreSpot[]
   }
   const spots = rankSpots(rows, { ...params, radiusMeters, limit: params.limit ?? MAX_RANKED_SPOTS })
 
-  const paths = spots.flatMap((s) => (s.latest_photo_path ? [s.latest_photo_path] : []))
-  if (paths.length === 0) return spots
-  const { data: signed, error: signError } = await supabase.storage
-    .from(PHOTO_BUCKET)
-    .createSignedUrls(paths, SIGNED_URL_SECONDS)
-  if (signError) throw signError
-  const urls = new Map(signed.map((item) => [item.path, item.signedUrl]))
-  return spots.map((s) => ({ ...s, latest_photo_url: s.latest_photo_path ? urls.get(s.latest_photo_path) ?? null : null }))
+  return withSignedPhotoUrls(spots)
 }
