@@ -25,6 +25,7 @@ export const mockDb: { profile: Profile; checkIns: CheckIn[] } = {
     upvoteTotal: 6,
     friendCount: 3,
     requestCount: 1,
+    avatarUrl: null,
   },
   checkIns: [
     {

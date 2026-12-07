@@ -18,6 +18,8 @@ export interface Profile {
   friendCount: number | null
   /** People who added you and are waiting for you to add them back. */
   requestCount: number | null
+  /** Public URL of the profile picture. Null shows the initial instead. */
+  avatarUrl: string | null
 }
 
 /**
@@ -30,6 +32,8 @@ export type FriendStatus = 'self' | 'none' | 'requested' | 'incoming' | 'friends
 export interface UserSummary {
   userId: string
   name: string
+  /** Public URL of the profile picture. Null shows the initial instead. */
+  avatarUrl: string | null
   status: FriendStatus
 }
 

@@ -1,4 +1,5 @@
 import React, { createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { removeAvatar as deleteAvatar, uploadAvatar } from '../lib/avatar'
 import { supabase } from '../lib/supabase'
 import { getMyProfile, getPreferences, updateBio, updateDisplayName, updatePreferences } from '../lib/profile'
 import type { Preferences, Profile } from '../types/profile'
@@ -10,6 +11,10 @@ interface ProfileContextValue {
   setDisplayName: (name: string) => Promise<void>
   /** Saves About Me and shows it everywhere. Throws on failure. */
   setBio: (bio: string) => Promise<void>
+  /** Uploads the picked image as your profile picture and shows it everywhere. Throws on failure. */
+  setAvatar: (uri: string) => Promise<void>
+  /** Goes back to the initial. Throws on failure. */
+  removeAvatar: () => Promise<void>
   /** Null until first loaded. Kept between screens so they can show it while refreshing. */
   preferences: Preferences | null
   /** Fetches the latest preferences without clearing the ones already shown. Throws on failure. */
@@ -104,9 +109,30 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     setProfile((prev) => (prev ? { ...prev, bio: saved } : prev))
   }, [])
 
+  const setAvatar = useCallback(async (uri: string) => {
+    const url = await uploadAvatar(uri)
+    setProfile((prev) => (prev ? { ...prev, avatarUrl: url } : prev))
+  }, [])
+
+  const removeAvatar = useCallback(async () => {
+    await deleteAvatar()
+    setProfile((prev) => (prev ? { ...prev, avatarUrl: null } : prev))
+  }, [])
+
   return (
     <ProfileContext.Provider
-      value={{ profile, loading, refresh, setDisplayName, setBio, preferences, refreshPreferences, savePreferences }}
+      value={{
+        profile,
+        loading,
+        refresh,
+        setDisplayName,
+        setBio,
+        setAvatar,
+        removeAvatar,
+        preferences,
+        refreshPreferences,
+        savePreferences,
+      }}
     >
       {children}
     </ProfileContext.Provider>

@@ -2,7 +2,7 @@ import React from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 
 import FriendButton from './FriendButton'
-import UserAvatar from './UserAvatar'
+import { Avatar } from '../ui'
 import type { FriendStatus, UserSummary } from '../../types/profile'
 import { colors, radius, spacing, typography } from '../../theme'
 
@@ -30,7 +30,7 @@ export default function UserRow({ user, onPress, onStatusChange, onSaved }: User
       style={styles.card}
       className="active:opacity-75"
     >
-      <UserAvatar name={user.name} />
+      <Avatar name={user.name} uri={user.avatarUrl} size={40} />
       <View style={styles.text}>
         <Text style={styles.name} numberOfLines={1}>
           {user.name}

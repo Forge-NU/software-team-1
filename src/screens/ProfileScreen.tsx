@@ -14,6 +14,7 @@ import {
 } from 'react-native'
 import { Feather } from '@expo/vector-icons'
 import { useFocusEffect } from 'expo-router'
+import * as ImagePicker from 'expo-image-picker'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { BrandBand } from '../components/BrandBand'
 import { SwipeToDelete } from '../components/SwipeToDelete'
@@ -55,7 +56,15 @@ export default function ProfileScreen({
   const { top, bottom } = useSafeAreaInsets()
   // iOS screens run under the glass tab bar (included in the safe area); Android's end above it
   const tabBarOverlap = Platform.OS === 'ios' ? bottom : 0
-  const { profile, loading: profileLoading, refresh: refreshProfile, setDisplayName, setBio } = useProfile()
+  const {
+    profile,
+    loading: profileLoading,
+    refresh: refreshProfile,
+    setDisplayName,
+    setBio,
+    setAvatar,
+    removeAvatar,
+  } = useProfile()
   const [checkIns, setCheckIns] = useState<CheckIn[]>([])
   // `loaded` drives the first-load spinner; the ref lets `load` read it without changing identity
   const [loaded, setLoaded] = useState(false)
@@ -73,6 +82,8 @@ export default function ProfileScreen({
   const [draftBio, setDraftBio] = useState('')
   const [savingBio, setSavingBio] = useState(false)
   const [bioError, setBioError] = useState<string | null>(null)
+
+  const [savingAvatar, setSavingAvatar] = useState(false)
 
   // A different account must never see the previous one's updates
   useEffect(() => {
@@ -164,6 +175,41 @@ export default function ProfileScreen({
     }
   }
 
+  // Runs a profile picture change with a spinner over the avatar; the old picture stays if it fails
+  const updateAvatar = async (change: () => Promise<void>) => {
+    setSavingAvatar(true)
+    try {
+      await change()
+    } catch (e: any) {
+      Alert.alert("Couldn't update your profile picture", e?.message ?? 'Check your connection and try again.')
+    } finally {
+      setSavingAvatar(false)
+    }
+  }
+
+  const pickAvatar = async () => {
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.8,
+    })
+    const uri = !result.canceled ? result.assets[0]?.uri : undefined
+    if (uri) await updateAvatar(() => setAvatar(uri))
+  }
+
+  const changeAvatar = () => {
+    if (!profile?.avatarUrl) {
+      pickAvatar()
+      return
+    }
+    Alert.alert('Profile picture', undefined, [
+      { text: 'Choose photo', onPress: pickAvatar },
+      { text: 'Remove photo', style: 'destructive', onPress: () => updateAvatar(removeAvatar) },
+      { text: 'Cancel', style: 'cancel' },
+    ])
+  }
+
   const confirmSignOut = () => {
     Alert.alert('Sign out of Spotted?', undefined, [
       { text: 'Cancel', style: 'cancel' },
@@ -240,10 +286,29 @@ export default function ProfileScreen({
       />
 
       <View style={styles.body}>
-        {/* Everyone gets the default avatar until avatar upload is built */}
-        <View style={styles.avatar} accessible accessibilityRole="image" accessibilityLabel="Profile picture">
-          <Image source={require('../../assets/logo.png')} style={styles.avatarImage} resizeMode="contain" />
-        </View>
+        {/* Your picture, or the Spotted logo until you choose one. Tap to change it. */}
+        <Pressable
+          onPress={changeAvatar}
+          disabled={savingAvatar || !profile}
+          style={styles.avatar}
+          accessibilityRole="button"
+          accessibilityLabel={profile?.avatarUrl ? 'Change profile picture' : 'Add a profile picture'}
+          accessibilityState={{ busy: savingAvatar, disabled: savingAvatar || !profile }}
+        >
+          {profile?.avatarUrl ? (
+            <Image source={{ uri: profile.avatarUrl }} style={styles.avatarPhoto} resizeMode="cover" />
+          ) : (
+            <Image source={require('../../assets/logo.png')} style={styles.avatarImage} resizeMode="contain" />
+          )}
+          {savingAvatar ? (
+            <View style={styles.avatarBusy}>
+              <ActivityIndicator color={colors.surface} />
+            </View>
+          ) : null}
+          <View style={styles.avatarBadge} pointerEvents="none">
+            <Feather name="camera" size={16} color={colors.primaryDark} />
+          </View>
+        </Pressable>
 
         {editingName ? (
           <View style={styles.nameEdit}>
@@ -424,6 +489,7 @@ export default function ProfileScreen({
 }
 
 const AVATAR_SIZE = 112
+const AVATAR_BORDER = 5
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
@@ -453,7 +519,7 @@ const styles = StyleSheet.create({
     marginTop: -AVATAR_SIZE / 2,
     borderRadius: radius.pill,
     backgroundColor: colors.primary,
-    borderWidth: 5,
+    borderWidth: AVATAR_BORDER,
     borderColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
@@ -465,6 +531,32 @@ const styles = StyleSheet.create({
   },
   // The logo is pale grey-blue, so it's tinted white to stand out on the blue circle
   avatarImage: { width: AVATAR_SIZE * 0.55, height: AVATAR_SIZE * 0.58, tintColor: colors.surface },
+  // Fills the circle inside the white border
+  avatarPhoto: {
+    width: AVATAR_SIZE - AVATAR_BORDER * 2,
+    height: AVATAR_SIZE - AVATAR_BORDER * 2,
+    borderRadius: radius.pill,
+  },
+  avatarBusy: {
+    ...StyleSheet.absoluteFill,
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(0, 0, 0, 0.35)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarBadge: {
+    position: 'absolute',
+    right: -AVATAR_BORDER,
+    bottom: -AVATAR_BORDER,
+    width: 32,
+    height: 32,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: spacing.sm },
   name: { ...typography.title, flexShrink: 1, color: colors.textPrimary },
