@@ -39,8 +39,8 @@ interface CheckInContextValue {
   /** Adds photos, skipping duplicates and any past MAX_CHECK_IN_PHOTOS. */
   addPhotos: (photos: CheckInPhoto[]) => void
   removePhoto: (uri: string) => void
-  setCrowding: (crowding: Crowding) => void
-  setNoise: (noise: Noise) => void
+  setCrowding: (crowding: Crowding | null) => void
+  setNoise: (noise: Noise | null) => void
   setOutlets: (outlets: boolean) => void
   setNote: (note: string) => void
   /** Posts the check-in. Resolves true when it was posted. */
