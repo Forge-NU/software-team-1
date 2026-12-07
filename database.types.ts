@@ -403,7 +403,6 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
-
                 },"push_token": {
                   Row: {
                     "expo_push_token": string,"platform": string,"updated_at": string,"user_id": string
@@ -419,12 +418,11 @@ isOneToOne: false
                     {
       foreignKeyName: "push_token_user_id_fkey"
       columns: ["user_id"]
-      isOneToOne: false
+isOneToOne: false
       referencedRelation: "users"
       referencedColumns: ["user_id"]
     }
                   ]
-
                 },"saved_spot": {
                   Row: {
                     "created_at": string,"location_id": number,"user_id": string
