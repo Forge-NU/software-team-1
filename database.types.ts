@@ -642,7 +642,7 @@ isOneToOne: false
 { Args: { "p_user_id": string }; Returns: string
                            },
 "get_campus_feed":
-{ Args: { "p_before_created_at"?: string,"p_before_post_id"?: number,"p_limit"?: number,"p_saved_only"?: boolean }; Returns: {
+{ Args: { "p_before_created_at"?: string,"p_before_post_id"?: number,"p_friends_only"?: boolean,"p_limit"?: number,"p_saved_only"?: boolean }; Returns: {
               "author_avatar_path": string,"author_name": string,"caption": string,"created_at": string,"crowd_level": string,"crowd_level_id": number,"downvotes": number,"location_id": number,"location_name": string,"my_vote": number,"noise_level": string,"noise_level_id": number,"photo_path": string,"post_id": number,"upvotes": number,"user_id": string,"vote_score": number
             }[]
                            },

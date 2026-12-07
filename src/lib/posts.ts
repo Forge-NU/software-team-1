@@ -307,6 +307,8 @@ export interface FeedOptions {
   cursor?: FeedCursor | null
   /** Posts per page, 1 to 100. Defaults to 20. */
   limit?: number
+  /** Only posts by your friends (people who added you back). Defaults to false. */
+  friendsOnly?: boolean
 }
 
 interface FeedRow {
@@ -331,7 +333,7 @@ interface FeedRow {
 
 /**
  * Recent check-ins across campus, newest first, for the Feed tab.
- * Call it again with `nextCursor` to load the next page.
+ * Call it again with `nextCursor` (and the same `friendsOnly`) to load the next page.
  * Throws on an invalid limit or cursor without calling the database.
  */
 export async function getCampusFeed(options: FeedOptions = {}): Promise<FeedPage> {
@@ -349,6 +351,8 @@ export async function getCampusFeed(options: FeedOptions = {}): Promise<FeedPage
     p_before_created_at: cursor?.createdAt ?? null,
     p_before_post_id: cursor?.postId ?? null,
     p_limit: limit,
+    // Only sent when on, so All posts still works against a database without the friends migration
+    ...(options.friendsOnly ? { p_friends_only: true } : {}),
   })
   if (error) throw error
 
