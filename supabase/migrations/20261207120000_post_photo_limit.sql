@@ -1,3 +1,4 @@
+
 -- Check-ins can have several photos. Cap how many one post can have, tunable in backend_settings
 -- (the app's MAX_CHECK_IN_PHOTOS matches the default).
 
