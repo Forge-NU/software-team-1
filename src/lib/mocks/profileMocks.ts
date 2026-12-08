@@ -23,6 +23,7 @@ export const mockDb: { profile: Profile; checkIns: CheckIn[] } = {
     bio: 'CS student, coffee enthusiast, and always on the hunt for the best study spots in Boston!',
     checkInCount: 3,
     upvoteTotal: 6,
+    downvoteTotal: 1,
     friendCount: 3,
     requestCount: 1,
     avatarUrl: null,

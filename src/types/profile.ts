@@ -13,8 +13,10 @@ export interface Profile {
   bio: string | null
   /** All of the user's check-ins, not just the loaded page. */
   checkInCount: number | null
-  /** Total vote score (upvotes minus downvotes) across all of the user's check-ins. */
+  /** How many upvotes the user's check-ins have, all added up. */
   upvoteTotal: number | null
+  /** How many downvotes the user's check-ins have, all added up. */
+  downvoteTotal: number | null
   friendCount: number | null
   /** People who added you and are waiting for you to add them back. */
   requestCount: number | null
