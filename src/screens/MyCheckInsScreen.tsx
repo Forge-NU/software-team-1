@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native'
 import { SwipeToDelete } from '../components/SwipeToDelete'
 import CheckInCard, { CHECK_IN_CARD_RADIUS } from '../components/profile/CheckInCard'
+import { Button } from '@/components/ui'
 import { useProfile } from '../context/ProfileContext'
 import { deletePost, type FeedCursor } from '../lib/posts'
 import { getMyCheckIns } from '../lib/profile'
@@ -86,9 +87,7 @@ export default function MyCheckInsScreen({ onOpenSpot, onFindSpot }: MyCheckInsS
     <View style={styles.empty}>
       <Text style={styles.emptyTitle}>No check-ins yet</Text>
       <Text style={styles.emptyBody}>Check in at a spot to share how busy it is.</Text>
-      <Pressable style={styles.button} onPress={onFindSpot}>
-        <Text style={styles.buttonText}>Find a spot</Text>
-      </Pressable>
+      <Button label="Find a spot" onPress={onFindSpot} className="mt-md self-stretch" />
     </View>
   )
 
@@ -138,12 +137,4 @@ const styles = StyleSheet.create({
   },
   emptyTitle: { ...typography.bodyStrong, color: colors.textPrimary },
   emptyBody: { ...typography.bodySmall, color: colors.textSecondary, textAlign: 'center', marginTop: spacing.xxs },
-  button: {
-    marginTop: spacing.md,
-    backgroundColor: colors.primaryDark,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.md,
-  },
-  buttonText: { ...typography.button, color: colors.surface },
 })

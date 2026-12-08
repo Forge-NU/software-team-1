@@ -1,10 +1,11 @@
 import React from 'react'
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Feather } from '@expo/vector-icons'
 import { crowdingLabel, noiseLabel, PostedCheckIn } from '../../lib/checkIn'
 import { photoCount } from '../../lib/checkInPhotos'
 import Badge from '../../components/Badge'
 import PhotoStrip from '../../components/PhotoStrip'
+import { Button } from '@/components/ui'
 import { colors, layout, radius, spacing, typography } from '../../theme'
 
 interface ConfirmationStepProps {
@@ -30,16 +31,17 @@ export default function ConfirmationStep({
 
   return (
     <View style={styles.screen}>
-      {/* Starts below the glass header (iOS 26) but scrolls up under it */}
-      <ScrollView contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="automatic">
-        <View style={[styles.card, styles.hero]}>
+      <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.hero}>
           <View style={styles.checkOuter}>
             <View style={styles.checkInner}>
-              <Feather name="check" size={26} color={colors.primary} />
+              <Feather name="check" size={28} color={colors.primaryDark} />
             </View>
           </View>
-          <Text style={styles.thanks}>{firstName ? `Thanks, ${firstName}.` : 'Thanks!'}</Text>
-          <Text style={styles.thanksSub}>Your update helps the next student find a spot.</Text>
+          <Text style={styles.thanks}>
+            {firstName ? `Thanks, ${firstName}!` : 'Thanks!'}
+          </Text>
+          <Text style={styles.thanksSub}>Your update is live for everyone nearby.</Text>
         </View>
 
         <View style={styles.card}>
@@ -47,14 +49,9 @@ export default function ConfirmationStep({
             <Text style={styles.cardTitle}>{posted.location.name}</Text>
             <Badge label="Posted just now" />
           </View>
-          <Text style={styles.line}>Posted just now{firstName ? ` · ${firstName} (you)` : ''}</Text>
-          <Text style={styles.line}>Crowding: {crowdingLabel(posted.crowding)}</Text>
-          <Text style={styles.line}>Noise: {noiseLabel(posted.noise)}</Text>
-          {!!posted.note && <Text style={styles.line}>“{posted.note}”</Text>}
-          <View style={[styles.rowBetween, styles.cardFooter]}>
-            <Text style={styles.extras}>{extras}</Text>
-            <Badge label="Live" />
-          </View>
+          <Text style={styles.line}>{crowdingLabel(posted.crowding)}</Text>
+          <Text style={styles.line}>{noiseLabel(posted.noise)}</Text>
+          {extras ? <Text style={[styles.extras, styles.cardFooter]}>{extras}</Text> : null}
         </View>
 
         <View style={styles.card}>
@@ -66,23 +63,17 @@ export default function ConfirmationStep({
         </View>
 
         <View style={styles.actions}>
-          {/* Secondary style, so they don't compete with the dark blue Check in button */}
-          <TouchableOpacity
+          <Button
+            label="Back to Explore"
+            variant="outline"
             onPress={onBackToExplore}
-            activeOpacity={0.85}
-            accessibilityRole="button"
-            style={styles.actionButton}
-          >
-            <Text style={styles.actionText}>Back to Explore</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
+            className="flex-1"
+          />
+          <Button
+            label={`View my update at ${firstWord(posted.location.name)}`}
             onPress={onViewSpot}
-            activeOpacity={0.85}
-            accessibilityRole="button"
-            style={styles.actionButton}
-          >
-            <Text style={styles.actionText}>View my update at {firstWord(posted.location.name)}</Text>
-          </TouchableOpacity>
+            className="flex-1"
+          />
         </View>
       </ScrollView>
     </View>
@@ -131,15 +122,4 @@ const styles = StyleSheet.create({
   cardFooter: { marginTop: spacing.sm },
   extras: { ...typography.bodySmall, color: colors.textSecondary },
   actions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs },
-  actionButton: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    minHeight: 52,
-    backgroundColor: colors.primaryLight,
-    borderRadius: radius.lg,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.sm,
-  },
-  actionText: { ...typography.bodyStrong, color: colors.textOnPrimaryLight, textAlign: 'center' },
 })

@@ -23,6 +23,7 @@ import CheckInCard, { CHECK_IN_CARD_RADIUS } from '../components/profile/CheckIn
 import { deletePost } from '../lib/posts'
 import { getMyCheckIns, MAX_BIO_LENGTH, MAX_NAME_LENGTH, signOut } from '../lib/profile'
 import type { CheckIn } from '../types/profile'
+import { Button } from '@/components/ui'
 import { useProfile } from '../context/ProfileContext'
 import { colors, layout, radius, spacing, typography } from '../theme'
 
@@ -491,9 +492,7 @@ export default function ProfileScreen({
             <Text style={styles.emptyBody}>
               Check in at a spot to share how busy it is. Your check-ins will show up here.
             </Text>
-            <Pressable style={styles.button} onPress={onFindSpot}>
-              <Text style={styles.buttonText}>Find a spot</Text>
-            </Pressable>
+            <Button label="Find a spot" onPress={onFindSpot} className="mt-md self-stretch" />
           </View>
         )}
 
@@ -682,14 +681,6 @@ const styles = StyleSheet.create({
   empty: { alignItems: 'center', paddingVertical: spacing.xl, paddingHorizontal: spacing.md },
   emptyTitle: { ...typography.bodyStrong, color: colors.textPrimary },
   emptyBody: { ...typography.bodySmall, color: colors.textSecondary, textAlign: 'center', marginTop: spacing.xxs },
-  button: {
-    marginTop: spacing.md,
-    backgroundColor: colors.primaryDark,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.md,
-  },
-  buttonText: { ...typography.button, color: colors.surface },
 
   signOut: { marginTop: spacing.xl, paddingVertical: spacing.md, alignItems: 'center' },
   signOutText: { ...typography.bodyStrong, color: colors.danger },
