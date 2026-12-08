@@ -296,7 +296,10 @@ export default function ProfileScreen({
             </Pressable>
           </>
         }
-      />
+      >
+        {/* Same subtitle as Saved: regular weight, just larger than body text */}
+        <Text style={styles.subtitle}>{"What you've spotted!"}</Text>
+      </BrandBand>
 
       <View style={styles.body}>
         {/* Your picture, or the Spotted logo until you choose one. Tap to view or change it. */}
@@ -519,6 +522,7 @@ const styles = StyleSheet.create({
   spinner: { marginTop: spacing.xl },
 
   band: { paddingBottom: BAND_PADDING_BOTTOM },
+  subtitle: { ...typography.body, fontSize: 22, lineHeight: 28, color: colors.textSecondary },
   gear: {
     width: BUTTON_SIZE,
     height: BUTTON_SIZE,
