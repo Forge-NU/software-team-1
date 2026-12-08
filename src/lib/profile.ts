@@ -59,7 +59,7 @@ export async function getMyProfile(): Promise<Profile | null> {
   if (statsResult.error) console.error('Failed to load profile stats', statsResult.error)
   if (friendResult.error) console.error('Failed to load friend count', friendResult.error)
   if (requestResult.error) console.error('Failed to load friend requests', requestResult.error)
-  const stats = statsResult.error ? null : statsResult.data?.[0] ?? { check_in_count: 0, upvote_total: 0 }
+  const stats = statsResult.error ? null : statsResult.data?.[0] ?? { check_in_count: 0, upvote_total: 0, downvote_total: 0 }
 
   return {
     userId: user.id,
@@ -71,6 +71,7 @@ export async function getMyProfile(): Promise<Profile | null> {
     bio: userResult.data?.bio ?? null,
     checkInCount: stats?.check_in_count ?? null,
     upvoteTotal: stats?.upvote_total ?? null,
+    downvoteTotal: stats?.downvote_total ?? null,
     friendCount: friendResult.error ? null : ((friendResult.data as number | null) ?? 0),
     requestCount: requestResult.error ? null : ((requestResult.data as unknown[] | null) ?? []).length,
     avatarUrl: avatarUrl(userResult.data?.avatar_path),

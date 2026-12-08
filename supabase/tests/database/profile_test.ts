@@ -65,15 +65,17 @@ Deno.test('profile bio', async (t) => {
 })
 
 Deno.test('get_my_profile_stats', async (t) => {
-  const stats = `select check_in_count, upvote_total from public.get_my_profile_stats()`
+  const stats = `select check_in_count, upvote_total, downvote_total from public.get_my_profile_stats()`
 
-  await t.step('a new user has no check-ins or upvotes', () =>
+  await t.step('a new user has no check-ins or votes', () =>
     withDb(async (db) => {
       await seed(db)
-      assertEquals(await db.as(STUDENT).query(stats), [{ check_in_count: 0, upvote_total: 0 }])
+      assertEquals(await db.as(STUDENT).query(stats), [
+        { check_in_count: 0, upvote_total: 0, downvote_total: 0 },
+      ])
     }))
 
-  await t.step("counts all the user's check-ins and adds up their vote score", () =>
+  await t.step("counts all the user's check-ins and their upvotes and downvotes separately", () =>
     withDb(async (db) => {
       const { locationId } = await seed(db)
       const post = async (userId: string) => {
@@ -95,8 +97,12 @@ Deno.test('get_my_profile_stats', async (t) => {
       )
 
       // 3 posts; +1 +1 on the first, -1 on the second. The vote on another user's post doesn't count.
-      assertEquals(await db.as(STUDENT).query(stats), [{ check_in_count: 3, upvote_total: 1 }])
-      assertEquals(await db.as(OTHER_STUDENT).query(stats), [{ check_in_count: 1, upvote_total: 1 }])
+      assertEquals(await db.as(STUDENT).query(stats), [
+        { check_in_count: 3, upvote_total: 2, downvote_total: 1 },
+      ])
+      assertEquals(await db.as(OTHER_STUDENT).query(stats), [
+        { check_in_count: 1, upvote_total: 1, downvote_total: 0 },
+      ])
     }))
 
   await t.step('signed-out users cannot call it', () =>

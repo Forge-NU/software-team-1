@@ -249,6 +249,7 @@ export default function ProfileScreen({
     { icon: 'bookmark' as const, value: profile.savedCount, label: 'Spots Saved' },
     { icon: 'check-circle' as const, value: profile.checkInCount, label: 'Check-Ins' },
     { icon: 'arrow-up' as const, value: profile.upvoteTotal, label: 'Upvotes' },
+    { icon: 'arrow-down' as const, value: profile.downvoteTotal, label: 'Downvotes' },
   ]
 
   return (
@@ -367,11 +368,12 @@ export default function ProfileScreen({
           </View>
         )}
 
+        {/* Two by two: dividers between the columns and between the rows */}
         <View style={[styles.card, styles.stats]}>
           {stats.map((stat, i) => (
             <View
               key={stat.label}
-              style={[styles.stat, i === 1 && styles.statMiddle]}
+              style={[styles.stat, i % 2 === 0 && styles.statLeftColumn, i >= 2 && styles.statBottomRow]}
               accessible
               accessibilityLabel={`${stat.value ?? 'Unknown'} ${stat.label}`}
             >
@@ -610,7 +612,7 @@ const styles = StyleSheet.create({
     elevation: 1,
   },
 
-  stats: { flexDirection: 'row', marginTop: spacing.lg },
+  stats: { flexDirection: 'row', flexWrap: 'wrap', marginTop: spacing.lg },
   friendsRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -629,14 +631,15 @@ const styles = StyleSheet.create({
   },
   requestBadgeText: { ...typography.tag, color: colors.textOnPrimary },
   stat: {
-    flex: 1,
+    width: '50%',
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: spacing.xs,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.sm,
   },
-  statMiddle: { borderLeftWidth: 1, borderRightWidth: 1, borderColor: colors.border },
+  statLeftColumn: { borderRightWidth: 1, borderColor: colors.border },
+  statBottomRow: { borderTopWidth: 1, borderColor: colors.border },
   statValue: { ...typography.title, color: colors.textPrimary },
   statLabel: { ...typography.caption, color: colors.textSecondary },
 
