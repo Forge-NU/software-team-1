@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Image, Pressable, View } from 'react-native';
 
+import { FEED_CARD_SHADOW } from '@/components/feed/FeedCard';
 import { CrowdBadge, FreshnessIndicator, NoiseTag, NoRecentUpdatesBadge } from '@/components/SpotStatus';
 import { Text } from '@/components/ui';
 import type { ExploreSpot } from '@/lib/exploreRanking';
@@ -45,24 +46,33 @@ export interface SpotCardProps {
   /** Shown on the right edge, outside the pressable area. */
   accessory?: ReactNode;
 
-  /** Smaller text and padding. */
-  compact?: boolean;
+  /**
+   * regular (default): name with the crowd pill on its right, as on Explore.
+   * compact: smaller text and padding, crowd and noise in a row under the name.
+   * large: a bigger photo and name on a white card with the Feed cards' shadow and corners (Saved).
+   */
+  size?: 'compact' | 'regular' | 'large';
+
+  /**
+   * Keep showing the last report's crowd pill after it's over a day old, instead of
+   * "No recent updates". The freshness line still says how old it is.
+   */
+  showLastCrowd?: boolean;
 
   /** Layout only (margins). */
   className?: string;
 }
 
-const THUMB_SIZE = 44;
+const THUMB_SIZE = { compact: 44, regular: 44, large: 88 } as const;
 
 const NO_REPORTS_LABEL = 'No reports yet';
 const CHECK_IN_PROMPT = 'Check in to be the first!';
 
-function showsCrowd(spot: SpotCardData, now: number) {
+function showsCrowd(spot: SpotCardData, now: number, showLastCrowd: boolean) {
   const status = freshnessStatus(spot.last_updated_at, now);
-  
 
   return (
-    status !== "outdated" &&
+    (showLastCrowd || status !== "outdated") &&
     status !== "none" &&
     spot.crowd_level_id != null
   );
@@ -72,6 +82,7 @@ function accessibilityLabel(
   spot: SpotCardData,
   rank: number | undefined,
   now: number,
+  showLastCrowd: boolean,
 ) {
   const parts = [
     `${rank != null ? `${rank}. ` : ""}${spot.name}, ${
@@ -79,7 +90,7 @@ function accessibilityLabel(
     } away`,
 
     [
-      showsCrowd(spot, now) &&
+      showsCrowd(spot, now, showLastCrowd) &&
       `${crowdLabel(spot.crowd_level_id!)} crowd`,
 
       spot.noise_level &&
@@ -101,63 +112,89 @@ function accessibilityLabel(
 }
 
 /** A spot in a list: rank, name, distance, crowdedness and noise, and how fresh that is. */
-export function SpotCard({ spot, rank, onPress, now = Date.now(), photoUrl, accessory, compact = false, className = '' }: SpotCardProps) {
+export function SpotCard({
+  spot,
+  rank,
+  onPress,
+  now = Date.now(),
+  photoUrl,
+  accessory,
+  size = 'regular',
+  showLastCrowd = false,
+  className = '',
+}: SpotCardProps) {
+  // Compact and large both put the crowd pill under the name
+  const stacked = size !== 'regular';
+  const thumb = THUMB_SIZE[size];
   // B-23: Prefer thumbnails, falling back to the original photo.
   const displayPhotoUrl =
   spot.thumb_url || photoUrl || spot.latest_photo_url;
   const neverReported = !spot.last_updated_at;
   const outdated = freshnessStatus(spot.last_updated_at, now) === 'outdated';
-  const crowd = showsCrowd(spot, now) ? <CrowdBadge levelId={spot.crowd_level_id!} /> : null;
+  const crowd = showsCrowd(spot, now, showLastCrowd) ? <CrowdBadge levelId={spot.crowd_level_id!} /> : null;
   const noise =
     !neverReported && spot.noise_level_id != null ? (
       <NoiseTag levelId={spot.noise_level_id} label={spot.noise_level} />
     ) : null;
   const status = neverReported ? (
     <NoRecentUpdatesBadge label={NO_REPORTS_LABEL} />
-  ) : outdated ? (
+  ) : outdated && !crowd ? (
     <NoRecentUpdatesBadge />
   ) : (
     crowd
   );
 
   return (
-    <View className={`flex-row items-center gap-xs rounded-lg border border-border bg-surface ${compact ? 'p-sm' : 'p-md'} ${className}`}>
+    <View
+      className={`flex-row items-center gap-xs bg-surface ${
+        size === 'large' ? 'rounded-xxl p-md' : `rounded-lg border border-border ${size === 'compact' ? 'p-sm' : 'p-md'}`
+      } ${className}`}
+      style={size === 'large' ? FEED_CARD_SHADOW : undefined}
+    >
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={accessibilityLabel(spot, rank, now)}
+        accessibilityLabel={accessibilityLabel(spot, rank, now, showLastCrowd)}
         accessibilityHint={onPress ? 'Opens spot details' : undefined}
         disabled={!onPress}
         onPress={onPress ? () => onPress(spot.location_id) : undefined}
-        className="flex-1 flex-row items-center gap-sm active:opacity-80"
+        className={`flex-1 flex-row items-center active:opacity-80 ${size === 'large' ? 'gap-md' : 'gap-sm'}`}
       >
         {photoUrl !== undefined &&
           (photoUrl ? (
             <Image
               source={{ uri: photoUrl }}
-              style={{ width: THUMB_SIZE, height: THUMB_SIZE, borderRadius: radius.md }}
+              style={{ width: thumb, height: thumb, borderRadius: size === 'large' ? radius.lg : radius.md }}
               accessibilityIgnoresInvertColors
             />
           ) : (
             <View
-              className="items-center justify-center rounded-md bg-primaryLight"
-              style={{ width: THUMB_SIZE, height: THUMB_SIZE }}
+              className={`items-center justify-center bg-primaryLight ${size === 'large' ? 'rounded-lg' : 'rounded-md'}`}
+              style={{ width: thumb, height: thumb }}
             >
-              <Image source={require('../../assets/logo.png')} style={{ width: 22, height: 24 }} resizeMode="contain" />
+              <Image
+                source={require('../../assets/logo.png')}
+                style={{ width: thumb / 2, height: (thumb / 2) * (24 / 22) }}
+                resizeMode="contain"
+              />
             </View>
           ))}
 
-        <View className={`flex-1 ${compact ? 'gap-xxs' : 'gap-xs'}`}>
-          {/* Name top left, crowd top right (compact: crowd and noise in a row under the name). */}
+        <View className={`flex-1 ${size === 'compact' ? 'gap-xxs' : 'gap-xs'}`}>
+          {/* Name top left, crowd top right (compact and large: crowd and noise in a row under the name). */}
           <View className="flex-row items-start gap-xs">
-            <Text variant={compact ? 'label' : 'bodyStrong'} numberOfLines={2} className="flex-1">
+            <Text
+              variant={size === 'compact' ? 'label' : size === 'large' ? 'heading' : 'bodyStrong'}
+              numberOfLines={2}
+              className="flex-1"
+            >
               {spot.name}
             </Text>
-            {!compact && status && <View className="shrink-0">{status}</View>}
+            {!stacked && status && <View className="shrink-0">{status}</View>}
           </View>
 
-          {((compact && status) || noise) && (
+          {((stacked && status) || noise) && (
             <View className="flex-row flex-wrap items-center gap-xs">
-              {compact && status}
+              {stacked && status}
               {noise}
             </View>
           )}
