@@ -87,9 +87,18 @@ function VoteButton({ direction, count, active, onPress }: VoteButtonProps) {
   );
 }
 
+/** Soft drop shadow for the feed's white cards and toggle, in place of a border. */
+export const FEED_CARD_SHADOW = {
+  shadowColor: colors.primaryDark,
+  shadowOpacity: 0.08,
+  shadowRadius: 12,
+  shadowOffset: { width: 0, height: 4 },
+  elevation: 2,
+} as const;
+
 /**
- * One check-in on the Feed tab, styled like Explore's spot cards: photo with the crowd pill in its corner,
- * spot and author, the caption, noise and how fresh the report is, then votes.
+ * One check-in on the Feed tab: author and how fresh it is, with the crowd pill on the right;
+ * the caption; the photo beside the spot's name and noise; then votes.
  * Crowd, noise and time all come from this post (get_campus_feed).
  */
 export function FeedCard({ post, onPress, onPressAuthor, onVote, isOwnPost = false, now }: FeedCardProps) {
@@ -101,78 +110,70 @@ export function FeedCard({ post, onPress, onPressAuthor, onVote, isOwnPost = fal
     `${crowdLabel(post.crowd_level_id)} crowd`,
     post.noise_level && `${post.noise_level} noise`,
     `posted by ${author} ${formatTimeAgo(post.created_at)}`,
+    post.caption,
   ]
     .filter(Boolean)
     .join(', ');
 
   return (
-    <View className="overflow-hidden rounded-xl border border-border bg-surface">
-      {/* Tapping the post opens the spot. Votes sit outside this, so a vote never opens it. */}
+    <View className="gap-sm rounded-xxl bg-surface p-md" style={FEED_CARD_SHADOW}>
+      {/* Author and freshness on the left, crowd pill on the right */}
+      <View className="flex-row items-center gap-sm">
+        <Pressable
+          onPress={onPressAuthor ? () => onPressAuthor(post.user_id) : undefined}
+          disabled={!onPressAuthor}
+          hitSlop={4}
+          accessibilityRole={onPressAuthor ? 'button' : undefined}
+          accessibilityLabel={onPressAuthor ? `Open ${author}'s profile` : undefined}
+          className="min-h-[44px] flex-1 flex-row items-center gap-sm active:opacity-70"
+        >
+          <Avatar name={author} uri={post.author_avatar_url} size={44} />
+          <View className="shrink gap-xxs">
+            <Text variant="bodyStrong" numberOfLines={1}>
+              {author}
+            </Text>
+            <FeedFreshness createdAt={post.created_at} now={now} />
+          </View>
+        </Pressable>
+        <CrowdBadge levelId={post.crowd_level_id} />
+      </View>
+
+      {/* Tapping the caption or photo opens the spot. Votes sit outside this, so a vote never opens it. */}
       <Pressable
         onPress={() => onPress(post.location_id)}
         accessibilityRole="button"
         accessibilityLabel={label}
         accessibilityHint="Opens this spot"
-        className="active:opacity-80"
+        className="gap-sm active:opacity-80"
       >
-        {/* Photo across the top, crowd pill in its corner like Explore */}
-        <View className="h-[140px] bg-primaryLight">
-          {post.photo_url ? (
-            <Image
-              source={{ uri: post.photo_url }}
-              className="h-full w-full"
-              resizeMode="cover"
-              accessibilityIgnoresInvertColors
-            />
-          ) : null}
-          <View className="absolute right-sm top-sm">
-            <CrowdBadge levelId={post.crowd_level_id} />
-          </View>
-        </View>
+        {post.caption ? <Text variant="body">{post.caption}</Text> : null}
 
-        <View className={`gap-xs px-md pt-sm ${onVote ? '' : 'pb-md'}`}>
-          <View className="gap-xxs">
-            <Text variant="heading" numberOfLines={1}>
-              {post.location_name}
-            </Text>
-            <Pressable
-              onPress={onPressAuthor ? () => onPressAuthor(post.user_id) : undefined}
-              disabled={!onPressAuthor}
-              hitSlop={8}
-              accessibilityRole={onPressAuthor ? 'button' : undefined}
-              accessibilityLabel={onPressAuthor ? `Open ${author}'s profile` : undefined}
-              className="flex-row items-center gap-xs self-start"
-            >
-              <Avatar name={author} uri={post.author_avatar_url} size={24} />
-              <Text variant="caption" color="textSecondary" numberOfLines={1} className="shrink">
-                {author}
-              </Text>
-            </Pressable>
-          </View>
-
-          {post.caption ? (
-            <Text variant="caption" color="textSecondary">
-              {post.caption}
-            </Text>
-          ) : null}
-
-          {/* Noise and freshness along the bottom, like Explore's distance row */}
-          <View className="flex-row flex-wrap items-center gap-xs">
-            {post.noise_level_id != null ? (
-              <>
-                <NoiseTag levelId={post.noise_level_id} label={post.noise_level} />
-                <Text variant="caption" color="textSecondary" importantForAccessibility="no">
-                  |
-                </Text>
-              </>
+        <View className="flex-row items-center gap-md">
+          <View className="h-[112px] w-[56%] overflow-hidden rounded-lg bg-primaryLight">
+            {/* The thumbnail is enough at this size; falls back to the full photo */}
+            {post.thumb_url || post.photo_url ? (
+              <Image
+                source={{ uri: post.thumb_url || post.photo_url }}
+                className="h-full w-full"
+                resizeMode="cover"
+                accessibilityIgnoresInvertColors
+              />
             ) : null}
-            <FeedFreshness createdAt={post.created_at} now={now} />
+          </View>
+          <View className="flex-1 gap-xs">
+            <View className="flex-row items-start gap-xxs">
+              <Feather name="map-pin" size={14} color={colors.primaryDark} style={{ marginTop: 4 }} />
+              <Text variant="bodyStrong" numberOfLines={3} className="shrink">
+                {post.location_name}
+              </Text>
+            </View>
+            {post.noise_level_id != null ? <NoiseTag levelId={post.noise_level_id} label={post.noise_level} /> : null}
           </View>
         </View>
       </Pressable>
 
       {onVote ? (
-        <View className="flex-row items-center gap-xs px-md pb-md pt-sm">
+        <View className="flex-row items-center gap-xs pt-xxs">
           <VoteButton
             direction="up"
             count={upvotes}

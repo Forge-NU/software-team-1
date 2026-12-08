@@ -268,10 +268,11 @@ export default function ProfileScreen({
         />
       }
     >
-      {/* Header band. The skyline illustration goes here once design sends it.
-          "Spotted" starts at bandContentTop (same height as Saved); the room it gives up at the top
-          goes to the bottom, so the band still ends at top + spacing.sm + PROFILE_BAND_HEIGHT. */}
+      {/* Header band, with the same big title and paw as Feed and Saved. The skyline illustration goes here once design sends it.
+          The title starts at bandContentTop (same height as Feed and Saved); the room it gives up at the top
+          goes to the bottom, so the avatar keeps the same space under the title row. */}
       <BrandBand
+        pawPlacement="title"
         style={[styles.band, { paddingBottom: BAND_PADDING_BOTTOM + top + spacing.sm - bandContentTop(top) }]}
         actions={
           <>
@@ -507,9 +508,6 @@ const AVATAR_SIZE = 112
 const AVATAR_BORDER = 5
 const BUTTON_SIZE = 44
 const BAND_PADDING_BOTTOM = AVATAR_SIZE / 2 + spacing.lg
-
-/** Profile's band height under its top padding (button row + room for the avatar), so Saved can match it */
-export const PROFILE_BAND_HEIGHT = BUTTON_SIZE + BAND_PADDING_BOTTOM
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },

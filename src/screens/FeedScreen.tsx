@@ -1,22 +1,74 @@
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, RefreshControl, View } from 'react-native';
-import { Stack, useFocusEffect } from 'expo-router';
+import { ActivityIndicator, Alert, FlatList, Platform, Pressable, RefreshControl, View } from 'react-native';
+import { Feather } from '@expo/vector-icons';
+import { useFocusEffect } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { FeedCard } from '@/components/feed/FeedCard';
-import { Text } from '@/components/ui';
+import { BrandBand } from '@/components/BrandBand';
+import { FEED_CARD_SHADOW, FeedCard } from '@/components/feed/FeedCard';
+import { FeedHighlights } from '@/components/feed/FeedHighlights';
+import { Button, Text } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import { useNow } from '@/hooks/useNow';
 import { getCampusFeed, type FeedCursor, type FeedPost } from '@/lib/posts';
 import { setVote, toggleVote } from '@/lib/votes';
-import { colors } from '@/theme';
+import { colors, spacing } from '@/theme';
 
 export interface FeedScreenProps {
   onOpenSpot: (locationId: number) => void;
   onOpenUser?: (userId: string) => void;
+  /** Opens friend search; shown as a button when Friends' posts is empty. */
+  onFindFriends?: () => void;
 }
 
-/** Feed tab (Figma "Spotted - Feed"): recent check-ins across campus, newest first, paged. */
-export default function FeedScreen({ onOpenSpot, onOpenUser }: FeedScreenProps) {
+type FeedMode = 'all' | 'friends';
+
+/** The globe matches the Feed tab's icon; the people icon matches Profile's friends row. */
+const MODES: { value: FeedMode; label: string; icon: keyof typeof Feather.glyphMap }[] = [
+  { value: 'all', label: 'All posts', icon: 'globe' },
+  { value: 'friends', label: "Friends' posts", icon: 'users' },
+];
+
+/**
+ * Full-width switch under the carousel: everyone's check-ins, or only your friends'.
+ * The chosen option fills with the brand color and shows its icon.
+ */
+function FeedModeToggle({ mode, onChange }: { mode: FeedMode; onChange: (mode: FeedMode) => void }) {
+  return (
+    <View
+      className="flex-row rounded-pill bg-surface p-xxs"
+      style={FEED_CARD_SHADOW}
+      accessibilityRole="radiogroup"
+      accessibilityLabel="Whose posts to show"
+    >
+      {MODES.map(({ value, label, icon }) => {
+        const selected = value === mode;
+        return (
+          <Pressable
+            key={value}
+            onPress={() => onChange(value)}
+            accessibilityRole="radio"
+            accessibilityLabel={label}
+            accessibilityState={{ selected }}
+            className={`h-[48px] flex-1 flex-row items-center justify-center gap-xs rounded-pill active:opacity-70 ${
+              selected ? 'bg-primaryDark' : ''
+            }`}
+          >
+            {selected ? <Feather name={icon} size={18} color={colors.textOnPrimary} /> : null}
+            <Text variant="bodyStrong" color={selected ? 'textOnPrimary' : 'textOnPrimaryLight'}>
+              {label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Feed tab: recent check-ins across campus (or just friends'), newest first, paged. */
+export default function FeedScreen({ onOpenSpot, onOpenUser, onFindFriends }: FeedScreenProps) {
+  const [mode, setMode] = useState<FeedMode>('all');
+  const friendsOnly = mode === 'friends';
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [cursor, setCursor] = useState<FeedCursor | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -27,6 +79,8 @@ export default function FeedScreen({ onOpenSpot, onOpenUser }: FeedScreenProps) 
   const currentUserId = session?.user.id ?? null;
   // Keeps each card's "Updated X min ago" counting while the feed stays open
   const now = useNow();
+  const { top: safeTop, bottom } = useSafeAreaInsets();
+  const tabBarOverlap = Platform.OS === 'ios' ? bottom : 0;
 
   // Each first-page load gets an id, so a slow older response can't overwrite a newer one
   const requestId = useRef(0);
@@ -37,7 +91,7 @@ export default function FeedScreen({ onOpenSpot, onOpenUser }: FeedScreenProps) 
       const id = ++requestId.current;
       if (showSpinner) setRefreshing(true);
       try {
-        const page = await getCampusFeed();
+        const page = await getCampusFeed({ friendsOnly });
         if (id !== requestId.current) return;
         setPosts(page.posts);
         setCursor(page.nextCursor);
@@ -54,10 +108,11 @@ export default function FeedScreen({ onOpenSpot, onOpenUser }: FeedScreenProps) 
         }
       }
     },
-    [],
+    [friendsOnly],
   );
 
-  // Reload quietly whenever the tab regains focus, so new check-ins show up
+  // Reload quietly whenever the tab regains focus, so new check-ins show up.
+  // Also runs when the toggle changes, since loadFirstPage changes with it.
   useFocusEffect(
     useCallback(() => {
       loadFirstPage();
@@ -65,6 +120,20 @@ export default function FeedScreen({ onOpenSpot, onOpenUser }: FeedScreenProps) 
   );
 
   const refresh = () => loadFirstPage({ showSpinner: true });
+
+  /** Clears the other mode's posts and shows the spinner; the focus effect above loads the new list. */
+  const changeMode = (next: FeedMode) => {
+    if (next === mode) return;
+    // Drops any page still loading for the old mode
+    requestId.current++;
+    hasLoaded.current = false;
+    setPosts([]);
+    setCursor(null);
+    setError(null);
+    setLoaded(false);
+    setRefreshing(false);
+    setMode(next);
+  };
 
   /** Shows the new counts right away, then saves. If saving fails, only this post goes back. */
   const vote = async (postId: number, selected: 1 | -1) => {
@@ -93,7 +162,7 @@ export default function FeedScreen({ onOpenSpot, onOpenUser }: FeedScreenProps) 
     const id = requestId.current;
     setLoadingMore(true);
     try {
-      const page = await getCampusFeed({ cursor });
+      const page = await getCampusFeed({ cursor, friendsOnly });
       if (id !== requestId.current) return;
       setPosts((current) => {
         // The newest posts can shift between pages; skip any we already show
@@ -108,43 +177,50 @@ export default function FeedScreen({ onOpenSpot, onOpenUser }: FeedScreenProps) 
     }
   };
 
+  // A header that fades into the page, then the newest posts to swipe through, then the toggle across the width
   const header = (
-    <View className="gap-md pb-sm pt-xl">
-      <View className="gap-xxs">
-        <Text variant="heading" accessibilityRole="header">
-          What's happening on campus?
+    <View className="gap-md pb-md">
+      <BrandBand variant="fade" title="Feed" style={{ paddingBottom: spacing.xl }}>
+        {/* Regular weight so it reads as a subtitle under the bold title, just larger than body text */}
+        <Text variant="body" color="textSecondary" style={{ fontSize: 22, lineHeight: 28 }}>
+          See what's happening around Boston!
         </Text>
-        <Text variant="caption" color="textSecondary">
-          Recent study-spot updates from Northeastern students.
-        </Text>
-      </View>
-
-      <View className="flex-row items-center justify-between">
-        <Text variant="bodyStrong">Recent check-ins</Text>
+      </BrandBand>
+      {/* Keyed by mode, so switching starts the carousel back at its first card */}
+      <FeedHighlights key={mode} posts={posts} loading={!loaded} onPress={onOpenSpot} now={now} />
+      <View className="px-gutter">
+        <FeedModeToggle mode={mode} onChange={changeMode} />
       </View>
     </View>
   );
+
+  const emptyMessage = friendsOnly
+    ? 'No posts from friends yet. Add friends to see their check-ins here.'
+    : 'No check-ins yet. Check in at a spot to get campus started.';
 
   const empty = !loaded ? (
     <View className="items-center py-xl">
       <ActivityIndicator color={colors.primaryDark} />
     </View>
   ) : (
-    <View className="rounded-xl border border-border bg-surface p-md">
+    <View className="mx-gutter gap-md rounded-xl border border-border bg-surface p-md">
       <Text variant="bodySmall" color="textSecondary">
-        {error ?? 'No check-ins yet. Check in at a spot to get campus started.'}
+        {error ?? emptyMessage}
       </Text>
+      {friendsOnly && !error && onFindFriends ? (
+        <Button label="Find friends" variant="secondary" onPress={onFindFriends} />
+      ) : null}
     </View>
   );
 
   return (
-    <View className="flex-1 bg-background">
-      {/* The tab's native header shows the title; Refresh goes in its right slot */}
-      <Stack.Screen />
-      <FlatList
-        data={posts}
-        keyExtractor={(post) => String(post.post_id)}
-        renderItem={({ item }) => (
+    <FlatList
+      className="flex-1 bg-background"
+      data={posts}
+      keyExtractor={(post) => String(post.post_id)}
+      renderItem={({ item }) => (
+        // The band spans the full width, so the gutter goes on each card instead of the list
+        <View className="px-gutter">
           <FeedCard
             post={item}
             onPress={onOpenSpot}
@@ -153,29 +229,37 @@ export default function FeedScreen({ onOpenSpot, onOpenUser }: FeedScreenProps) 
             isOwnPost={currentUserId !== null && item.user_id === currentUserId}
             now={now}
           />
-        )}
-        ListHeaderComponent={header}
-        ListEmptyComponent={empty}
-        ListFooterComponent={
-          <View className="py-lg">
-            {loadingMore ? <ActivityIndicator color={colors.primaryDark} /> : null}
-            {error && posts.length > 0 ? (
-              <Text variant="caption" color="danger" className="text-center">
-                {error}
-              </Text>
-            ) : null}
-          </View>
-        }
-        ItemSeparatorComponent={() => <View className="h-sm" />}
-        contentContainerClassName="px-gutter"
-        // Starts below the glass header (iOS 26) but scrolls up under it
-        contentInsetAdjustmentBehavior="automatic"
-        onEndReached={loadMore}
-        onEndReachedThreshold={0.5}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primaryDark} />
-        }
-      />
-    </View>
+        </View>
+      )}
+      ListHeaderComponent={header}
+      ListEmptyComponent={empty}
+      ListFooterComponent={
+        <View className="px-gutter py-lg">
+          {loadingMore ? <ActivityIndicator color={colors.primaryDark} /> : null}
+          {error && posts.length > 0 ? (
+            <Text variant="caption" color="danger" className="text-center">
+              {error}
+            </Text>
+          ) : null}
+        </View>
+      }
+      ItemSeparatorComponent={() => <View className="h-md" />}
+      // Profile and Saved get "automatic" from react-native-screens (it sets it on a tab's first scroll view),
+      // which starts their band one status bar lower. Set here too, so the bands line up on every tab.
+      contentInsetAdjustmentBehavior="automatic"
+      contentContainerStyle={{ paddingBottom: tabBarOverlap }}
+      scrollIndicatorInsets={{ bottom: tabBarOverlap }}
+      onEndReached={loadMore}
+      onEndReachedThreshold={0.5}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={refresh}
+          tintColor={colors.primaryDark}
+          // Below the status bar, since this screen draws under it
+          progressViewOffset={safeTop}
+        />
+      }
+    />
   );
 }

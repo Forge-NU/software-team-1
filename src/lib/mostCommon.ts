@@ -33,7 +33,7 @@ export function getMostCommonValues<T, K extends keyof T>(
       const tracker = trackers[key];
       const val = item[key];
       const count = (tracker.counts.get(val) ?? 0) + 1;
-      
+
       tracker.counts.set(val, count);
 
       if (count > tracker.maxCount) {
