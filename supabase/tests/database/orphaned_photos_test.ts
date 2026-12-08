@@ -11,13 +11,18 @@ const upload = (db: Db, bucket: string, path: string, hoursAgo: number) =>
     [bucket, path, hoursAgo],
   )
 
-/** A post at the location with one photo row pointing at `path`. */
-async function postWithPhoto(db: Db, locationId: number, path: string) {
+/** A post at the location with one photo row pointing at `path`, and optionally its thumbnail. */
+async function postWithPhoto(db: Db, locationId: number, path: string, thumbnailPath: string | null = null) {
   const [{ post_id }] = await db.query<{ post_id: number }>(
     `insert into public.post (user_id, location_id, crowd_level_id) values ($1, $2, 1) returning post_id`,
     [STUDENT, locationId],
   )
-  await db.query(`insert into public.post_photo (post_id, storage_path) values ($1, $2)`, [post_id, path])
+  await db.query(`insert into public.post_photo (post_id, storage_path, thumbnail_path) values ($1, $2, $3)`, [
+    post_id,
+    path,
+    thumbnailPath,
+  ])
+  return post_id
 }
 
 const orphans = async (db: Db) =>
@@ -33,6 +38,27 @@ Deno.test('orphaned_photos', async (t) => {
       await upload(db, 'post-photos', `${STUDENT}/orphan.jpg`, 48)
 
       assertEquals(await orphans(db), [`post-photos/${STUDENT}/orphan.jpg`])
+    }))
+
+  await t.step("never returns a photo's thumbnail while its row exists (B-23)", () =>
+    withDb(async (db) => {
+      const { locationId } = await seed(db)
+      await upload(db, 'post-photos', `${STUDENT}/used.jpg`, 48)
+      await upload(db, 'post-photos', `${STUDENT}/used-thumb.jpg`, 48)
+      await postWithPhoto(db, locationId, `${STUDENT}/used.jpg`, `${STUDENT}/used-thumb.jpg`)
+
+      assertEquals(await orphans(db), [])
+    }))
+
+  await t.step("returns a deleted post's photo and thumbnail", () =>
+    withDb(async (db) => {
+      const { locationId } = await seed(db)
+      await upload(db, 'post-photos', `${STUDENT}/gone.jpg`, 48)
+      await upload(db, 'post-photos', `${STUDENT}/gone-thumb.jpg`, 47)
+      const postId = await postWithPhoto(db, locationId, `${STUDENT}/gone.jpg`, `${STUDENT}/gone-thumb.jpg`)
+
+      await db.query(`delete from public.post where post_id = $1`, [postId])
+      assertEquals(await orphans(db), [`post-photos/${STUDENT}/gone.jpg`, `post-photos/${STUDENT}/gone-thumb.jpg`])
     }))
 
   await t.step('never returns files uploaded in the last 24 hours', () =>
