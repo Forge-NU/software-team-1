@@ -241,7 +241,7 @@ export default function SavedScreen({ onOpenSpot, onFindSpots }: SavedScreenProp
 
       <View className="gap-lg px-gutter pt-lg">
         {body}
-        <Button label="Find more spots" variant="secondary" onPress={onFindSpots} />
+        <Button label="Find more spots" onPress={onFindSpots} />
       </View>
     </ScrollView>
   );

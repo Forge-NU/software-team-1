@@ -1,11 +1,9 @@
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,6 +16,7 @@ import ReportPostSheet from '../components/spot/ReportPostSheet';
 import SaveButton from '../components/spot/SaveButton';
 import SpotCover, { COVER_OVERLAP } from '../components/spot/SpotCover';
 import StatusBox from '../components/spot/StatusBox';
+import { Button } from '@/components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useSpotAddress } from '../hooks/useSpotAddress';
 import { useSpotBookmark } from '../hooks/useSpotBookmark';
@@ -89,14 +88,7 @@ export default function SpotDetailScreen({
           Spot not found
         </Text>
 
-        <Pressable
-          onPress={onBack}
-          style={styles.primaryButton}
-        >
-          <Text style={styles.primaryButtonText}>
-            Go Back
-          </Text>
-        </Pressable>
+        <Button label="Go Back" onPress={onBack} />
       </View>
     );
   }
@@ -198,16 +190,10 @@ export default function SpotDetailScreen({
           { paddingBottom: spacing.sm + bottom },
         ]}
       >
-        <TouchableOpacity
+        <Button
+          label="Check in"
           onPress={() => onCheckIn(locationId, location.name)}
-          activeOpacity={0.85}
-          accessibilityRole="button"
-          style={styles.checkInButton}
-        >
-          <Text style={styles.checkInText}>
-            Check in
-          </Text>
-        </TouchableOpacity>
+        />
       </View>
     </View>
   );
@@ -229,16 +215,6 @@ const styles = StyleSheet.create({
     ...typography.title,
     color: colors.textPrimary,
     marginBottom: spacing.md,
-  },
-  primaryButton: {
-    backgroundColor: colors.primaryDark,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    borderRadius: radius.lg,
-  },
-  primaryButtonText: {
-    ...typography.bodyStrong,
-    color: colors.textOnPrimary,
   },
   loadingText: {
     ...typography.body,
@@ -282,15 +258,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderTopWidth: 1,
     borderTopColor: colors.border,
-  },
-  checkInButton: {
-    backgroundColor: colors.primaryDark,
-    borderRadius: radius.lg,
-    paddingVertical: spacing.md,
-    alignItems: 'center',
-  },
-  checkInText: {
-    ...typography.bodyStrong,
-    color: colors.textOnPrimary,
   },
 });

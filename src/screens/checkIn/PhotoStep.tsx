@@ -5,9 +5,7 @@ import * as ImagePicker from 'expo-image-picker'
 import { Feather } from '@expo/vector-icons'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { MAX_CHECK_IN_PHOTOS, photoCount, type CheckInPhoto } from '../../lib/checkInPhotos'
-import Button from '../../components/Button'
-// The design system's full-width button (Figma "BtnBlock"); the older Button above is kept for "Allow camera"
-import { Button as BlockButton } from '../../components/ui'
+import { Button } from '../../components/ui'
 import PhotoStrip from '../../components/PhotoStrip'
 import { useHeaderOverlap } from '../../hooks/useHeaderOverlap'
 import { colors, layout, radius, spacing, typography } from '../../theme'
@@ -111,7 +109,7 @@ export default function PhotoStep({ spotName, photos, onAdd, onRemove, onNext }:
               <Text style={styles.permissionText}>
                 Spotted needs your camera to take check-in photos. You can also choose one from your library.
               </Text>
-              <Button label="Allow camera" onPress={requestPermission} />
+              <Button label="Allow camera" onPress={requestPermission} className="self-stretch" />
             </View>
           )}
           {preview && (
@@ -176,8 +174,8 @@ export default function PhotoStep({ spotName, photos, onAdd, onRemove, onNext }:
       </View>
       <View style={styles.footer}>
         {photos.length > 0 ? (
-          // Solid primary button, same look as the next step's "Post update"
-          <BlockButton
+          // Spotted primary CTA, same look as the next step's "Post update"
+          <Button
             label={`Next · ${photoCount(photos.length)}`}
             accessibilityHint="Goes to the conditions step"
             onPress={() => {

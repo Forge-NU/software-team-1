@@ -1,6 +1,5 @@
 import React from 'react'
 import {
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -8,7 +7,6 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from 'react-native'
 import { Feather } from '@expo/vector-icons'
@@ -21,6 +19,7 @@ import {
 } from '../../lib/checkIn'
 import { photoCount } from '../../lib/checkInPhotos'
 import PhotoStrip from '../../components/PhotoStrip'
+import { Button } from '@/components/ui'
 import { colors, layout, radius, spacing, typography } from '../../theme'
 
 const MAX_NOTE_LENGTH = 140
@@ -157,18 +156,13 @@ export default function DetailsStep(props: DetailsStepProps) {
           </View>
         )}
 
-        {/* Same look as the spot page's Check in button */}
-        <TouchableOpacity
+        {/* Same spotted primary CTA as the spot page's Check in button */}
+        <Button
+          label={buttonLabel}
           onPress={onSubmit}
-          disabled={!ready || submitting}
-          activeOpacity={0.85}
-          accessibilityRole="button"
-          accessibilityState={{ disabled: !ready || submitting, busy: submitting }}
-          style={[styles.postButton, (!ready || submitting) && styles.postButtonDisabled]}
-        >
-          {submitting && <ActivityIndicator size="small" color={colors.textOnPrimary} />}
-          <Text style={styles.postButtonText}>{buttonLabel}</Text>
-        </TouchableOpacity>
+          loading={submitting}
+          disabled={!ready}
+        />
         {!ready && !submitting && (
           <Text style={styles.readyHint}>Pick how crowded and how noisy it is to post.</Text>
         )}
@@ -262,16 +256,5 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   progressFill: { height: '100%', backgroundColor: colors.primaryDark },
-  postButton: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: spacing.xs,
-    backgroundColor: colors.primaryDark,
-    borderRadius: radius.lg,
-    paddingVertical: spacing.md,
-  },
-  postButtonDisabled: { opacity: 0.5 },
-  postButtonText: { ...typography.bodyStrong, color: colors.textOnPrimary },
   readyHint: { ...typography.caption, color: colors.textSecondary, textAlign: 'center', marginTop: spacing.xs },
 })

@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { colors, fontFamily } from '@/theme';
+import { colors, fontFamily, radius } from '@/theme';
 
 import { Text } from './Text';
 
@@ -65,7 +65,8 @@ const SPOTS = [
 const CANVAS = { w: 360, h: 112 } as const;
 const SHADOW_REST = 5;
 const SHADOW_PRESSED = 2;
-const BUTTON_RADIUS = 26;
+/** Same corner radius as outline/secondary (`rounded-lg` → radius.lg). */
+const BUTTON_RADIUS = radius.lg;
 /** App action-button height (thinner chrome); spots still use the big-design SVG blobs. */
 const FACE_HEIGHT = 52;
 
