@@ -24,7 +24,7 @@ export function DisplayNamePrompt() {
       profile?.displayName === "Student" &&
       dismissed !== userId,
   );
-  
+
   console.log("DisplayNamePrompt debug:", {
     userId,
     profileUserId: profile?.userId,

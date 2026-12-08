@@ -34,6 +34,7 @@
       "expo-font",
       "expo-splash-screen",
       "expo-status-bar",
+      "expo-notifications",
       "expo-localization",
       [
         "expo-location",

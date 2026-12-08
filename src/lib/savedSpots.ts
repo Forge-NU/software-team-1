@@ -2,7 +2,10 @@ import { withSignedPhotoUrls } from './posts'
 import { supabase } from './supabase'
 import { type SavedSpot, type SavedSpotRow, toSavedSpots } from './savedSpotRows'
 
-export type { SavedSpot } from './savedSpotRows'
+export type { SavedSpot } from "./savedSpotRows";
+
+const PHOTO_BUCKET = "post-photos";
+const SIGNED_URL_SECONDS = 60 * 60;
 
 const SAVED_SELECT = `
   created_at,
@@ -14,35 +17,60 @@ const SAVED_SELECT = `
       post_photo ( storage_path, created_at )
     )
   )
-`
+`;
 
 async function currentUserId(): Promise<string> {
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) throw new Error('Sign in to save spots.')
-  return user.id
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    throw new Error("Sign in to save spots.");
+  }
+
+  return user.id;
 }
 
-/** Bookmarks a spot. Saving one that's already saved is a no-op, not an error. */
-export async function saveSpot(locationId: number): Promise<void> {
-  const userId = await currentUserId()
+/**
+ * Bookmarks a spot.
+ * Saving an already saved spot is a no-op.
+ */
+export async function saveSpot(
+  locationId: number,
+): Promise<void> {
+  const userId = await currentUserId();
+
   const { error } = await supabase
-    .from('saved_spot')
+    .from("saved_spot")
     .upsert(
-      { user_id: userId, location_id: locationId },
-      { onConflict: 'user_id,location_id', ignoreDuplicates: true },
-    )
-  if (error) throw error
+      {
+        user_id: userId,
+        location_id: locationId,
+      },
+      {
+        onConflict: "user_id,location_id",
+        ignoreDuplicates: true,
+      },
+    );
+
+  if (error) throw error;
 }
 
-/** Removes a bookmark. Removing one that isn't saved is a no-op. */
-export async function unsaveSpot(locationId: number): Promise<void> {
-  const userId = await currentUserId()
+/**
+ * Removes a bookmark.
+ */
+export async function unsaveSpot(
+  locationId: number,
+): Promise<void> {
+  const userId = await currentUserId();
+
   const { error } = await supabase
-    .from('saved_spot')
+    .from("saved_spot")
     .delete()
-    .eq('user_id', userId)
-    .eq('location_id', locationId)
-  if (error) throw error
+    .eq("user_id", userId)
+    .eq("location_id", locationId);
+
+  if (error) throw error;
 }
 
 /**
@@ -50,10 +78,13 @@ export async function unsaveSpot(locationId: number): Promise<void> {
  * report, that report's time (freshness) and its newest photo.
  * One query, plus one request to sign the photos, however many spots.
  */
-export async function listSavedSpots(now: Date = new Date()): Promise<SavedSpot[]> {
-  const userId = await currentUserId()
+export async function listSavedSpots(
+  now: Date = new Date(),
+): Promise<SavedSpot[]> {
+  const userId = await currentUserId();
+
   const { data, error } = await supabase
-    .from('saved_spot')
+    .from("saved_spot")
     .select(SAVED_SELECT)
     .eq('user_id', userId)
     .order('created_at', { ascending: false })
@@ -73,14 +104,24 @@ export async function listSavedSpots(now: Date = new Date()): Promise<SavedSpot[
   }
 }
 
-/** Whether the user has saved this spot, for the bookmark button's state. */
-export async function isSpotSaved(locationId: number): Promise<boolean> {
-  const userId = await currentUserId()
+/**
+ * Whether the current user has saved a location.
+ */
+export async function isSpotSaved(
+  locationId: number,
+): Promise<boolean> {
+  const userId = await currentUserId();
+
   const { count, error } = await supabase
-    .from('saved_spot')
-    .select('location_id', { count: 'exact', head: true })
-    .eq('user_id', userId)
-    .eq('location_id', locationId)
-  if (error) throw error
-  return (count ?? 0) > 0
+    .from("saved_spot")
+    .select("location_id", {
+      count: "exact",
+      head: true,
+    })
+    .eq("user_id", userId)
+    .eq("location_id", locationId);
+
+  if (error) throw error;
+
+  return (count ?? 0) > 0;
 }

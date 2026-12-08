@@ -150,9 +150,10 @@ export function FeedCard({ post, onPress, onPressAuthor, onVote, isOwnPost = fal
 
         <View className="flex-row items-center gap-md">
           <View className="h-[112px] w-[56%] overflow-hidden rounded-lg bg-primaryLight">
-            {post.photo_url ? (
+            {/* The thumbnail is enough at this size; falls back to the full photo */}
+            {post.thumb_url || post.photo_url ? (
               <Image
-                source={{ uri: post.photo_url }}
+                source={{ uri: post.thumb_url || post.photo_url }}
                 className="h-full w-full"
                 resizeMode="cover"
                 accessibilityIgnoresInvertColors
