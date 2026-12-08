@@ -1,200 +1,297 @@
-import React, { useCallback, useRef, useState } from 'react'
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
-import { Feather } from '@expo/vector-icons'
-import { useFocusEffect } from 'expo-router'
+import { useCallback, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, FlatList, Platform, Pressable, RefreshControl, View } from 'react-native';
+import { Feather } from '@expo/vector-icons';
+import { useFocusEffect } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import AvatarViewer from '../components/profile/AvatarViewer'
-import CheckInCard from '../components/profile/CheckInCard'
-import FriendButton from '../components/friends/FriendButton'
-import { Avatar } from '../components/ui'
-import StatTiles from '../components/StatTiles'
-import { getUserCheckIns, getUserProfile } from '../lib/friends'
-import type { FeedCursor } from '../lib/posts'
-import type { CheckIn, FriendStatus, PublicProfile } from '../types/profile'
-import { colors, layout, radius, spacing, typography } from '../theme'
+import { BrandBand, bandContentTop } from '@/components/BrandBand';
+import { FEED_CARD_SHADOW, FeedCard } from '@/components/feed/FeedCard';
+import FriendButton from '@/components/friends/FriendButton';
+import AvatarViewer from '@/components/profile/AvatarViewer';
+import { Avatar, Button, Text } from '@/components/ui';
+import { useAuth } from '@/context/AuthContext';
+import { useNow } from '@/hooks/useNow';
+import { getUserProfile } from '@/lib/friends';
+import { getCampusFeed, type FeedCursor, type FeedPost } from '@/lib/posts';
+import { setVote, toggleVote } from '@/lib/votes';
+import { colors, spacing } from '@/theme';
+import type { FriendStatus, PublicProfile } from '@/types/profile';
 
 export interface UserProfileScreenProps {
-  userId: string
-  onOpenSpot: (locationId: number) => void
-  /** Lets the route show the person's name in the header once it's known. */
-  onLoaded?: (profile: PublicProfile) => void
+  userId: string;
+  onBack: () => void;
+  onOpenSpot: (locationId: number) => void;
 }
+
+const AVATAR_SIZE = 96;
+/** How far the avatar and the Follow button reach up over the band. */
+const OVERLAP = AVATAR_SIZE / 2;
 
 const STATUS_NOTES: Partial<Record<FriendStatus, (name: string) => string>> = {
   requested: (name) => `Request sent. You’ll be friends once ${name} adds you back.`,
   incoming: (name) => `${name} wants to be friends.`,
-}
+};
 
 // Moving into or out of 'friends' changes their friend count by one
 function friendCountAfter(profile: PublicProfile, next: FriendStatus) {
-  if (next === 'friends' && profile.status !== 'friends') return profile.friendCount + 1
-  if (next !== 'friends' && profile.status === 'friends') return profile.friendCount - 1
-  return profile.friendCount
+  if (next === 'friends' && profile.status !== 'friends') return profile.friendCount + 1;
+  if (next !== 'friends' && profile.status === 'friends') return profile.friendCount - 1;
+  return profile.friendCount;
 }
 
-export default function UserProfileScreen({ userId, onOpenSpot, onLoaded }: UserProfileScreenProps) {
-  const [profile, setProfile] = useState<PublicProfile | null>(null)
-  const [notFound, setNotFound] = useState(false)
-  const [loadFailed, setLoadFailed] = useState(false)
-  const [viewingAvatar, setViewingAvatar] = useState(false)
+function Stat({ value, label }: { value: number; label: string }) {
+  return (
+    <View className="flex-1 items-center py-md" accessible accessibilityLabel={`${value} ${label}`}>
+      <Text variant="title">{value}</Text>
+      <Text variant="caption" color="textSecondary">
+        {label}
+      </Text>
+    </View>
+  );
+}
 
-  const [checkIns, setCheckIns] = useState<CheckIn[]>([])
-  const [nextCursor, setNextCursor] = useState<FeedCursor | null>(null)
-  const [loadingMore, setLoadingMore] = useState(false)
-  const [refreshing, setRefreshing] = useState(false)
-  const hasLoaded = useRef(false)
+/**
+ * Someone else's profile: the Profile tab's header band with a back button, their picture and About Me,
+ * a Follow-style friend button, post and friend counts, then their posts as the same cards the Feed uses.
+ */
+export default function UserProfileScreen({ userId, onBack, onOpenSpot }: UserProfileScreenProps) {
+  const [profile, setProfile] = useState<PublicProfile | null>(null);
+  const [notFound, setNotFound] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [viewingAvatar, setViewingAvatar] = useState(false);
+
+  const [posts, setPosts] = useState<FeedPost[]>([]);
+  const [cursor, setCursor] = useState<FeedCursor | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const hasLoaded = useRef(false);
+
+  const { session } = useAuth();
+  const currentUserId = session?.user.id ?? null;
+  const now = useNow();
+  const { top, bottom } = useSafeAreaInsets();
+  const tabBarOverlap = Platform.OS === 'ios' ? bottom : 0;
 
   const load = useCallback(
     async ({ showSpinner = false }: { showSpinner?: boolean } = {}) => {
-      if (showSpinner) setRefreshing(true)
+      if (showSpinner) setRefreshing(true);
       try {
-        const [nextProfile, page] = await Promise.all([getUserProfile(userId), getUserCheckIns(userId)])
-        setNotFound(nextProfile === null)
-        setProfile(nextProfile)
-        if (nextProfile) onLoaded?.(nextProfile)
-        setCheckIns(page.checkIns)
-        setNextCursor(page.nextCursor)
-        setLoadFailed(false)
+        const [nextProfile, page] = await Promise.all([
+          getUserProfile(userId),
+          getCampusFeed({ authorId: userId }),
+        ]);
+        setNotFound(nextProfile === null);
+        setProfile(nextProfile);
+        setPosts(page.posts);
+        setCursor(page.nextCursor);
+        setLoadFailed(false);
       } catch {
-        if (!hasLoaded.current || showSpinner) setLoadFailed(true)
+        // A quiet refresh keeps what's shown; only say so if nothing is, or the user asked
+        if (!hasLoaded.current || showSpinner) setLoadFailed(true);
       } finally {
-        hasLoaded.current = true
-        setRefreshing(false)
+        hasLoaded.current = true;
+        setRefreshing(false);
       }
     },
-    [userId, onLoaded],
-  )
+    [userId],
+  );
 
   useFocusEffect(
     useCallback(() => {
-      load()
+      load();
     }, [load]),
-  )
+  );
 
   const loadMore = async () => {
-    if (!nextCursor || loadingMore) return
-    setLoadingMore(true)
+    if (!cursor || loadingMore || refreshing) return;
+    setLoadingMore(true);
     try {
-      const page = await getUserCheckIns(userId, { cursor: nextCursor })
-      setCheckIns((current) => [...current, ...page.checkIns])
-      setNextCursor(page.nextCursor)
+      const page = await getCampusFeed({ authorId: userId, cursor });
+      setPosts((current) => {
+        const seen = new Set(current.map((post) => post.post_id));
+        return [...current, ...page.posts.filter((post) => !seen.has(post.post_id))];
+      });
+      setCursor(page.nextCursor);
     } catch {
       // Scrolling to the end again retries
     } finally {
-      setLoadingMore(false)
+      setLoadingMore(false);
     }
-  }
+  };
+
+  /** Shows the new counts right away, then saves. If saving fails, only this post goes back. */
+  const vote = async (postId: number, selected: 1 | -1) => {
+    const post = posts.find((item) => item.post_id === postId);
+    if (!post) return;
+
+    const previous = post.votes;
+    const next = toggleVote(previous, selected);
+    setPosts((current) => current.map((item) => (item.post_id === postId ? { ...item, votes: next.votes } : item)));
+
+    try {
+      await setVote(postId, next.value);
+    } catch (err) {
+      console.error('Could not save vote:', err);
+      setPosts((current) => current.map((item) => (item.post_id === postId ? { ...item, votes: previous } : item)));
+      Alert.alert('Vote not saved', 'Please try voting again.');
+    }
+  };
 
   const changeStatus = (next: FriendStatus) =>
-    setProfile((current) => (current ? { ...current, status: next, friendCount: friendCountAfter(current, next) } : current))
+    setProfile((current) => (current ? { ...current, status: next, friendCount: friendCountAfter(current, next) } : current));
+
+  const backButton = (
+    <Pressable
+      onPress={onBack}
+      hitSlop={4}
+      accessibilityRole="button"
+      accessibilityLabel="Back"
+      className="absolute h-[44px] w-[44px] items-center justify-center rounded-pill bg-surface active:opacity-70"
+      style={{ left: spacing.md, top: bandContentTop(top) + spacing.xs, ...FEED_CARD_SHADOW }}
+    >
+      <Feather name="chevron-left" size={24} color={colors.primaryDark} />
+    </Pressable>
+  );
 
   if (!profile) {
     return (
-      <View style={styles.center}>
-        {notFound ? (
-          <>
-            <Feather name="user-x" size={28} color={colors.textSecondary} />
-            <Text style={styles.emptyTitle}>This account no longer exists</Text>
-          </>
-        ) : loadFailed && !refreshing ? (
-          // No list yet, so there's nothing to pull down on: retry with a button instead
-          <>
-            <Text style={styles.errorText}>Couldn't load this profile.</Text>
-            <Pressable
-              style={styles.retryButton}
-              onPress={() => load({ showSpinner: true })}
-              accessibilityRole="button"
-            >
-              <Text style={styles.retryText}>Try again</Text>
-            </Pressable>
-          </>
-        ) : (
-          <ActivityIndicator color={colors.primaryDark} />
-        )}
+      <View className="flex-1 bg-background">
+        <BrandBand title="" style={{ paddingBottom: spacing.xl }} />
+        {backButton}
+        <View className="flex-1 items-center justify-center gap-xs p-xl">
+          {notFound ? (
+            <>
+              <Feather name="user-x" size={28} color={colors.textSecondary} />
+              <Text variant="bodyStrong">This account no longer exists</Text>
+            </>
+          ) : loadFailed && !refreshing ? (
+            // No list yet, so there's nothing to pull down on: retry with a button instead
+            <>
+              <Text variant="caption" color="danger">
+                Couldn't load this profile.
+              </Text>
+              <Button label="Try again" variant="secondary" onPress={() => load({ showSpinner: true })} />
+            </>
+          ) : (
+            <ActivityIndicator color={colors.primaryDark} />
+          )}
+        </View>
       </View>
-    )
+    );
   }
 
-  const memberSince = new Date(profile.memberSince).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
-  const note = STATUS_NOTES[profile.status]?.(profile.name)
+  const joined = new Date(profile.memberSince).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  const note = STATUS_NOTES[profile.status]?.(profile.name);
 
   const header = (
-    <View>
-      <View style={styles.identity}>
-        {/* Tap to see the picture full size. Just their initial has nothing to open. */}
-        {profile.avatarUrl ? (
+    <View className="pb-md">
+      <BrandBand title="" style={{ paddingBottom: OVERLAP + spacing.lg }} />
+      {backButton}
+
+      <View className="px-gutter" style={{ marginTop: -OVERLAP }}>
+        {/* Picture on the left, friend button on the right, both straddling the band's bottom edge */}
+        <View className="flex-row items-end justify-between">
+          {/* Tap to see the picture full size. Just their initial has nothing to open. */}
           <Pressable
             onPress={() => setViewingAvatar(true)}
-            accessibilityRole="imagebutton"
-            accessibilityLabel={`${profile.name}'s profile picture`}
-            accessibilityHint="Opens it full screen"
+            disabled={!profile.avatarUrl}
+            accessibilityRole={profile.avatarUrl ? 'imagebutton' : undefined}
+            accessibilityLabel={profile.avatarUrl ? `${profile.name}'s profile picture` : undefined}
+            accessibilityHint={profile.avatarUrl ? 'Opens it full screen' : undefined}
+            className="rounded-pill border-4 border-background bg-background"
           >
-            <Avatar name={profile.name} uri={profile.avatarUrl} size={72} />
+            <Avatar name={profile.name} uri={profile.avatarUrl} size={AVATAR_SIZE} />
           </Pressable>
-        ) : (
-          <Avatar name={profile.name} uri={null} size={72} />
-        )}
-        <View style={styles.flex}>
-          <Text style={styles.name} numberOfLines={2}>
+          {profile.status !== 'self' && (
+            <View className="min-w-[140px] flex-row pb-xs" style={{ minHeight: 44 }}>
+              <FriendButton
+                userId={profile.userId}
+                name={profile.name}
+                status={profile.status}
+                onChange={changeStatus}
+                size="full"
+              />
+            </View>
+          )}
+        </View>
+
+        <View className="gap-xs pt-sm">
+          <Text variant="title" numberOfLines={2}>
             {profile.name}
           </Text>
-          <Text style={styles.since}>Member since {memberSince}</Text>
+          {profile.bio ? <Text variant="body">{profile.bio}</Text> : null}
+          <View className="flex-row items-center gap-xxs">
+            <Feather name="calendar" size={14} color={colors.textSecondary} />
+            <Text variant="bodySmall" color="textSecondary">
+              Joined {joined}
+            </Text>
+          </View>
+          {note ? (
+            <Text variant="caption" color="textSecondary">
+              {note}
+            </Text>
+          ) : null}
         </View>
-      </View>
 
-      <View style={styles.stats}>
-        <StatTiles
-          stats={[
-            { label: profile.updateCount === 1 ? 'Update' : 'Updates', value: profile.updateCount },
-            { label: profile.friendCount === 1 ? 'Friend' : 'Friends', value: profile.friendCount },
-          ]}
-        />
-      </View>
-
-      {profile.status !== 'self' && (
-        <View style={styles.actionRow}>
-          <FriendButton
-            userId={profile.userId}
-            name={profile.name}
-            status={profile.status}
-            onChange={changeStatus}
-            size="full"
-          />
+        {/* Posts and friends, side by side in one card with a divider */}
+        <View className="mt-md flex-row rounded-xxl bg-surface" style={FEED_CARD_SHADOW}>
+          <Stat value={profile.updateCount} label={profile.updateCount === 1 ? 'Post' : 'Posts'} />
+          <View className="my-md w-px bg-border" />
+          <Stat value={profile.friendCount} label={profile.friendCount === 1 ? 'Friend' : 'Friends'} />
         </View>
-      )}
-      {note && <Text style={styles.note}>{note}</Text>}
 
-      <Text style={styles.sectionTitle}>Recent updates</Text>
-      {loadFailed && <Text style={styles.errorText}>Couldn't refresh this profile. Pull down to try again.</Text>}
+        {loadFailed ? (
+          <Text variant="caption" color="danger" className="pt-sm text-center">
+            Couldn't refresh this profile. Pull down to try again.
+          </Text>
+        ) : null}
+      </View>
     </View>
-  )
+  );
 
   return (
-    <View style={styles.screen}>
+    <View className="flex-1 bg-background">
       <FlatList
-        style={styles.flex}
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={styles.content}
-        data={checkIns}
-        keyExtractor={(item) => item.postId}
+        className="flex-1"
+        data={posts}
+        keyExtractor={(post) => String(post.post_id)}
+        renderItem={({ item }) => (
+          <View className="px-gutter">
+            <FeedCard
+              post={item}
+              onPress={onOpenSpot}
+              onVote={vote}
+              isOwnPost={currentUserId !== null && item.user_id === currentUserId}
+              now={now}
+            />
+          </View>
+        )}
         ListHeaderComponent={header}
         ListEmptyComponent={
-          <View style={[styles.card, styles.empty]}>
-            <Text style={styles.emptyTitle}>No updates yet</Text>
-            <Text style={styles.emptyBody}>{profile.name} hasn’t checked in anywhere yet.</Text>
+          <View className="mx-gutter items-center gap-xxs rounded-xl border border-border bg-surface p-lg">
+            <Text variant="bodyStrong">No posts yet</Text>
+            <Text variant="bodySmall" color="textSecondary" className="text-center">
+              {profile.name} hasn’t checked in anywhere yet.
+            </Text>
           </View>
         }
         ListFooterComponent={
-          loadingMore ? <ActivityIndicator style={styles.spinner} color={colors.primaryDark} /> : undefined
+          <View className="px-gutter py-lg">{loadingMore ? <ActivityIndicator color={colors.primaryDark} /> : null}</View>
         }
+        ItemSeparatorComponent={() => <View className="h-md" />}
+        contentContainerStyle={{ paddingBottom: tabBarOverlap }}
+        scrollIndicatorInsets={{ bottom: tabBarOverlap }}
         onEndReached={loadMore}
         onEndReachedThreshold={0.5}
-        refreshing={refreshing}
-        onRefresh={() => load({ showSpinner: true })}
-        ItemSeparatorComponent={() => <View style={styles.separator} />}
-        renderItem={({ item }) => (
-          <CheckInCard checkIn={item} onPress={() => onOpenSpot(item.locationId)} />
-        )}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => load({ showSpinner: true })}
+            tintColor={colors.primaryDark}
+            // Below the status bar, since the band draws under it
+            progressViewOffset={top}
+          />
+        }
       />
       <AvatarViewer
         name={profile.name}
@@ -202,52 +299,5 @@ export default function UserProfileScreen({ userId, onOpenSpot, onLoaded }: User
         onClose={() => setViewingAvatar(false)}
       />
     </View>
-  )
+  );
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  flex: { flex: 1 },
-  content: {
-    paddingHorizontal: layout.screenPaddingHorizontal,
-    paddingTop: spacing.xl,
-    paddingBottom: spacing.xl * 2,
-  },
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.xs,
-    padding: spacing.xl,
-    backgroundColor: colors.background,
-  },
-  spinner: { marginTop: spacing.md },
-  separator: { height: spacing.sm },
-  card: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-  },
-
-  identity: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  name: { ...typography.title, color: colors.textPrimary },
-  since: { ...typography.bodySmall, color: colors.textSecondary, marginTop: spacing.xxs },
-  stats: { marginTop: spacing.lg },
-  actionRow: { flexDirection: 'row', marginTop: spacing.md },
-  note: { ...typography.caption, color: colors.textSecondary, textAlign: 'center', marginTop: spacing.xs },
-  sectionTitle: { ...typography.heading, color: colors.textPrimary, marginTop: spacing.xl, marginBottom: spacing.sm },
-  errorText: { ...typography.caption, color: colors.danger, marginBottom: spacing.xs, textAlign: 'center' },
-  retryButton: {
-    backgroundColor: colors.primaryLight,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.pill,
-    marginTop: spacing.xs,
-  },
-  retryText: { ...typography.bodyStrong, color: colors.primaryDark },
-
-  empty: { alignItems: 'center', paddingVertical: spacing.xl, paddingHorizontal: spacing.md },
-  emptyTitle: { ...typography.bodyStrong, color: colors.textPrimary },
-  emptyBody: { ...typography.bodySmall, color: colors.textSecondary, textAlign: 'center', marginTop: spacing.xxs },
-})

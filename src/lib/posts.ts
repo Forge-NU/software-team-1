@@ -479,6 +479,8 @@ export interface FeedOptions {
   savedOnly?: boolean;
   /** Only posts by your friends (people who added you back). Defaults to false. */
   friendsOnly?: boolean;
+  /** Only this user's posts (their profile). Leave off for everyone's. */
+  authorId?: string;
 }
 
 interface FeedRow {
@@ -542,6 +544,8 @@ export async function getCampusFeed(
       p_saved_only: options.savedOnly ?? false,
       // Only sent when on, so All posts still works against a database without the friends migration
       ...(options.friendsOnly ? { p_friends_only: true } : {}),
+      // Same for the author filter, which comes with the user profile migration
+      ...(options.authorId ? { p_author_id: options.authorId } : {}),
     },
   );
 
