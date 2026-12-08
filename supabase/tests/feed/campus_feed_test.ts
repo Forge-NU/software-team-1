@@ -66,13 +66,14 @@ async function addPost(
 const feed = (
   db: Db,
   actor: string | null,
-  opts: { before?: Cursor; limit?: number; savedOnly?: boolean } = {},
+  opts: { before?: Cursor; limit?: number; savedOnly?: boolean; friendsOnly?: boolean } = {},
 ) =>
-  db.as(actor).query<FeedRow>('select * from public.get_campus_feed($1, $2, $3, $4)', [
+  db.as(actor).query<FeedRow>('select * from public.get_campus_feed($1, $2, $3, $4, $5)', [
     opts.before?.createdAt ?? null,
     opts.before?.postId ?? null,
     opts.limit ?? 20,
     opts.savedOnly ?? false,
+    opts.friendsOnly ?? false,
   ])
 
 const ids = (rows: FeedRow[]) => rows.map((r) => Number(r.post_id))
@@ -216,6 +217,30 @@ Deno.test('get_campus_feed', async (t) => {
 
       assertEquals(ids(await feed(db, STUDENT, { savedOnly: true })), [saved.postId])
       assertEquals(ids(await feed(db, OTHER_STUDENT, { savedOnly: true })), [])
+    }))
+
+  await t.step('friendsOnly returns only posts by mutual friends, not your own or pending requests', () =>
+    withDb(async (db) => {
+      const { locationId } = await seed(db)
+      const mine = await addPost(db, { userId: STUDENT, locationId, minute: 1 })
+      const theirs = await addPost(db, { userId: OTHER_STUDENT, locationId, minute: 2 })
+      const addsFriend = (from: string, to: string) =>
+        db.query('insert into public.follow (follower_id, following_id) values ($1, $2)', [from, to])
+
+      // Not friends yet: nothing.
+      assertEquals(ids(await feed(db, STUDENT, { friendsOnly: true })), [])
+
+      // STUDENT sent a request that wasn't accepted: still nothing.
+      await addsFriend(STUDENT, OTHER_STUDENT)
+      assertEquals(ids(await feed(db, STUDENT, { friendsOnly: true })), [])
+
+      // Accepted: each sees the other's posts, never their own.
+      await addsFriend(OTHER_STUDENT, STUDENT)
+      assertEquals(ids(await feed(db, STUDENT, { friendsOnly: true })), [theirs.postId])
+      assertEquals(ids(await feed(db, OTHER_STUDENT, { friendsOnly: true })), [mine.postId])
+
+      // The default still shows everyone.
+      assertEquals(ids(await feed(db, STUDENT)), [theirs.postId, mine.postId])
     }))
 
   await t.step('the feed query uses the new index', () =>

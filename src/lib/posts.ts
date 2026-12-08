@@ -477,6 +477,8 @@ export interface FeedOptions {
   /** Posts per page, 1 to 100. Defaults to 20. */
   limit?: number;
   savedOnly?: boolean;
+  /** Only posts by your friends (people who added you back). Defaults to false. */
+  friendsOnly?: boolean;
 }
 
 interface FeedRow {
@@ -500,8 +502,10 @@ interface FeedRow {
 }
 
 /**
- * Recent check-ins across campus, newest first.
+ * Recent check-ins across campus, newest first, for the Feed tab.
  * Returns original photo URLs and thumbnail URLs.
+ * Call it again with `nextCursor` (and the same `friendsOnly`) to load the next page.
+ * Throws on an invalid limit or cursor without calling the database.
  */
 export async function getCampusFeed(
   options: FeedOptions = {},
@@ -536,6 +540,8 @@ export async function getCampusFeed(
       p_before_post_id: cursor?.postId ?? null,
       p_limit: limit,
       p_saved_only: options.savedOnly ?? false,
+      // Only sent when on, so All posts still works against a database without the friends migration
+      ...(options.friendsOnly ? { p_friends_only: true } : {}),
     },
   );
 
