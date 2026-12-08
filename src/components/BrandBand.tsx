@@ -75,8 +75,8 @@ export function BrandBand({ actions, children, decoration, style, variant = 'ban
     { paddingTop: bandContentTop(top) },
     style,
   ])
-  // The fade starts from the band's color, so pulling down shows that color above it
-  const overscrollColor = fade ? colors.primaryLight : bandStyle?.backgroundColor
+  // The fade starts from the brand blue, so pulling down shows that color above it
+  const overscrollColor = fade ? colors.primary : bandStyle?.backgroundColor
   const shownDecoration = decoration === undefined ? (fade ? null : <Skyline />) : decoration
 
   return (
@@ -127,10 +127,10 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: 48,
     overflow: 'hidden',
   },
-  // From the band's blue at the top to the page background at the bottom, so there's no edge
+  // From the brand blue at the top, through the light blue, to the page background at the bottom, so there's no edge
   fadeBand: {
     backgroundColor: 'transparent',
-    backgroundImage: `linear-gradient(to bottom, ${colors.primaryLight}, ${colors.background})`,
+    backgroundImage: `linear-gradient(to bottom, ${colors.primary}, ${colors.primaryLight} 70%, ${colors.background})`,
     borderBottomRightRadius: 0,
     overflow: 'visible',
   },

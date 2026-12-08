@@ -14,6 +14,8 @@ export default function FeedRoute() {
       <FeedScreen
         onOpenSpot={(locationId) => router.push(spotHref('/feed', locationId))}
         onOpenUser={openUser}
+        // Same friend search as Profile's Find friends
+        onFindFriends={() => router.push('/profile/friends?search=1')}
       />
     </>
   );

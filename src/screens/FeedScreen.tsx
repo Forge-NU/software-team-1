@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BrandBand } from '@/components/BrandBand';
 import { FEED_CARD_SHADOW, FeedCard } from '@/components/feed/FeedCard';
 import { FeedHighlights } from '@/components/feed/FeedHighlights';
-import { Text } from '@/components/ui';
+import { Button, Text } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import { useNow } from '@/hooks/useNow';
 import { getCampusFeed, type FeedCursor, type FeedPost } from '@/lib/posts';
@@ -17,6 +17,8 @@ import { colors, spacing } from '@/theme';
 export interface FeedScreenProps {
   onOpenSpot: (locationId: number) => void;
   onOpenUser?: (userId: string) => void;
+  /** Opens friend search; shown as a button when Friends' posts is empty. */
+  onFindFriends?: () => void;
 }
 
 type FeedMode = 'all' | 'friends';
@@ -64,7 +66,7 @@ function FeedModeToggle({ mode, onChange }: { mode: FeedMode; onChange: (mode: F
 }
 
 /** Feed tab: recent check-ins across campus (or just friends'), newest first, paged. */
-export default function FeedScreen({ onOpenSpot, onOpenUser }: FeedScreenProps) {
+export default function FeedScreen({ onOpenSpot, onOpenUser, onFindFriends }: FeedScreenProps) {
   const [mode, setMode] = useState<FeedMode>('all');
   const friendsOnly = mode === 'friends';
   const [posts, setPosts] = useState<FeedPost[]>([]);
@@ -193,7 +195,7 @@ export default function FeedScreen({ onOpenSpot, onOpenUser }: FeedScreenProps) 
   );
 
   const emptyMessage = friendsOnly
-    ? 'No posts from friends yet. Add friends from your profile to see their check-ins here.'
+    ? 'No posts from friends yet. Add friends to see their check-ins here.'
     : 'No check-ins yet. Check in at a spot to get campus started.';
 
   const empty = !loaded ? (
@@ -201,10 +203,13 @@ export default function FeedScreen({ onOpenSpot, onOpenUser }: FeedScreenProps) 
       <ActivityIndicator color={colors.primaryDark} />
     </View>
   ) : (
-    <View className="mx-gutter rounded-xl border border-border bg-surface p-md">
+    <View className="mx-gutter gap-md rounded-xl border border-border bg-surface p-md">
       <Text variant="bodySmall" color="textSecondary">
         {error ?? emptyMessage}
       </Text>
+      {friendsOnly && !error && onFindFriends ? (
+        <Button label="Find friends" variant="secondary" onPress={onFindFriends} />
+      ) : null}
     </View>
   );
 
