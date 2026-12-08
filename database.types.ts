@@ -722,7 +722,7 @@ isOneToOne: false
                            },
 "get_my_profile_stats":
 { Args: Record<PropertyKey, never>; Returns: {
-              "check_in_count": number,"upvote_total": number,"downvote_total": number
+              "check_in_count": number,"downvote_total": number,"upvote_total": number
             }[]
                            },
 "get_user_check_ins":
