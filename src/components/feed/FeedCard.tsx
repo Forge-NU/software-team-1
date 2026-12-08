@@ -116,15 +116,15 @@ export function FeedCard({ post, onPress, onPressAuthor, onVote, isOwnPost = fal
         className="active:opacity-80"
       >
         {/* Photo across the top, crowd pill in its corner like Explore */}
-        <View className="h-[140px] bg-primaryLight">
-          {post.photo_url ? (
-            <Image
-              source={{ uri: post.photo_url }}
-              className="h-full w-full"
-              resizeMode="cover"
-              accessibilityIgnoresInvertColors
-            />
-          ) : null}
+     <View className="h-[140px] bg-primaryLight">
+  {(post.thumb_url || post.photo_url) ? (
+    <Image
+      source={{ uri: post.thumb_url || post.photo_url }}
+      className="h-full w-full"
+      resizeMode="cover"
+      accessibilityIgnoresInvertColors
+    />
+  ) : null}
           <View className="absolute right-sm top-sm">
             <CrowdBadge levelId={post.crowd_level_id} />
           </View>

@@ -365,14 +365,14 @@ isOneToOne: false
                   ]
                 },"post_photo": {
                   Row: {
-                    "created_at": string,"photo_id": number,"post_id": number,"storage_path": string
+                    "created_at": string,"photo_id": number,"post_id": number,"storage_path": string,"thumbnail_path": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"photo_id"?: never,"post_id": number,"storage_path": string
+                    "created_at"?: string,"photo_id"?: never,"post_id": number,"storage_path": string,"thumbnail_path"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"photo_id"?: never,"post_id"?: number,"storage_path"?: string
+                    "created_at"?: string,"photo_id"?: never,"post_id"?: number,"storage_path"?: string,"thumbnail_path"?: string | null
                   }
                   Relationships: [
                     {
@@ -685,6 +685,9 @@ isOneToOne: false
                            },
 "create_post":
 { Args: { "p_caption": string,"p_crowd_level_id": number,"p_location_id": number,"p_noise_level_id": number,"p_photo_paths": (string)[],"p_seating_id": number,"p_wifi_mbps": number }; Returns: number
+                           },
+"create_post_with_thumbnails":
+{ Args: { "p_caption": string,"p_crowd_level_id": number,"p_location_id": number,"p_noise_level_id": number,"p_photo_paths": (string)[],"p_seating_id": number,"p_thumbnail_paths": (string)[],"p_wifi_mbps": number }; Returns: number
                            },
 "friend_count":
 { Args: { "p_user_id": string }; Returns: number

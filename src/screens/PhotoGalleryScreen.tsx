@@ -40,8 +40,10 @@ import { colors, radius, spacing, typography } from '../theme';
 
 interface PhotoGalleryScreenProps {
   locationId: number;
-  /** Photo to open full screen right away, e.g. the one tapped in an update. */
+
+  /** Photo to open full screen right away. */
   initialPhotoId?: number;
+
   onBack: () => void;
 }
 
@@ -109,12 +111,14 @@ export default function PhotoGalleryScreen({
   onBack,
 }: PhotoGalleryScreenProps) {
   const [location, setLocation] = useState<Location | null>(null);
+
   const [photos, setPhotos] = useState<RecentPhoto[]>([]);
   /** The photo open full screen, by its place in `photos`, or null for the carousel. */
   const [viewing, setViewing] = useState<number | null>(null);
   /** The day centred in the carousel. */
   const [current, setCurrent] = useState(0);
   const [loading, setLoading] = useState(true);
+
   const [error, setError] = useState<string | null>(null);
   /** Height between the header and the tab bar, once measured. */
   const [areaHeight, setAreaHeight] = useState(0);
@@ -162,8 +166,14 @@ export default function PhotoGalleryScreen({
       const start = photoData.findIndex((p) => p.photo_id === initialPhotoId);
       if (start >= 0) setViewing(start);
     } catch (err) {
-      console.error('Failed to load photo gallery:', err);
-      setError('Could not load photos. Please try again.');
+      console.error(
+        "Failed to load photo gallery:",
+        err,
+      );
+
+      setError(
+        "Could not load photos. Please try again.",
+      );
     } finally {
       setLoading(false);
     }
@@ -447,7 +457,7 @@ function StackCard({
           style={styles.card}
         >
           <View style={{ height: photoHeight }}>
-            <Image source={{ uri: photo.url }} style={StyleSheet.absoluteFill} />
+            <Image source={{ uri: photo.thumb_url || photo.url }} style={StyleSheet.absoluteFill}/>
             {count > 1 && (
               <View style={[spotStyles.photoBadge, styles.countBadge]}>
                 <Feather name="image" size={12} color={colors.textOnPrimary} />
@@ -577,24 +587,28 @@ const styles = StyleSheet.create({
   dotFar: {
     backgroundColor: colors.border,
   },
+
   centerState: {
     flex: 1,
     padding: spacing.xl,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     backgroundColor: colors.background,
   },
+
   stateTitle: {
     ...typography.title,
     color: colors.textPrimary,
-    textAlign: 'center',
+    textAlign: "center",
   },
+
   stateText: {
     ...typography.bodySmall,
     marginTop: spacing.xs,
     color: colors.textSecondary,
-    textAlign: 'center',
+    textAlign: "center",
   },
+
   button: {
     marginTop: spacing.lg,
     paddingVertical: spacing.sm,
@@ -606,6 +620,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
     padding: spacing.xs,
   },
+
   linkText: {
     ...typography.label,
     color: colors.primaryDark,
