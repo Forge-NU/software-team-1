@@ -1,10 +1,8 @@
-import { useCallback, useState } from 'react';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { spotHref, useOpenUser, type TabBase } from '@/navigation/SpotRoutes';
 import FriendsScreen from '@/screens/FriendsScreen';
 import UserProfileScreen from '@/screens/UserProfileScreen';
-import type { PublicProfile } from '@/types/profile';
 
 /**
  * Someone's profile, shared by every tab that shows people (Profile's friends list, and
@@ -14,16 +12,15 @@ import type { PublicProfile } from '@/types/profile';
 export function UserProfileRoute({ base }: { base: TabBase }) {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const [title, setTitle] = useState('Profile');
-  const onLoaded = useCallback((profile: PublicProfile) => setTitle(profile.name), []);
 
   return (
     <>
-      <Stack.Screen options={{ title }} />
+      {/* The profile draws its own header band, with a back button on it */}
+      <Stack.Screen options={{ headerShown: false }} />
       <UserProfileScreen
         userId={id}
+        onBack={router.back}
         onOpenSpot={(locationId) => router.push(spotHref(base, locationId))}
-        onLoaded={onLoaded}
       />
     </>
   );

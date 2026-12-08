@@ -44,6 +44,8 @@ export interface PublicProfile extends UserSummary {
   memberSince: string
   friendCount: number
   updateCount: number
+  /** About Me. Null when they haven't written one. */
+  bio: string | null
 }
 
 /** One of the user's own posts, as listed on the Profile screen. */
