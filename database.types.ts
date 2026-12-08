@@ -403,6 +403,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"push_token": {
+                  Row: {
+                    "expo_push_token": string,"platform": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "expo_push_token": string,"platform": string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "expo_push_token"?: string,"platform"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "push_token_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["user_id"]
+    }
+                  ]
                 },"saved_spot": {
                   Row: {
                     "created_at": string,"location_id": number,"user_id": string
@@ -423,6 +443,32 @@ isOneToOne: false
       referencedColumns: ["location_id"]
     },{
       foreignKeyName: "saved_spot_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["user_id"]
+    }
+                  ]
+                },"saved_spot_notification_log": {
+                  Row: {
+                    "last_notified_at": string,"location_id": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "last_notified_at"?: string,"location_id": number,"user_id": string
+                  }
+                  Update: {
+                    "last_notified_at"?: string,"location_id"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "saved_spot_notification_log_location_id_fkey"
+      columns: ["location_id"]
+isOneToOne: false
+      referencedRelation: "location"
+      referencedColumns: ["location_id"]
+    },{
+      foreignKeyName: "saved_spot_notification_log_user_id_fkey"
       columns: ["user_id"]
 isOneToOne: false
       referencedRelation: "users"
@@ -631,6 +677,11 @@ isOneToOne: false
                            },
 "check_school_email":
 { Args: { "event": Json }; Returns: Json
+                           },
+"claim_saved_spot_notifications":
+{ Args: { "p_post_id": number }; Returns: {
+              "expo_push_token": string,"recipient_id": string
+            }[]
                            },
 "create_post":
 { Args: { "p_caption": string,"p_crowd_level_id": number,"p_location_id": number,"p_noise_level_id": number,"p_photo_paths": (string)[],"p_seating_id": number,"p_wifi_mbps": number }; Returns: number
