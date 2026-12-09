@@ -62,6 +62,32 @@ Then regenerate the types (below) and commit them with the migration.
 
 `public.users` is the only identity table. `handle_new_user()` creates one row per sign-up, with `name` taken from the sign-up metadata's `name` key (falling back to the neutral name Student). Every other table that belongs to a user references `public.users`, and author names come from `users.name`.
 
+## Auth email / SMTP
+
+Signup and password-reset emails are sent by **Supabase Auth**, not by the Postgres database. The built-in Supabase email service is hard-capped at **2 emails per hour on every plan**. Upgrading the plan does not raise that cap. Custom SMTP (or the Send Email hook) is required before Auth will allow a higher `rate_limit_email_sent`.
+
+### Local
+
+`config.toml` keeps `[local_smtp]` (Inbucket) and does **not** enable `[auth.email.smtp]`. Local Auth email rate limit is `email_sent = 100` under `[auth.rate_limit]`. After changing it, restart with `npx supabase stop && npx supabase start`. Open Inbucket at the Studio mail URL (port `54324` by default) to read confirmation links.
+
+### Hosted (SendGrid)
+
+Do this once on the linked project. Never put the SendGrid API key in the Expo app or in git.
+
+1. In [SendGrid](https://app.sendgrid.com/), create an API key with **Mail Send** only.
+2. Verify a **Single Sender** or (preferred) authenticate a sending domain. Use that address as the Auth From email.
+3. Dashboard → **Authentication → SMTP Settings**: enable custom SMTP.
+   - Host: `smtp.sendgrid.net`
+   - Port: `587`
+   - Username: `apikey`
+   - Password: the SendGrid API key
+   - Sender email: the verified From address
+   - Sender name: `Spotted`
+4. Enabling custom SMTP in the Dashboard sets the email rate limit to **30/hour**. Then open **Authentication → Rate Limits** and set **emails sent** to **100** per hour (adjust as needed).
+5. Smoke-test: sign up with an allowed school address that is **not** only on the org team list, confirm the message arrives (and is not `over_email_send_rate_limit` / unauthorized). Also send one password-reset email.
+
+Until custom SMTP is on, Auth will only deliver to pre-authorized team addresses and stays at 2 emails/hour. For testing without email while SMTP is blocked, use Dashboard → **Authentication → Users → Add user** with auto-confirm — that does not replace SMTP for real signup.
+
 ### Generated types
 
 `database.types.ts` (repo root) is generated from the `public` schema. Don't edit it by hand:
