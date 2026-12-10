@@ -8,8 +8,11 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
+      "bundleIdentifier": "com.forgenu.spotted",
       "supportsTablet": true,
-      "infoPlist": {}
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -20,8 +23,6 @@
       },
       "predictiveBackGestureEnabled": false,
       "permissions": [
-        "android.permission.ACCESS_COARSE_LOCATION",
-        "android.permission.ACCESS_FINE_LOCATION",
         "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.ACCESS_FINE_LOCATION"
       ]
@@ -40,6 +41,19 @@
         "expo-location",
         {
           "locationWhenInUsePermission": "Spotted uses your location to show study spots near you"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Spotted accesses your photos so you can attach them to posts and your profile",
+          "cameraPermission": "Spotted uses your camera so you can take photos of study spots"
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Spotted uses your camera so you can take photos of study spots"
         }
       ]
     ],
