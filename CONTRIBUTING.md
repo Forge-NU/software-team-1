@@ -1,4 +1,4 @@
-# Contributing to [Project Name]
+# Contributing to Spotted
 
 ## Before You Start
 - Every piece of work should have an issue. Open one under **Issues → New Issue** before you start coding — this keeps your PL and the rest of the team in sync on what's being worked on.
@@ -13,8 +13,9 @@
 - Reference the issue your PR closes: include `Closes #12` (or `Fixes #12`) in the PR description so the ticket auto-closes on merge.
 
 ## Code Review
-- Every PR needs at least 1 approval before merging.
+- Post your PR in the spotted-prs forge channel for someone to take a look!
+- Every PR needs at least 1 team member approval and Angel's approval before merging.
 - Reviewers: check for correctness, but also readability — could the next person maintain this?
 
 ## Questions
-Ask in the team Slack channel, or flag it to your Project Lead.
+Ask in the team Slack channel, or flag it to Angel :)
