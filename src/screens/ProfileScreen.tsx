@@ -40,8 +40,6 @@ export interface ProfileScreenProps {
   onSeeAllCheckIns: () => void
   /** Your friends and requests. */
   onOpenFriends: () => void
-  /** The same screen, with the search box focused. */
-  onFindFriends: () => void
   onFindSpot: () => void
   onSignedOut: () => void
 }
@@ -51,7 +49,6 @@ export default function ProfileScreen({
   onOpenSettings,
   onSeeAllCheckIns,
   onOpenFriends,
-  onFindFriends,
   onFindSpot,
   onSignedOut,
 }: ProfileScreenProps) {
@@ -281,15 +278,6 @@ export default function ProfileScreen({
         style={[styles.band, { paddingBottom: BAND_PADDING_BOTTOM + top + spacing.sm - bandContentTop(top) }]}
         actions={
           <>
-            <Pressable
-              onPress={onFindFriends}
-              style={styles.gear}
-              hitSlop={4}
-              accessibilityRole="button"
-              accessibilityLabel="Find friends"
-            >
-              <Feather name="user-plus" size={22} color={colors.primaryDark} />
-            </Pressable>
             <Pressable
               onPress={onOpenSettings}
               style={styles.gear}
