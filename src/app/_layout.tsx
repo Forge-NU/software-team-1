@@ -2,9 +2,10 @@
 import '../../global.css';
 
 import { useEffect } from 'react';
-import { Stack } from 'expo-router';
+import { Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import {
   Afacad_400Regular,
@@ -19,7 +20,7 @@ import { FiltersProvider } from '@/context/FiltersContext';
 import { DisplayNamePrompt } from '@/components/DisplayNamePrompt';
 import { ProfileProvider } from '@/context/ProfileContext';
 import { useWelcomeSeen } from '@/lib/onboarding';
-import { stackScreenOptions } from '@/theme/navigation';
+import { useNavigationTheme, useStackScreenOptions, useThemeVars } from '@/theme';
 
 // Keep the splash screen up until the fonts and saved session are ready
 SplashScreen.preventAutoHideAsync();
@@ -29,18 +30,26 @@ SplashScreen.preventAutoHideAsync();
 const DEV_SKIP_AUTH = __DEV__ && process.env.EXPO_PUBLIC_DEV_SKIP_AUTH === 'true';
 
 export default function RootLayout() {
+  const themeVars = useThemeVars();
+  const navigationTheme = useNavigationTheme();
+
   return (
     // Needed for swipe gestures (e.g. swipe to delete an update)
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <AuthProvider>
-        <ProfileProvider>
-          <FiltersProvider>
-            <RootNavigator />
-            <DisplayNamePrompt />
-            <StatusBar style="dark" />
-          </FiltersProvider>
-        </ProfileProvider>
-      </AuthProvider>
+      {/* Sets the light or dark colors that NativeWind classes read, following the device setting */}
+      <View style={[{ flex: 1 }, themeVars]}>
+        <ThemeProvider value={navigationTheme}>
+          <AuthProvider>
+            <ProfileProvider>
+              <FiltersProvider>
+                <RootNavigator />
+                <DisplayNamePrompt />
+                <StatusBar style="auto" />
+              </FiltersProvider>
+            </ProfileProvider>
+          </AuthProvider>
+        </ThemeProvider>
+      </View>
     </GestureHandlerRootView>
   );
 }
@@ -49,6 +58,7 @@ function RootNavigator() {
   const { isSignedIn: hasSession, isLoading } = useAuth();
   const isSignedIn = hasSession || DEV_SKIP_AUTH;
   const welcomeSeen = useWelcomeSeen();
+  const stackScreenOptions = useStackScreenOptions();
 
   const [fontsLoaded, fontError] = useFonts({
     Afacad_400Regular,

@@ -1,8 +1,8 @@
 import React from 'react'
-import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { Image, Pressable, ScrollView, View } from 'react-native'
 import { Feather } from '@expo/vector-icons'
 import type { CheckInPhoto } from '../lib/checkInPhotos'
-import { colors, radius, spacing } from '../theme'
+import { createStyles, radius, spacing, useColors } from '../theme'
 
 interface PhotoStripProps {
   photos: CheckInPhoto[]
@@ -18,6 +18,8 @@ interface PhotoStripProps {
 
 /** A row of check-in photos that scrolls sideways. */
 export default function PhotoStrip({ photos, onRemove, onPress, selectedUri, size = 76 }: PhotoStripProps) {
+  const styles = useStyles()
+  const colors = useColors()
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
       {photos.map((photo, i) => (
@@ -54,7 +56,7 @@ export default function PhotoStrip({ photos, onRemove, onPress, selectedUri, siz
   )
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   row: { gap: spacing.xs },
   thumb: {
     borderRadius: radius.md,
@@ -74,4 +76,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-})
+}))

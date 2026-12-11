@@ -14,7 +14,7 @@ import { useNow } from '@/hooks/useNow';
 import { getUserProfile } from '@/lib/friends';
 import { getCampusFeed, type FeedCursor, type FeedPost } from '@/lib/posts';
 import { setVote, toggleVote } from '@/lib/votes';
-import { colors, spacing } from '@/theme';
+import { spacing, useColors } from '@/theme';
 import type { FriendStatus, PublicProfile } from '@/types/profile';
 
 export interface UserProfileScreenProps {
@@ -55,6 +55,7 @@ function Stat({ value, label }: { value: number; label: string }) {
  * a Follow-style friend button, post and friend counts, then their posts as the same cards the Feed uses.
  */
 export default function UserProfileScreen({ userId, onBack, onOpenSpot }: UserProfileScreenProps) {
+  const colors = useColors();
   const [profile, setProfile] = useState<PublicProfile | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);

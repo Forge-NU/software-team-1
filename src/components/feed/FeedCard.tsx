@@ -12,7 +12,7 @@ import {
   freshnessStatus,
   type FreshnessStatus,
 } from '@/lib/spotFormat';
-import { colors, type ColorName } from '@/theme';
+import { lightColors, useColors, type ColorName } from '@/theme';
 
 interface FeedCardProps {
   post: FeedPost;
@@ -37,6 +37,7 @@ const FEED_FRESHNESS: Record<FreshnessStatus, { icon: 'check-circle' | 'clock' |
 };
 
 function FeedFreshness({ createdAt, now }: { createdAt: string; now: number }) {
+  const colors = useColors();
   const { icon, color } = FEED_FRESHNESS[freshnessStatus(createdAt, now)];
 
   return (
@@ -51,8 +52,8 @@ function FeedFreshness({ createdAt, now }: { createdAt: string; now: number }) {
 
 // Same colors as the vote buttons on Spot Detail (spot/UpdateCard.tsx)
 const VOTE_STYLES = {
-  up: { icon: 'arrow-up', label: 'Upvote', color: colors.primaryDark, fill: colors.primaryLight },
-  down: { icon: 'arrow-down', label: 'Downvote', color: colors.danger, fill: '#FEE2E2' },
+  up: { icon: 'arrow-up', label: 'Upvote', color: 'primaryDark', fill: 'primaryLight' },
+  down: { icon: 'arrow-down', label: 'Downvote', color: 'danger', fill: 'dangerSurface' },
 } as const;
 
 interface VoteButtonProps {
@@ -65,7 +66,10 @@ interface VoteButtonProps {
 }
 
 function VoteButton({ direction, count, active, onPress }: VoteButtonProps) {
-  const { icon, label, color, fill } = VOTE_STYLES[direction];
+  const colors = useColors();
+  const { icon, label, color: colorName, fill: fillName } = VOTE_STYLES[direction];
+  const color = colors[colorName];
+  const fill = colors[fillName];
   const tint = active ? color : colors.textSecondary;
 
   return (
@@ -87,9 +91,12 @@ function VoteButton({ direction, count, active, onPress }: VoteButtonProps) {
   );
 }
 
-/** Soft drop shadow for the feed's white cards and toggle, in place of a border. */
+/**
+ * Soft drop shadow for the feed's white cards and toggle, in place of a border.
+ * Static so screens can spread it; the tint barely shows on dark mode's black page anyway.
+ */
 export const FEED_CARD_SHADOW = {
-  shadowColor: colors.primaryDark,
+  shadowColor: lightColors.primaryDark,
   shadowOpacity: 0.08,
   shadowRadius: 12,
   shadowOffset: { width: 0, height: 4 },
@@ -102,6 +109,7 @@ export const FEED_CARD_SHADOW = {
  * Crowd, noise and time all come from this post (get_campus_feed).
  */
 export function FeedCard({ post, onPress, onPressAuthor, onVote, isOwnPost = false, now }: FeedCardProps) {
+  const colors = useColors();
   const author = authorName(post.author_name);
   const { upvotes, downvotes, myVote } = post.votes;
   const canVote = !!onVote && !isOwnPost;

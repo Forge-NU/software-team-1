@@ -1,11 +1,11 @@
 import React, { useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
 import ReanimatedSwipeable, {
   type SwipeableMethods,
 } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { Feather } from '@expo/vector-icons';
 
-import { colors, radius } from '../theme';
+import { createStyles, radius, useColors } from '../theme';
 
 const ACTION_WIDTH = 88;
 
@@ -31,6 +31,8 @@ export function SwipeToDelete({
   enabled = true,
   borderRadius = radius.lg,
 }: SwipeToDeleteProps) {
+  const styles = useStyles();
+  const colors = useColors();
   // A ref updates right away, so a quick double tap can't get past it before a re-render
   const pending = useRef(false);
   const [deleting, setDeleting] = useState(false);
@@ -110,7 +112,7 @@ export function SwipeToDelete({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   // Clips the red panel to the card's rounded corners
   container: {
     overflow: 'hidden',
@@ -121,4 +123,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.danger,
   },
-});
+}));

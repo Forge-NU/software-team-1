@@ -1,7 +1,7 @@
 import { Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
-import { colors } from '@/theme';
+import { useColors } from '@/theme';
 
 interface SaveButtonProps {
   // The Save button's null and disabled until it's finished loading the saved state
@@ -12,6 +12,7 @@ interface SaveButtonProps {
 // Header bookmark: outline when the spot isn't saved, filled when it is.
 // Ionicons rather than Feather, since Feather has no filled bookmark.
 export default function SaveButton({ saved, onPress }: SaveButtonProps) {
+  const colors = useColors();
   return (
     <Pressable
       onPress={onPress}

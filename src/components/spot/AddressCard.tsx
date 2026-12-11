@@ -1,12 +1,12 @@
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Text, TouchableOpacity, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 
 import type { SpotAddressStatus } from '../../hooks/useSpotAddress';
 import { formatAddress } from '../../lib/spot';
 import type { Address } from '../../types/location';
-import { colors, spacing, typography } from '../../theme';
-import { spotStyles } from './styles';
+import { createStyles, spacing, typography, useColors } from '../../theme';
+import { useSpotStyles } from './styles';
 
 interface AddressCardProps {
   name: string;
@@ -20,6 +20,9 @@ interface AddressCardProps {
  * Tapping anywhere on it opens directions.
  */
 export default function AddressCard({ name, address, status, onGetDirections }: AddressCardProps) {
+  const colors = useColors();
+  const styles = useStyles();
+  const spotStyles = useSpotStyles();
   const formatted = formatAddress(address);
 
   let title = formatted?.street ?? formatted?.locality ?? 'Address unavailable';
@@ -60,7 +63,7 @@ export default function AddressCard({ name, address, status, onGetDirections }: 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   card: {
     backgroundColor: colors.background,
     borderWidth: 1,
@@ -89,4 +92,4 @@ const styles = StyleSheet.create({
     ...typography.caption,
     color: colors.textSecondary,
   },
-});
+}));

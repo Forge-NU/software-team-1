@@ -6,8 +6,8 @@ import { Feather, Ionicons } from '@expo/vector-icons';
 import { OsmAttribution, type MapSpot } from '../MapView';
 import type { RecentPhoto } from '../../lib/posts';
 import { plural } from '../../lib/spotFormat';
-import { colors, radius, spacing } from '../../theme';
-import { spotStyles } from './styles';
+import { createStyles, radius, spacing, useColors } from '../../theme';
+import { useSpotStyles } from './styles';
 
 /** How far the info sheet below slides up over the cover. */
 export const COVER_OVERLAP = spacing.xl;
@@ -86,7 +86,7 @@ export default function SpotCover({
           <Image source={{ uri: photos[0].url }} style={styles.thumb} />
 
           <View style={[spotStyles.photoBadge, styles.chip]}>
-            <Feather name="camera" size={12} color={colors.textOnPrimary} />
+            <Feather name="camera" size={12} color={colors.textOnMedia} />
             <Text style={spotStyles.photoBadgeText}>{plural(photos.length, 'photo')}</Text>
           </View>
         </TouchableOpacity>
@@ -95,7 +95,7 @@ export default function SpotCover({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   cover: {
     height: COVER_HEIGHT,
     backgroundColor: colors.primaryLight,
@@ -124,4 +124,4 @@ const styles = StyleSheet.create({
   chip: {
     paddingVertical: spacing.xxs,
   },
-});
+}));

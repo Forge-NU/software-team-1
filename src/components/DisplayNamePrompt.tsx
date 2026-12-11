@@ -1,13 +1,14 @@
 import { useState } from "react";
-import { Modal, StyleSheet, View } from "react-native";
+import { Modal, View } from "react-native";
 
 import { Button, Text, TextField } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { useProfile } from "@/context/ProfileContext";
 import { MAX_NAME_LENGTH } from "@/lib/profile";
-import { colors, radius, spacing } from "@/theme";
+import { createStyles, radius, spacing } from "@/theme";
 
 export function DisplayNamePrompt() {
+  const styles = useStyles();
   const { session } = useAuth();
   const { profile, loading, setDisplayName } = useProfile();
   const [dismissed, setDismissed] = useState<string | null>(null);
@@ -106,7 +107,7 @@ export function DisplayNamePrompt() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   overlay: {
     flex: 1,
     justifyContent: "center",
@@ -119,4 +120,4 @@ const styles = StyleSheet.create({
     padding: spacing.xl,
     gap: spacing.md,
   },
-});
+}));

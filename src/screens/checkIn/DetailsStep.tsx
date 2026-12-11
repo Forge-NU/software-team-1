@@ -5,7 +5,6 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
@@ -23,9 +22,9 @@ import { photoCount } from '../../lib/checkInPhotos'
 import { crowdTone } from '../../lib/spotFormat'
 import PhotoStrip from '../../components/PhotoStrip'
 import PhotoViewer, { type ViewerPhoto } from '../../components/spot/PhotoViewer'
-import { CROWD_ICON, CROWD_TONE_COLORS, noiseIcon } from '../../components/SpotStatus'
-import { spotStyles, type FeatherName } from '../../components/spot/styles'
-import { colors, layout, radius, spacing, typography } from '../../theme'
+import { CROWD_ICON, noiseIcon, useCrowdToneColors } from '../../components/SpotStatus'
+import { useSpotStyles, type FeatherName } from '../../components/spot/styles'
+import { createStyles, layout, radius, spacing, typography, useColors } from '../../theme'
 
 const MAX_NOTE_LENGTH = 140
 /** Thumbnail height: a bit bigger than the strip's default, so photos are easy to check */
@@ -69,6 +68,9 @@ function Section({
   bare?: boolean
   children: React.ReactNode
 }) {
+  const colors = useColors()
+  const styles = useStyles()
+  const spotStyles = useSpotStyles()
   return (
     <View style={bare ? styles.bareSection : styles.card}>
       <View style={styles.cardHeader}>
@@ -111,6 +113,8 @@ function OptionPill({
   /** Crowd status color, shown as a dot and on the picked pill. */
   tone?: { fg: string; surface: string }
 }) {
+  const colors = useColors()
+  const styles = useStyles()
   const fg = selected ? tone?.fg ?? colors.primaryDark : colors.textSecondary
   return (
     // A plain style array (no pressed callback), so the fill always applies
@@ -138,6 +142,10 @@ function OptionPill({
 }
 
 export default function DetailsStep(props: DetailsStepProps) {
+  const colors = useColors()
+  const styles = useStyles()
+  const spotStyles = useSpotStyles()
+  const crowdToneColors = useCrowdToneColors()
   const {
     spotName, photos, crowding, noise, outlets, note,
     onCrowding, onNoise, onOutlets, onNote, onEditPhotos, onSubmit,
@@ -212,7 +220,7 @@ export default function DetailsStep(props: DetailsStepProps) {
                   key={o.value}
                   label={o.label}
                   icon={CROWD_ICON}
-                  tone={CROWD_TONE_COLORS[crowdTone(o.dbId)]}
+                  tone={crowdToneColors[crowdTone(o.dbId)]}
                   selected={o.value === crowding}
                   // Tapping the picked pill again clears it
                   onPress={() => onCrowding(o.value === crowding ? null : o.value)}
@@ -329,7 +337,7 @@ export default function DetailsStep(props: DetailsStepProps) {
   )
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { paddingHorizontal: layout.screenPaddingHorizontal, paddingBottom: spacing.xl * 2 },
 
@@ -461,4 +469,4 @@ const styles = StyleSheet.create({
   postButtonDisabled: { opacity: 0.5 },
   postButtonText: { ...typography.bodyStrong, color: colors.textOnPrimary },
   readyHint: { ...typography.caption, color: colors.textSecondary, textAlign: 'center', marginTop: spacing.xs },
-})
+}))

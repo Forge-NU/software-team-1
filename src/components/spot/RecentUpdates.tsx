@@ -6,7 +6,7 @@ import type { SeatingInfo } from '../../lib/places';
 import { formatTimeAgo } from '../../lib/formatTime';
 import { isStale, outletLevelForPost } from '../../lib/spot';
 import type { PostWithVotes } from '../../lib/votes';
-import { spotStyles } from './styles';
+import { useSpotStyles } from './styles';
 import UpdateCard from './UpdateCard';
 
 interface RecentUpdatesProps {
@@ -33,6 +33,7 @@ export default function RecentUpdates({
   onReport,
   onOpenAuthor,
 }: RecentUpdatesProps) {
+  const spotStyles = useSpotStyles();
   const hasFreshPosts = posts.some((post) => !isStale(post.created_at));
 
   return (

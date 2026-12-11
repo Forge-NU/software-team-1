@@ -1,7 +1,7 @@
 import React from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
 
-import { colors, radius, spacing, typography } from '../theme'
+import { createStyles, radius, spacing, typography } from '../theme'
 
 export interface Stat {
   label: string
@@ -17,6 +17,7 @@ export interface Stat {
  * `compact` puts the number and label on one line, for slim headers.
  */
 export default function StatTiles({ stats, compact = false }: { stats: Stat[]; compact?: boolean }) {
+  const styles = useStyles()
   return (
     <View style={styles.row}>
       {stats.map((stat) => (
@@ -42,7 +43,7 @@ export default function StatTiles({ stats, compact = false }: { stats: Stat[]; c
   )
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   row: { flexDirection: 'row', gap: spacing.xs },
   tile: {
     flex: 1,
@@ -72,4 +73,4 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   badgeText: { ...typography.tag, color: colors.textOnPrimary },
-})
+}))

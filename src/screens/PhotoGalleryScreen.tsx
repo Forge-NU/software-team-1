@@ -27,7 +27,7 @@ import { Feather } from '@expo/vector-icons';
 import { Avatar } from '../components/ui';
 import PhotoViewer from '../components/spot/PhotoViewer';
 import SaveButton from '../components/spot/SaveButton';
-import { spotStyles } from '../components/spot/styles';
+import { useSpotStyles } from '../components/spot/styles';
 import { useHeaderOverlap } from '../hooks/useHeaderOverlap';
 import { useSpotBookmark } from '../hooks/useSpotBookmark';
 import { useVerticalSwipe } from '../hooks/useVerticalSwipe';
@@ -36,7 +36,7 @@ import { getLocation } from '../lib/places';
 import { getRecentPhotos, type RecentPhoto } from '../lib/posts';
 import { authorName, plural } from '../lib/spotFormat';
 import type { Location } from '../types/location';
-import { colors, radius, spacing, typography } from '../theme';
+import { createStyles, radius, spacing, typography, useColors } from '../theme';
 
 interface PhotoGalleryScreenProps {
   locationId: number;
@@ -110,6 +110,8 @@ export default function PhotoGalleryScreen({
   initialPhotoId,
   onBack,
 }: PhotoGalleryScreenProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const [location, setLocation] = useState<Location | null>(null);
 
   const [photos, setPhotos] = useState<RecentPhoto[]>([]);
@@ -334,6 +336,7 @@ interface DayCardProps {
  * the top one, and swiping the top one up or down sends it to the back.
  */
 function DayCard({ day, index, width, photoHeight, interval, scrollX, onOpen }: DayCardProps) {
+  const styles = useStyles();
   /** How many photos have been swiped to the back of the stack. */
   const [shift, setShift] = useState(0);
   const count = day.photos.length;
@@ -411,6 +414,9 @@ function StackCard({
   onNext,
   onOpen,
 }: StackCardProps) {
+  const colors = useColors();
+  const styles = useStyles();
+  const spotStyles = useSpotStyles();
   const isTop = depth === 0;
   const ago = formatTimeAgo(photo.created_at);
 
@@ -460,7 +466,7 @@ function StackCard({
             <Image source={{ uri: photo.thumb_url || photo.url }} style={StyleSheet.absoluteFill}/>
             {count > 1 && (
               <View style={[spotStyles.photoBadge, styles.countBadge]}>
-                <Feather name="image" size={12} color={colors.textOnPrimary} />
+                <Feather name="image" size={12} color={colors.textOnMedia} />
                 <Text style={spotStyles.photoBadgeText}>{count}</Text>
               </View>
             )}
@@ -496,7 +502,7 @@ function StackCard({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   container: {
     flex: 1,
     backgroundColor: colors.background,
@@ -625,4 +631,4 @@ const styles = StyleSheet.create({
     ...typography.label,
     color: colors.primaryDark,
   },
-});
+}));

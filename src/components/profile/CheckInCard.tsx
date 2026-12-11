@@ -1,10 +1,10 @@
 import React from 'react'
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Image, Pressable, Text, View } from 'react-native'
 import { Feather } from '@expo/vector-icons'
 
 import Badge from '../Badge'
 import type { CheckIn } from '../../types/profile'
-import { colors, radius, spacing, typography } from '../../theme'
+import { createStyles, radius, spacing, typography, useColors } from '../../theme'
 
 /** Rounder than the default card, to match the Profile redesign. Pass it to SwipeToDelete too. */
 export const CHECK_IN_CARD_RADIUS = radius.xl
@@ -27,6 +27,8 @@ interface CheckInCardProps {
 
 /** One of the user's check-ins: photo, spot, when, its caption (or conditions) and its score. */
 export default function CheckInCard({ checkIn, onPress }: CheckInCardProps) {
+  const colors = useColors()
+  const styles = useStyles()
   const { score } = checkIn
   const scoreLabel = `${Math.abs(score)} ${score < 0 ? 'net downvotes' : 'net upvotes'}`
 
@@ -71,7 +73,7 @@ export default function CheckInCard({ checkIn, onPress }: CheckInCardProps) {
   )
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   card: {
     flexDirection: 'row',
     gap: spacing.sm,
@@ -104,4 +106,4 @@ const styles = StyleSheet.create({
   when: { ...typography.caption, color: colors.textSecondary },
   caption: { ...typography.bodySmall, color: colors.textPrimary },
   details: { ...typography.caption, color: colors.textSecondary },
-})
+}))

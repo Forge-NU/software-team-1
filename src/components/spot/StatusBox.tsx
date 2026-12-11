@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 
 import { CrowdBadge, FreshnessIndicator, NoRecentUpdatesBadge } from '../SpotStatus';
@@ -7,8 +7,8 @@ import { useNow } from '../../hooks/useNow';
 import { noiseLabels, outletLabels } from '../../lib/spot';
 import { authorName, freshnessStatus } from '../../lib/spotFormat';
 import type { PostWithVotes } from '../../lib/votes';
-import { colors, radius, spacing, typography } from '../../theme';
-import { spotStyles, type FeatherName } from './styles';
+import { createStyles, radius, spacing, typography, useColors } from '../../theme';
+import { useSpotStyles, type FeatherName } from './styles';
 
 interface StatusBoxProps {
   /** The newest post, or undefined if the spot has none. */
@@ -20,6 +20,9 @@ interface StatusBoxProps {
 const UNKNOWN = '—';
 
 function Stat({ icon, label, value }: { icon: FeatherName; label: string; value: string }) {
+  const colors = useColors();
+  const styles = useStyles();
+  const spotStyles = useSpotStyles();
   return (
     <View style={styles.stat}>
       <View style={spotStyles.iconTile}>
@@ -41,6 +44,8 @@ function Stat({ icon, label, value }: { icon: FeatherName; label: string; value:
  * Price and Wi-Fi are under the spot's name; policies are in the amenities.
  */
 export default function StatusBox({ post, outletLevel }: StatusBoxProps) {
+  const styles = useStyles();
+  const spotStyles = useSpotStyles();
   const now = useNow();
   const fresh = freshnessStatus(post?.created_at ?? null, now) === 'fresh';
 
@@ -82,7 +87,7 @@ export default function StatusBox({ post, outletLevel }: StatusBoxProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   card: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
@@ -132,4 +137,4 @@ const styles = StyleSheet.create({
     ...typography.caption,
     color: colors.textSecondary,
   },
-});
+}));
