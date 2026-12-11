@@ -7,7 +7,7 @@ export default function ProfilePreferencesRoute() {
   return (
     <>
       <Stack.Screen options={{ title: 'Study preferences' }} />
-      <PreferencesScreen />
+      <PreferencesScreen showSkip={false} />
     </>
   );
 }

@@ -48,8 +48,8 @@ export const AMENITIES = {
   food_drinks: 'Food & drinks',
 } as const;
 
-/** Onboarding's "Preferred atmosphere", as noise level ids (Quiet and Loud). */
-export const ATMOSPHERE_NOISE_LEVEL = { quiet: 2, social: 4 } as const satisfies Record<string, NoiseLevelId>;
+/** Onboarding's "Preferred atmosphere", as noise level ids (Quiet, Moderate and Loud). */
+export const ATMOSPHERE_NOISE_LEVEL = { quiet: 2, moderate: 3, social: 4 } as const satisfies Record<string, NoiseLevelId>;
 
 export type CrowdLevelId = keyof typeof CROWD_LEVELS;
 export type AmenityId = keyof typeof AMENITIES;
