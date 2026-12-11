@@ -2,6 +2,7 @@ import { Stack, useRouter } from 'expo-router';
 
 import { spotHref } from '@/navigation/SpotRoutes';
 import ProfileScreen from '@/screens/ProfileScreen';
+import { ownHeaderScreenOptions } from '@/theme/navigation';
 
 export default function ProfileRoute() {
   const router = useRouter();
@@ -9,7 +10,7 @@ export default function ProfileRoute() {
   return (
     <>
       {/* Profile draws its own header band with the wordmark and Settings */}
-      <Stack.Screen options={{ headerShown: false }} />
+      <Stack.Screen options={ownHeaderScreenOptions} />
       <ProfileScreen
         onOpenSpot={(locationId) => router.push(spotHref('/profile', locationId))}
         onOpenSettings={() => router.push('/profile/settings')}

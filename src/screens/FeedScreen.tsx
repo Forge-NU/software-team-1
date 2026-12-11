@@ -4,6 +4,7 @@ import { Feather } from '@expo/vector-icons';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useOwnHeaderInset } from '@/hooks/useOwnHeaderInset';
 
 import { BrandBand } from '@/components/BrandBand';
 import { FEED_CARD_SHADOW, FeedCard } from '@/components/feed/FeedCard';
@@ -130,6 +131,7 @@ export default function FeedScreen({ onOpenSpot, onOpenUser, onFindFriends }: Fe
   // Keeps each card's "Updated X min ago" counting while the feed stays open
   const now = useNow();
   const { top: safeTop, bottom } = useSafeAreaInsets();
+  const ownHeaderInset = useOwnHeaderInset();
   const tabBarOverlap = Platform.OS === 'ios' ? bottom : 0;
 
   const updateFeed = useCallback(
@@ -277,6 +279,7 @@ export default function FeedScreen({ onOpenSpot, onOpenUser, onFindFriends }: Fe
   return (
     <FlatList
       className="flex-1 bg-background"
+      contentInset={ownHeaderInset}
       data={posts}
       keyExtractor={(post) => String(post.post_id)}
       renderItem={({ item }) => (
