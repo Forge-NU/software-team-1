@@ -1,6 +1,7 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Platform, Pressable, RefreshControl, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -12,7 +13,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useNow } from '@/hooks/useNow';
 import { getCampusFeed, type FeedCursor, type FeedPost } from '@/lib/posts';
 import { setVote, toggleVote } from '@/lib/votes';
-import { spacing, useColors } from '@/theme';
+import { radius, spacing, useColors } from '@/theme';
 
 export interface FeedScreenProps {
   onOpenSpot: (locationId: number) => void;
@@ -31,37 +32,69 @@ const MODES: { value: FeedMode; label: string; icon: keyof typeof Feather.glyphM
 
 /**
  * Full-width switch under the carousel: everyone's check-ins, or only your friends'.
- * The chosen option fills with the brand color and shows its icon.
+ * The brand-color fill slides under the chosen option, which shows its icon.
  */
 function FeedModeToggle({ mode, onChange }: { mode: FeedMode; onChange: (mode: FeedMode) => void }) {
   const colors = useColors();
+  const [optionWidth, setOptionWidth] = useState(0);
+  const selectedIndex = MODES.findIndex((option) => option.value === mode);
+  const offset = useSharedValue(selectedIndex);
+
+  useEffect(() => {
+    offset.value = withTiming(selectedIndex, { duration: 250, easing: Easing.out(Easing.cubic) });
+  }, [offset, selectedIndex]);
+
+  const fillStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: offset.value * optionWidth }],
+  }));
+
   return (
     <View
-      className="flex-row rounded-pill bg-surface p-xxs"
+      className="rounded-pill bg-surface p-xxs"
       style={FEED_CARD_SHADOW}
       accessibilityRole="radiogroup"
       accessibilityLabel="Whose posts to show"
     >
-      {MODES.map(({ value, label, icon }) => {
-        const selected = value === mode;
-        return (
-          <Pressable
-            key={value}
-            onPress={() => onChange(value)}
-            accessibilityRole="radio"
-            accessibilityLabel={label}
-            accessibilityState={{ selected }}
-            className={`h-[48px] flex-1 flex-row items-center justify-center gap-xs rounded-pill active:opacity-70 ${
-              selected ? 'bg-primaryDark' : ''
-            }`}
-          >
-            {selected ? <Feather name={icon} size={18} color={colors.textOnPrimary} /> : null}
-            <Text variant="bodyStrong" color={selected ? 'textOnPrimary' : 'textOnPrimaryLight'}>
-              {label}
-            </Text>
-          </Pressable>
-        );
-      })}
+      <View
+        className="flex-row"
+        onLayout={(e) => setOptionWidth(e.nativeEvent.layout.width / MODES.length)}
+      >
+        {optionWidth > 0 ? (
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              {
+                position: 'absolute',
+                top: 0,
+                bottom: 0,
+                left: 0,
+                width: optionWidth,
+                borderRadius: radius.pill,
+                backgroundColor: colors.primaryDark,
+              },
+              fillStyle,
+            ]}
+          />
+        ) : null}
+        {MODES.map(({ value, label, icon }) => {
+          const selected = value === mode;
+          return (
+            <Pressable
+              key={value}
+              onPress={() => onChange(value)}
+              accessibilityRole="radio"
+              accessibilityLabel={label}
+              accessibilityState={{ selected }}
+              className="h-[48px] flex-1 flex-row items-center justify-center gap-xs rounded-pill active:opacity-70"
+            >
+              {selected ? <Feather name={icon} size={18} color={colors.textOnPrimary} /> : null}
+              <Text variant="bodyStrong" color={selected ? 'textOnPrimary' : 'textOnPrimaryLight'}>
+                {label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
