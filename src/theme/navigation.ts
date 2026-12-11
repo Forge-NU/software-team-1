@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import type { NativeStackNavigationOptions } from 'expo-router';
 
 import { colors } from './colors';
@@ -22,3 +23,12 @@ export const stackScreenOptions: NativeStackNavigationOptions = {
     // Chevron only; otherwise iOS labels it with the previous screen's title, e.g. "(tabs)"
     headerBackButtonDisplayMode: 'minimal',
 };
+
+/**
+ * For screens that draw their own header band. On iOS the native bar stays shown but empty, since
+ * hiding it makes iOS 26 snap the back button to the screen edge while swiping back to this screen
+ */
+export const ownHeaderScreenOptions: NativeStackNavigationOptions =
+    Platform.OS === 'ios'
+        ? { headerShown: true, headerTransparent: true, title: '', headerBackVisible: false }
+        : { headerShown: false };

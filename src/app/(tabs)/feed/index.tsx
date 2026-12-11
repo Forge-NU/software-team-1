@@ -2,6 +2,7 @@ import { Stack, useRouter } from 'expo-router';
 
 import { spotHref, useOpenUser } from '@/navigation/SpotRoutes';
 import FeedScreen from '@/screens/FeedScreen';
+import { ownHeaderScreenOptions } from '@/theme/navigation';
 
 export default function FeedRoute() {
   const router = useRouter();
@@ -10,7 +11,7 @@ export default function FeedRoute() {
   return (
     <>
       {/* Feed draws its own header band with the wordmark, like Profile and Saved */}
-      <Stack.Screen options={{ headerShown: false }} />
+      <Stack.Screen options={ownHeaderScreenOptions} />
       <FeedScreen
         onOpenSpot={(locationId) => router.push(spotHref('/feed', locationId))}
         onOpenUser={openUser}
