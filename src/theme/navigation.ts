@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { DarkTheme, DefaultTheme, type NativeStackNavigationOptions } from 'expo-router';
 
 import { typography } from './typography';
@@ -43,3 +44,12 @@ export function useNavigationTheme() {
         },
     };
 }
+
+/**
+ * For screens that draw their own header band. On iOS the native bar stays shown but empty, since
+ * hiding it makes iOS 26 snap the back button to the screen edge while swiping back to this screen
+ */
+export const ownHeaderScreenOptions: NativeStackNavigationOptions =
+    Platform.OS === 'ios'
+        ? { headerShown: true, headerTransparent: true, title: '', headerBackVisible: false }
+        : { headerShown: false };
