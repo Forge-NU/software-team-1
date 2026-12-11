@@ -47,6 +47,7 @@ const STATUS_NOTES: Partial<Record<FriendStatus, (name: string) => string>> = {
 
 // Moving into or out of 'friends' changes their friend count by one
 function friendCountAfter(profile: PublicProfile, next: FriendStatus) {
+  if (profile.friendCount === null) return null
   if (next === 'friends' && profile.status !== 'friends') return profile.friendCount + 1;
   if (next !== 'friends' && profile.status === 'friends') return profile.friendCount - 1;
   return profile.friendCount;
@@ -157,6 +158,11 @@ export default function UserProfileScreen({ userId, onOpenSpot }: UserProfileScr
   const changeStatus = (next: FriendStatus) =>
     setProfile((current) => (current ? { ...current, status: next, friendCount: friendCountAfter(current, next) } : current));
 
+  // Becoming (or stopping being) friends with a private profile unlocks (or locks) their posts, so fetch them again
+  const reloadIfPrivate = () => {
+    if (profile?.isPrivate) load()
+  };
+
   const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const { section, details, nameBottom } = nameLayout.current;
     const under = event.nativeEvent.contentOffset.y > section + details + nameBottom - headerHeight;
@@ -191,6 +197,8 @@ export default function UserProfileScreen({ userId, onOpenSpot }: UserProfileScr
 
   const joined = new Date(profile.memberSince).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
   const note = STATUS_NOTES[profile.status]?.(profile.name);
+  // A private profile only shows its posts and counts to friends (and to its owner)
+  const locked = !profile.canViewContent;
 
   const header = (
     <View className="pb-md">
@@ -221,6 +229,7 @@ export default function UserProfileScreen({ userId, onOpenSpot }: UserProfileScr
                 name={profile.name}
                 status={profile.status}
                 onChange={changeStatus}
+                onSaved={reloadIfPrivate}
                 size="full"
               />
             </View>
@@ -249,12 +258,14 @@ export default function UserProfileScreen({ userId, onOpenSpot }: UserProfileScr
           ) : null}
         </View>
 
-        {/* Posts and friends, side by side in one card with a divider */}
-        <View className="mt-md flex-row rounded-xxl bg-surface" style={FEED_CARD_SHADOW}>
-          <Stat value={profile.updateCount} label={profile.updateCount === 1 ? 'Post' : 'Posts'} />
-          <View className="my-md w-px bg-border" />
-          <Stat value={profile.friendCount} label={profile.friendCount === 1 ? 'Friend' : 'Friends'} />
-        </View>
+        {/* Posts and friends, side by side in one card with a divider. Hidden on a private profile until you're friends. */}
+        {locked ? null : (
+          <View className="mt-md flex-row rounded-xxl bg-surface" style={FEED_CARD_SHADOW}>
+            <Stat value={profile.updateCount ?? 0} label={profile.updateCount === 1 ? 'Post' : 'Posts'} />
+            <View className="my-md w-px bg-border" />
+            <Stat value={profile.friendCount ?? 0} label={profile.friendCount === 1 ? 'Friend' : 'Friends'} />
+          </View>
+        )}
 
         {loadFailed ? (
           <Text variant="caption" color="danger" className="pt-sm text-center">
@@ -286,7 +297,7 @@ export default function UserProfileScreen({ userId, onOpenSpot }: UserProfileScr
         // That clears the tab bar; the top is taken back off so the band stays under the status bar, as while loading
         contentInsetAdjustmentBehavior="automatic"
         contentInset={{ top: -headerHeight }}
-        data={posts}
+        data={locked ? [] : posts}
         keyExtractor={(post) => String(post.post_id)}
         renderItem={({ item }) => (
           <View className="px-gutter">
@@ -301,12 +312,28 @@ export default function UserProfileScreen({ userId, onOpenSpot }: UserProfileScr
         )}
         ListHeaderComponent={header}
         ListEmptyComponent={
-          <View className="mx-gutter items-center gap-xxs rounded-xl border border-border bg-surface p-lg">
-            <Text variant="bodyStrong">No posts yet</Text>
-            <Text variant="bodySmall" color="textSecondary" className="text-center">
-              {profile.name} hasn’t checked in anywhere yet.
-            </Text>
-          </View>
+          locked ? (
+            <View
+              className="mx-gutter items-center gap-xxs rounded-xl border border-border bg-surface p-lg"
+              accessible
+              accessibilityLabel={`This profile is private. Become friends with ${profile.name} to see their posts.`}
+            >
+              <Feather name="lock" size={24} color={colors.textSecondary} />
+              <Text variant="bodyStrong">This profile is private</Text>
+              <Text variant="bodySmall" color="textSecondary" className="text-center">
+                {profile.status === 'requested'
+                  ? `You’ll see ${profile.name}’s posts once they accept your request.`
+                  : `Become friends with ${profile.name} to see their posts.`}
+              </Text>
+            </View>
+          ) : (
+            <View className="mx-gutter items-center gap-xxs rounded-xl border border-border bg-surface p-lg">
+              <Text variant="bodyStrong">No posts yet</Text>
+              <Text variant="bodySmall" color="textSecondary" className="text-center">
+                {profile.name} hasn’t checked in anywhere yet.
+              </Text>
+            </View>
+          )
         }
         ListFooterComponent={
           <View className="px-gutter py-lg">{loadingMore ? <ActivityIndicator color={colors.primaryDark} /> : null}</View>

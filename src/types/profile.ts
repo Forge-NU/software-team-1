@@ -18,6 +18,8 @@ export interface Profile {
   /** How many downvotes the user's check-ins have, all added up. */
   downvoteTotal: number | null
   friendCount: number | null
+  /** Private profiles only show posts and counts to friends. Name, picture and About Me stay visible. */
+  isPrivate: boolean
   /** People who added you and are waiting for you to add them back. */
   requestCount: number | null
   /** Public URL of the profile picture. Null shows the initial instead. */
@@ -42,8 +44,14 @@ export interface UserSummary {
 /** What another user's profile shows. */
 export interface PublicProfile extends UserSummary {
   memberSince: string
-  friendCount: number
-  updateCount: number
+  /** Null while the profile is private and you aren't friends. */
+  friendCount: number | null
+  /** Null while the profile is private and you aren't friends. */
+  updateCount: number | null
+  /** Private profiles only show their posts and counts to friends. Name, picture and About Me stay visible. */
+  isPrivate: boolean
+  /** False when the profile is private and you aren't friends. */
+  canViewContent: boolean
   /** About Me. Null when they haven't written one. */
   bio: string | null
 }

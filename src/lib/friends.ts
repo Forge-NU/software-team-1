@@ -43,7 +43,7 @@ export async function searchUsers(query: string, limit = 20): Promise<UserSummar
 export async function getUserProfile(userId: string): Promise<PublicProfile | null> {
   const { data, error } = await supabase.rpc('get_user_profile', { p_user_id: userId })
   if (error) throw error
-  const row = (data as (UserRow & { created_at: string; friend_count: number; update_count: number; bio: string | null })[] | null)?.[0]
+  const row = (data as (UserRow & { created_at: string; friend_count: number; update_count: number; bio: string | null; is_private: boolean; can_view_content: boolean })[] | null)?.[0]
   if (!row) return null
   return {
     ...toUser(row),
@@ -51,6 +51,8 @@ export async function getUserProfile(userId: string): Promise<PublicProfile | nu
     friendCount: row.friend_count,
     updateCount: row.update_count,
     bio: row.bio?.trim() || null,
+    isPrivate: row.is_private,
+    canViewContent: row.can_view_content,
   }
 }
 
