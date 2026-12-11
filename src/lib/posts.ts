@@ -27,8 +27,7 @@ export interface PostPhoto {
 
 export interface Post {
   post_id: number
-  /** Null on an anonymous post whose author you can't see (you're not their friend). */
-  user_id: string | null
+  user_id: string
   location_id: number
   seating_id: number | null
   crowd_level_id: number
@@ -36,12 +35,9 @@ export interface Post {
   wifi_mbps: number | null
   caption: string | null
   created_at: string
-  /** Empty on an anonymous post whose author you can't see. */
   author_name: string
   /** Public URL of the author's profile picture, or null. */
   author_avatar_url: string | null
-  /** The author chose to post anonymously. Only they and their friends see their name. */
-  is_anonymous: boolean
   photos: PostPhoto[]
 }
 
@@ -68,8 +64,6 @@ export interface CreatePostInput {
   noiseLevelId?: number | null;
   wifiMbps?: number | null;
   caption?: string | null;
-  /** Hide your name from everyone but your friends. */
-  anonymous?: boolean;
   photos: CreatePostPhoto[];
 }
 
@@ -108,9 +102,7 @@ interface RecentPhotoRow {
   post_id: number
   storage_path: string
   created_at: string
-  caption: string | null
-  author_name: string | null
-  author_avatar_path: string | null
+  post: { caption: string | null; users: { name: string; avatar_path: string | null } | null }
 }
 
 const POST_SELECT = `
@@ -283,7 +275,6 @@ export async function createPost(
         p_caption: input.caption ?? null,
         p_photo_paths: photoPaths,
         p_thumbnail_paths: thumbnailPaths,
-        p_anonymous: input.anonymous ?? false,
       },
     );
 
@@ -362,7 +353,6 @@ export async function getPostsForLocation(
     created_at: row.created_at,
     author_name: row.users?.name ?? '',
     author_avatar_url: avatarUrl(row.users?.avatar_path),
-    is_anonymous: false,
     photos: row.post_photo.map((photo) => ({
       photo_id: photo.photo_id,
       storage_path: photo.storage_path,
@@ -378,11 +368,15 @@ export async function getRecentPhotos(
   locationId: number,
   limit = RECENT_PHOTO_LIMIT,
 ): Promise<RecentPhoto[]> {
-  // An RPC rather than a direct read, so the author is blanked on anonymous posts you can't see.
-  const { data, error } = await supabase.rpc('get_recent_photos', {
-    p_location_id: locationId,
-    p_limit: limit,
-  })
+  const { data, error } = await supabase
+
+    .from('post_photo')
+    .select(
+      'photo_id, post_id, storage_path, created_at, post!inner(location_id, caption, users!post_user_id_fkey ( name, avatar_path ))'
+    )
+    .eq('post.location_id', locationId)
+    .order('created_at', { ascending: false })
+    .limit(limit)
 
   if (error) throw error
 
@@ -400,9 +394,9 @@ export async function getRecentPhotos(
     url: urls.get(row.storage_path) ?? "",
     thumb_url: thumbs.get(row.storage_path) ?? null,
     created_at: row.created_at,
-    author_name: row.author_name ?? '',
-    author_avatar_url: avatarUrl(row.author_avatar_path),
-    caption: row.caption,
+    author_name: row.post.users?.name ?? '',
+    author_avatar_url: avatarUrl(row.post.users?.avatar_path),
+    caption: row.post.caption,
   }));
 }
 
@@ -459,12 +453,9 @@ export interface FeedPost {
   post_id: number
   location_id: number
   location_name: string
-  /** Null on an anonymous post whose author you can't see. */
-  user_id: string | null
-  /** Null on an anonymous post whose author you can't see. */
-  author_name: string | null
+  user_id: string
+  author_name: string
   author_avatar_url: string | null
-  is_anonymous: boolean
   crowd_level_id: number
   crowd_level: string
   noise_level_id: number | null
@@ -496,10 +487,9 @@ interface FeedRow {
   post_id: number
   location_id: number
   location_name: string
-  user_id: string | null
-  author_name: string | null
+  user_id: string
+  author_name: string
   author_avatar_path: string | null
-  is_anonymous: boolean
   crowd_level_id: number
   crowd_level: string
   noise_level_id: number | null
@@ -576,7 +566,6 @@ export async function getCampusFeed(
     user_id: row.user_id,
     author_name: row.author_name,
     author_avatar_url: avatarUrl(row.author_avatar_path),
-    is_anonymous: row.is_anonymous,
     crowd_level_id: row.crowd_level_id,
     crowd_level: row.crowd_level,
     noise_level_id: row.noise_level_id,
@@ -637,7 +626,7 @@ export type PostWithVoteRow = Post & {
 
 interface LocationPostRow extends VoteRow {
   post_id: number
-  user_id: string | null
+  user_id: string
   location_id: number
   seating_id: number | null
   crowd_level_id: number
@@ -647,7 +636,6 @@ interface LocationPostRow extends VoteRow {
   created_at: string
   author_name: string | null
   author_avatar_path: string | null
-  is_anonymous: boolean
   photo_id: number | null
   photo_path: string | null
   photo_created_at: string | null
@@ -744,7 +732,6 @@ export async function getPostsPageForLocation(
 
     author_name: row.author_name ?? '',
     author_avatar_url: avatarUrl(row.author_avatar_path),
-    is_anonymous: row.is_anonymous,
     // Only the first photo is needed for the list preview.
     photos:
       row.photo_id != null && row.photo_path

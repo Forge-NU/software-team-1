@@ -53,12 +53,10 @@ export function CheckInDetailsRoute({ base }: { base: TabBase }) {
           noise={checkIn.noise}
           outlets={checkIn.outlets}
           note={checkIn.note}
-          anonymous={checkIn.anonymous}
           onCrowding={checkIn.setCrowding}
           onNoise={checkIn.setNoise}
           onOutlets={checkIn.setOutlets}
           onNote={checkIn.setNote}
-          onAnonymous={checkIn.setAnonymous}
           // The photo step is right below this one
           onEditPhotos={() => router.back()}
           onSubmit={async () => {

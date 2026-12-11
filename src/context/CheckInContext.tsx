@@ -24,8 +24,6 @@ interface CheckInContextValue {
   noise: Noise | null
   outlets: boolean
   note: string
-  /** Hide your name from everyone but your friends. */
-  anonymous: boolean
   /** True once the user has entered anything worth confirming before discarding. */
   hasAnswers: boolean
 
@@ -45,7 +43,6 @@ interface CheckInContextValue {
   setNoise: (noise: Noise | null) => void
   setOutlets: (outlets: boolean) => void
   setNote: (note: string) => void
-  setAnonymous: (anonymous: boolean) => void
   /** Posts the check-in. Resolves true when it was posted. */
   submit: () => Promise<boolean>
   /** Clears everything, ready for the next check-in. */
@@ -61,7 +58,6 @@ export function CheckInProvider({ children }: { children: ReactNode }) {
   const [noise, setNoise] = useState<Noise | null>(null)
   const [outlets, setOutlets] = useState(false)
   const [note, setNote] = useState('')
-  const [anonymous, setAnonymous] = useState(false)
 
   const [submitting, setSubmitting] = useState(false)
   const [progress, setProgress] = useState(0)
@@ -78,7 +74,6 @@ export function CheckInProvider({ children }: { children: ReactNode }) {
     setNoise(null)
     setOutlets(false)
     setNote('')
-    setAnonymous(false)
     setSubmitting(false)
     setProgress(0)
     setSubmitError(null)
@@ -128,7 +123,6 @@ export function CheckInProvider({ children }: { children: ReactNode }) {
           noise,
           outlets,
           note: note.trim(),
-          anonymous,
           appliesAt: new Date().toISOString(),
         },
         setProgress
@@ -142,7 +136,7 @@ export function CheckInProvider({ children }: { children: ReactNode }) {
     } finally {
       setSubmitting(false)
     }
-  }, [spot, photos, crowding, noise, outlets, note, anonymous, submitting])
+  }, [spot, photos, crowding, noise, outlets, note, submitting])
 
   const value = useMemo<CheckInContextValue>(
     () => ({
@@ -152,7 +146,6 @@ export function CheckInProvider({ children }: { children: ReactNode }) {
       noise,
       outlets,
       note,
-      anonymous,
       hasAnswers: photos.length > 0 || crowding !== null || noise !== null || note.length > 0,
       submitting,
       progress,
@@ -165,11 +158,10 @@ export function CheckInProvider({ children }: { children: ReactNode }) {
       setNoise,
       setOutlets,
       setNote,
-      setAnonymous,
       submit,
       reset,
     }),
-    [spot, photos, crowding, noise, outlets, note, anonymous, submitting, progress, submitError, posted, startAt, addPhotos, removePhoto, submit, reset]
+    [spot, photos, crowding, noise, outlets, note, submitting, progress, submitError, posted, startAt, addPhotos, removePhoto, submit, reset]
   )
 
   return <CheckInContext.Provider value={value}>{children}</CheckInContext.Provider>

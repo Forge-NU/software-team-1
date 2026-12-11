@@ -78,8 +78,6 @@ export interface CheckInDraft {
   noise: Noise
   outlets: boolean
   note: string
-  /** Hide your name from everyone but your friends. */
-  anonymous: boolean
 
   // When the conditions applied
   appliesAt: string;
@@ -452,7 +450,6 @@ const photos = await Promise.all(
     crowdLevelId: crowdingDbId(draft.crowding),
     noiseLevelId: noiseDbId(draft.noise),
     caption: draft.note || null,
-    anonymous: draft.anonymous,
     photos,
   })
 
