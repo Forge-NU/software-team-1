@@ -19,6 +19,14 @@ import { BrandBand } from '@/components/BrandBand';
 import { FEED_CARD_SHADOW, FeedCard } from '@/components/feed/FeedCard';
 import FriendButton from '@/components/friends/FriendButton';
 import AvatarViewer from '@/components/profile/AvatarViewer';
+import {
+  GALLERY_COLUMNS,
+  GalleryRow,
+  ViewToggle,
+  chunk,
+  useGalleryTileSize,
+  type ViewMode,
+} from '@/components/profile/PostGallery';
 import { Avatar, Button, Text } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import { useNow } from '@/hooks/useNow';
@@ -73,6 +81,8 @@ export default function UserProfileScreen({ userId, onOpenSpot }: UserProfileScr
   const [profile, setProfile] = useState<PublicProfile | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [viewMode, setViewMode] = useState<ViewMode>('gallery');
+  const tileSize = useGalleryTileSize();
   const [viewingAvatar, setViewingAvatar] = useState(false);
   // Once their name scrolls under the native header, the header shows it instead
   const [nameUnderHeader, setNameUnderHeader] = useState(false);
@@ -199,6 +209,10 @@ export default function UserProfileScreen({ userId, onOpenSpot }: UserProfileScr
   const note = STATUS_NOTES[profile.status]?.(profile.name);
   // A private profile only shows its posts and counts to friends (and to its owner)
   const locked = !profile.canViewContent;
+  const gallery = viewMode === 'gallery';
+  // The list shows one post per row; the gallery packs them into rows of three
+  const columns = gallery ? GALLERY_COLUMNS : 1;
+  const rows = locked ? [] : chunk(posts, columns);
 
   const header = (
     <View className="pb-md">
@@ -267,6 +281,12 @@ export default function UserProfileScreen({ userId, onOpenSpot }: UserProfileScr
           </View>
         )}
 
+        {!locked && posts.length > 0 ? (
+          <View className="mt-md">
+            <ViewToggle mode={viewMode} onChange={setViewMode} />
+          </View>
+        ) : null}
+
         {loadFailed ? (
           <Text variant="caption" color="danger" className="pt-sm text-center">
             Couldn't refresh this profile. Pull down to try again.
@@ -297,19 +317,32 @@ export default function UserProfileScreen({ userId, onOpenSpot }: UserProfileScr
         // That clears the tab bar; the top is taken back off so the band stays under the status bar, as while loading
         contentInsetAdjustmentBehavior="automatic"
         contentInset={{ top: -headerHeight }}
-        data={locked ? [] : posts}
-        keyExtractor={(post) => String(post.post_id)}
-        renderItem={({ item }) => (
-          <View className="px-gutter">
-            <FeedCard
-              post={item}
-              onPress={onOpenSpot}
-              onVote={vote}
-              isOwnPost={currentUserId !== null && item.user_id === currentUserId}
-              now={now}
+        data={rows}
+        keyExtractor={(row) => String(row[0].post_id)}
+        renderItem={({ item: row }) =>
+          gallery ? (
+            <GalleryRow
+              row={row.map((post) => ({
+                id: String(post.post_id),
+                locationId: post.location_id,
+                locationName: post.location_name,
+                photoUrl: post.thumb_url || post.photo_url,
+              }))}
+              size={tileSize}
+              onOpenSpot={onOpenSpot}
             />
-          </View>
-        )}
+          ) : (
+            <View className="px-gutter">
+              <FeedCard
+                post={row[0]}
+                onPress={onOpenSpot}
+                onVote={vote}
+                isOwnPost={currentUserId !== null && row[0].user_id === currentUserId}
+                now={now}
+              />
+            </View>
+          )
+        }
         ListHeaderComponent={header}
         ListEmptyComponent={
           locked ? (
@@ -338,7 +371,7 @@ export default function UserProfileScreen({ userId, onOpenSpot }: UserProfileScr
         ListFooterComponent={
           <View className="px-gutter py-lg">{loadingMore ? <ActivityIndicator color={colors.primaryDark} /> : null}</View>
         }
-        ItemSeparatorComponent={() => <View className="h-md" />}
+        ItemSeparatorComponent={() => <View style={{ height: gallery ? 2 : spacing.md }} />}
         onEndReached={loadMore}
         onEndReachedThreshold={0.5}
         onScroll={onScroll}

@@ -14,11 +14,8 @@ export default function ProfileRoute() {
       <ProfileScreen
         onOpenSpot={(locationId) => router.push(spotHref('/profile', locationId))}
         onOpenSettings={() => router.push('/profile/settings')}
-        onSeeAllCheckIns={() => router.push('/profile/check-ins')}
         onOpenFriends={() => router.push('/profile/friends')}
         onFindSpot={() => router.navigate('/')}
-        // Signing out ends the session; the auth gate in app/_layout.tsx then shows sign in
-        onSignedOut={() => {}}
       />
     </>
   );
