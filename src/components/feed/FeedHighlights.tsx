@@ -6,7 +6,7 @@ import { CrowdBadge } from '@/components/SpotStatus';
 import { Text } from '@/components/ui';
 import type { FeedPost } from '@/lib/posts';
 import { authorName, crowdLabel, formatTimeAgo } from '@/lib/spotFormat';
-import { colors } from '@/theme';
+import { useColors } from '@/theme';
 
 /** How many of the newest posts the carousel shows. */
 export const HIGHLIGHT_COUNT = 3;
@@ -36,6 +36,7 @@ interface FeedHighlightsProps {
  * Each card shows the spot, its crowd level, and how fresh the report is. Tapping one opens the spot.
  */
 export function FeedHighlights({ posts, loading = false, onPress, now }: FeedHighlightsProps) {
+  const colors = useColors();
   const { width } = useWindowDimensions();
   const [index, setIndex] = useState(0);
   const shown = posts.slice(0, HIGHLIGHT_COUNT);
@@ -92,13 +93,13 @@ export function FeedHighlights({ posts, loading = false, onPress, now }: FeedHig
                 </View>
 
                 <View className="absolute bottom-0 left-0 right-0 gap-xxs p-md">
-                  <Text variant="title" color="textOnPrimary" numberOfLines={1} style={TEXT_SHADOW}>
+                  <Text variant="title" color="textOnMedia" numberOfLines={1} style={TEXT_SHADOW}>
                     {post.location_name}
                   </Text>
                   {/* Freshness as icon + text, never a pill */}
                   <View className="flex-row items-center gap-xxs">
-                    <Feather name="clock" size={14} color={colors.textOnPrimary} />
-                    <Text variant="bodySmall" color="textOnPrimary" numberOfLines={1} style={TEXT_SHADOW}>
+                    <Feather name="clock" size={14} color={colors.textOnMedia} />
+                    <Text variant="bodySmall" color="textOnMedia" numberOfLines={1} style={TEXT_SHADOW}>
                       Updated {age} · {author}
                     </Text>
                   </View>

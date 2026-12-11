@@ -1,8 +1,8 @@
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, Text, View } from 'react-native';
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 
-import { colors, typography } from '../theme';
+import { createStyles, typography, useColors } from '../theme';
 
 const SIZE = 48;
 
@@ -15,6 +15,8 @@ export default function SheetFilterButton({
     activeCount: number;
     onPress: () => void;
 }) {
+    const styles = useStyles();
+    const colors = useColors();
     const active = activeCount > 0;
     const label = active ? `Filters, ${activeCount} active` : 'Filters';
     const iconColor = active ? colors.primaryDark : colors.textPrimary;
@@ -57,7 +59,7 @@ export default function SheetFilterButton({
     );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
     container: { width: SIZE, height: SIZE },
     glass: { width: SIZE, height: SIZE, borderRadius: SIZE / 2 },
     pressable: {
@@ -89,4 +91,4 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
     },
     badgeText: { ...typography.caption, fontSize: 11, lineHeight: 13, color: colors.textOnPrimary },
-});
+}));

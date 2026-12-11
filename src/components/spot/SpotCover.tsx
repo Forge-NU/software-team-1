@@ -6,8 +6,8 @@ import { Feather, Ionicons } from '@expo/vector-icons';
 import { OsmAttribution, type MapSpot } from '../MapView';
 import type { RecentPhoto } from '../../lib/posts';
 import { plural } from '../../lib/spotFormat';
-import { colors, radius, spacing } from '../../theme';
-import { spotStyles } from './styles';
+import { createStyles, radius, spacing, useColors } from '../../theme';
+import { useSpotStyles } from './styles';
 
 /** How far the info sheet below slides up over the cover. */
 export const COVER_OVERLAP = spacing.xl;
@@ -30,6 +30,9 @@ interface SpotCoverProps {
  * The map doesn't pan or zoom, so it never fights the screen's scrolling.
  */
 export default function SpotCover({ location, photos, onSeeAllPhotos }: SpotCoverProps) {
+  const colors = useColors();
+  const styles = useStyles();
+  const spotStyles = useSpotStyles();
   return (
     <View style={styles.cover}>
       <MapView
@@ -73,7 +76,7 @@ export default function SpotCover({ location, photos, onSeeAllPhotos }: SpotCove
           <Image source={{ uri: photos[0].url }} style={styles.thumb} />
 
           <View style={[spotStyles.photoBadge, styles.chip]}>
-            <Feather name="camera" size={12} color={colors.textOnPrimary} />
+            <Feather name="camera" size={12} color={colors.textOnMedia} />
             <Text style={spotStyles.photoBadgeText}>{plural(photos.length, 'photo')}</Text>
           </View>
         </TouchableOpacity>
@@ -82,7 +85,7 @@ export default function SpotCover({ location, photos, onSeeAllPhotos }: SpotCove
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   cover: {
     height: COVER_HEIGHT,
     backgroundColor: colors.primaryLight,
@@ -111,4 +114,4 @@ const styles = StyleSheet.create({
   chip: {
     paddingVertical: spacing.xxs,
   },
-});
+}));

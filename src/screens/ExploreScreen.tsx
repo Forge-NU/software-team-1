@@ -6,7 +6,6 @@ import {
     Platform,
     Pressable,
     ScrollView,
-    StyleSheet,
     Text,
     TouchableOpacity,
     View,
@@ -23,7 +22,7 @@ import Animated, {
     useSharedValue,
 } from 'react-native-reanimated';
 
-import { colors, spacing, radius, typography, layout } from '../theme';
+import { createStyles, useColors, spacing, radius, typography, layout } from '../theme';
 
 import { ExploreSpotList } from '../components/ExploreSpotList';
 import MapViewComponent from '../components/MapView';
@@ -54,6 +53,7 @@ const FULL_SNAP = 2;
 const SheetHeaderContext = createContext<{ header: ReactNode; onLayout: (e: LayoutChangeEvent) => void } | null>(null);
 
 function SheetHandle() {
+    const styles = useStyles();
     const value = useContext(SheetHeaderContext);
     return (
         <View onLayout={value?.onLayout}>
@@ -67,6 +67,8 @@ export default function ExploreScreen({
     onOpenSpot,
     onOpenFilters,
 }: ExploreScreenProps) {
+    const colors = useColors();
+    const styles = useStyles();
     // Shared filters: the same ones the Filters screen edits
     const { filters, activeChips, removeChip, clearAll } = useFilters();
     const exploreFilters = toExploreFilters(filters);
@@ -373,7 +375,7 @@ export default function ExploreScreen({
 const FILTER_BUTTON_SIZE = 48;
 
 // Styles using Spotted's shared theme
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
     container: {
         flex: 1,
         backgroundColor: colors.background,
@@ -505,4 +507,4 @@ const styles = StyleSheet.create({
         paddingTop: spacing.xs,
         paddingBottom: spacing.xl,
     },
-});
+}));

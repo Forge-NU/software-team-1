@@ -5,7 +5,6 @@ import {
     ActivityIndicator,
     KeyboardAvoidingView,
     Platform,
-    StyleSheet,
     Text,
     TextInput,
     TouchableOpacity,
@@ -19,10 +18,12 @@ import {
     canResetPassword,
     clearPasswordRecovery,
 } from '@/lib/passwordRecovery';
-import { colors } from '@/theme';
+import { createStyles, useColors } from '@/theme';
 
 export default function ResetPasswordScreen() {
     const router = useRouter();
+    const colors = useColors();
+    const styles = useStyles();
 
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
@@ -162,7 +163,7 @@ export default function ResetPasswordScreen() {
                         <TextInput
                             style={styles.input}
                             placeholder="Enter new password"
-                            placeholderTextColor="#9CA3AF"
+                            placeholderTextColor={colors.textPlaceholder}
                             secureTextEntry
                             value={password}
                             onChangeText={setPassword}
@@ -178,7 +179,7 @@ export default function ResetPasswordScreen() {
                         <TextInput
                             style={styles.input}
                             placeholder="Confirm new password"
-                            placeholderTextColor="#9CA3AF"
+                            placeholderTextColor={colors.textPlaceholder}
                             secureTextEntry
                             value={confirmPassword}
                             onChangeText={setConfirmPassword}
@@ -196,7 +197,7 @@ export default function ResetPasswordScreen() {
                             disabled={loading}
                         >
                             {loading ? (
-                                <ActivityIndicator color="#FFFFFF" />
+                                <ActivityIndicator color={colors.textOnMedia} />
                             ) : (
                                 <Text style={styles.buttonText}>
                                     Update Password
@@ -247,7 +248,7 @@ export default function ResetPasswordScreen() {
     );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
     container: {
         flex: 1,
         backgroundColor: colors.background,
@@ -303,7 +304,7 @@ const styles = StyleSheet.create({
     },
 
     buttonText: {
-        color: '#FFFFFF',
+        color: colors.textOnMedia,
         fontSize: 16,
         fontWeight: '600',
     },
@@ -316,13 +317,13 @@ const styles = StyleSheet.create({
     },
 
     error: {
-        color: '#DC2626',
+        color: colors.danger,
         textAlign: 'center',
         marginTop: 12,
     },
 
     success: {
-        color: '#15803D',
+        color: colors.success,
     },
 
     backButton: {
@@ -335,4 +336,4 @@ const styles = StyleSheet.create({
         fontSize: 15,
         fontWeight: '600',
     },
-});
+}));

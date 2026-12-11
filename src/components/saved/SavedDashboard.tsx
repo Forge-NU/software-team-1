@@ -4,7 +4,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 
 import { FEED_CARD_SHADOW } from '@/components/feed/FeedCard';
 import { Text } from '@/components/ui';
-import { colors } from '@/theme';
+import { useColors } from '@/theme';
 
 type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 
@@ -24,6 +24,7 @@ interface DashboardTileProps {
 }
 
 function DashboardTile({ icon, backdropIcon, value, label, accessibilityLabel }: DashboardTileProps) {
+  const colors = useColors();
   return (
     <View
       className="flex-1 overflow-hidden rounded-xxl border-2 border-surface bg-surface p-md"

@@ -12,7 +12,7 @@ import {
   type CrowdTone,
   type FreshnessStatus,
 } from '@/lib/spotFormat';
-import { colors, type ColorName } from '@/theme';
+import { useColors, type ColorName } from '@/theme';
 
 type IconName = ComponentProps<typeof Feather>['name'];
 
@@ -24,11 +24,14 @@ const CROWD_TONES: Record<CrowdTone, { surface: string; dot: string; text: Color
 };
 
 /** Same tones as CROWD_TONES, as raw colors for StyleSheet screens (e.g. the check-in picker). */
-export const CROWD_TONE_COLORS: Record<CrowdTone, { fg: string; surface: string }> = {
-  low: { fg: colors.crowdLow, surface: colors.crowdLowSurface },
-  moderate: { fg: colors.crowdModerate, surface: colors.crowdModerateSurface },
-  high: { fg: colors.crowdHigh, surface: colors.crowdHighSurface },
-};
+export function useCrowdToneColors(): Record<CrowdTone, { fg: string; surface: string }> {
+  const colors = useColors();
+  return {
+    low: { fg: colors.crowdLow, surface: colors.crowdLowSurface },
+    moderate: { fg: colors.crowdModerate, surface: colors.crowdModerateSurface },
+    high: { fg: colors.crowdHigh, surface: colors.crowdHighSurface },
+  };
+}
 
 /** Icon shown with every crowd level, next to its colored dot. */
 export const CROWD_ICON: IconName = 'users';
@@ -58,6 +61,7 @@ interface LevelProps {
  * so it can't repeat a noise word like "Quiet".
  */
 export function CrowdBadge({ levelId }: { levelId: number }) {
+  const colors = useColors();
   const tone = CROWD_TONES[crowdTone(levelId)];
   const text = crowdLabel(levelId);
 
@@ -74,6 +78,7 @@ export function CrowdBadge({ levelId }: { levelId: number }) {
 
 /** Noise level with a speaker icon. Neutral colors; only crowdedness gets status colors. */
 export function NoiseTag({ levelId, label }: LevelProps) {
+  const colors = useColors();
   const text = label ?? NOISE_LEVELS[levelId as NoiseLevelId] ?? 'Unknown';
 
   return (
@@ -98,6 +103,7 @@ const FRESHNESS_STYLES: Record<FreshnessStatus, { icon: IconName; color: ColorNa
  * Deliberately no pill or fill, so it never reads as another crowd or noise level.
  */
 export function FreshnessIndicator({ lastUpdatedAt, now }: { lastUpdatedAt: string | null; now: number }) {
+  const colors = useColors();
   const { icon, color } = FRESHNESS_STYLES[freshnessStatus(lastUpdatedAt, now)];
 
   return (
@@ -112,6 +118,7 @@ export function FreshnessIndicator({ lastUpdatedAt, now }: { lastUpdatedAt: stri
 
 /** Shown instead of crowd and noise when a spot has no post in the recent window. */
 export function NoRecentUpdatesBadge({ label = 'No recent updates' }: { label?: string }) {
+  const colors = useColors();
   return (
     <View className="flex-row items-center gap-xxs self-start rounded-pill border border-border bg-surface px-xs py-xxs">
       <Feather name="clock" size={12} color={colors.textSecondary} />

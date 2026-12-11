@@ -1,11 +1,11 @@
 import React from 'react'
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { ScrollView, Text, TouchableOpacity, View } from 'react-native'
 import { Feather } from '@expo/vector-icons'
 import { crowdingLabel, noiseLabel, PostedCheckIn } from '../../lib/checkIn'
 import { photoCount } from '../../lib/checkInPhotos'
 import Badge from '../../components/Badge'
 import PhotoStrip from '../../components/PhotoStrip'
-import { colors, layout, radius, spacing, typography } from '../../theme'
+import { createStyles, layout, radius, spacing, typography, useColors } from '../../theme'
 
 interface ConfirmationStepProps {
   posted: PostedCheckIn
@@ -23,6 +23,8 @@ export default function ConfirmationStep({
   onViewSpot,
   onBackToExplore,
 }: ConfirmationStepProps) {
+  const colors = useColors()
+  const styles = useStyles()
   const firstName = displayName ? firstWord(displayName) : null
   const extras = [posted.outlets ? 'Outlets available' : null, `${photoCount(posted.photos.length)} added`]
     .filter(Boolean)
@@ -89,7 +91,7 @@ export default function ConfirmationStep({
   )
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: layout.screenPaddingHorizontal, gap: spacing.md, paddingBottom: spacing.xl * 2 },
   card: {
@@ -142,4 +144,4 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
   },
   actionText: { ...typography.bodyStrong, color: colors.textOnPrimaryLight, textAlign: 'center' },
-})
+}))

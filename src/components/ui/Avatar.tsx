@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Image, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Image, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors } from '@/theme';
+import { createStyles } from '@/theme';
 import { Text } from './Text';
 
 export interface AvatarProps {
@@ -15,6 +15,7 @@ export interface AvatarProps {
 
 /** A person's profile picture in a circle, or their initial in a light blue one when they haven't set a picture. */
 export function Avatar({ name, uri, size = 36, style }: AvatarProps) {
+  const styles = useStyles();
   // Falls back to the initial if the picture can't load (offline, or deleted since the list loaded)
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [uri]);
@@ -44,7 +45,7 @@ export function Avatar({ name, uri, size = 36, style }: AvatarProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   circle: {
     backgroundColor: colors.primaryLight,
     alignItems: 'center',
@@ -52,4 +53,4 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   image: { width: '100%', height: '100%' },
-});
+}));

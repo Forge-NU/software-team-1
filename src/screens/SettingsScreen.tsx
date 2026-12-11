@@ -6,7 +6,6 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  StyleSheet,
   Switch,
   Text,
   View,
@@ -14,7 +13,7 @@ import {
 import { Feather } from "@expo/vector-icons";
 import { useFocusEffect } from "expo-router";
 import { useProfile } from "../context/ProfileContext";
-import { colors, layout, radius, spacing, typography } from "../theme";
+import { createStyles, layout, radius, spacing, typography, useColors } from "../theme";
 import { summarizePreferences } from "../lib/profile";
 import {
   getLocationPermission,
@@ -52,6 +51,8 @@ function Row(
     onPress?: () => void;
   },
 ) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Pressable
       style={[styles.card, styles.row]}
@@ -70,6 +71,8 @@ function Row(
 export default function SettingsScreen(
   { onOpenPreferences }: SettingsScreenProps,
 ) {
+  const colors = useColors();
+  const styles = useStyles();
   // Preferences live in ProfileContext so the last loaded values show right away on return
   const { profile, preferences, refreshPreferences, savePreferences } =
     useProfile();
@@ -272,7 +275,7 @@ export default function SettingsScreen(
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
   content: {
@@ -325,4 +328,4 @@ const styles = StyleSheet.create({
   errorText: { color: colors.danger },
 
   row: { flexDirection: "row", alignItems: "center", padding: spacing.md },
-});
+}));

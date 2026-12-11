@@ -4,7 +4,6 @@ import {
     ActivityIndicator,
     KeyboardAvoidingView,
     Platform,
-    StyleSheet,
     Text,
     TextInput,
     TouchableOpacity,
@@ -13,10 +12,12 @@ import {
 import { useRouter } from 'expo-router';
 
 import { requestPasswordReset } from '@/lib/auth';
-import { colors } from '@/theme';
+import { createStyles, useColors } from '@/theme';
 
 export default function ForgotPasswordScreen() {
     const router = useRouter();
+    const colors = useColors();
+    const styles = useStyles();
 
     const [email, setEmail] = useState('');
     const [loading, setLoading] = useState(false);
@@ -88,7 +89,7 @@ export default function ForgotPasswordScreen() {
                 <TextInput
                     style={styles.input}
                     placeholder="name@northeastern.edu"
-                    placeholderTextColor="#9CA3AF"
+                    placeholderTextColor={colors.textPlaceholder}
                     value={email}
                     onChangeText={setEmail}
                     autoCapitalize="none"
@@ -118,7 +119,7 @@ export default function ForgotPasswordScreen() {
                     disabled={loading}
                 >
                     {loading ? (
-                        <ActivityIndicator color="#FFFFFF" />
+                        <ActivityIndicator color={colors.textOnMedia} />
                     ) : (
                         <Text style={styles.buttonText}>
                             Send Reset Link
@@ -139,7 +140,7 @@ export default function ForgotPasswordScreen() {
     );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
     container: {
         flex: 1,
         backgroundColor: colors.background,
@@ -195,7 +196,7 @@ const styles = StyleSheet.create({
     },
 
     buttonText: {
-        color: '#FFFFFF',
+        color: colors.textOnMedia,
         fontSize: 16,
         fontWeight: '600',
     },
@@ -207,11 +208,11 @@ const styles = StyleSheet.create({
     },
 
     error: {
-        color: '#DC2626',
+        color: colors.danger,
     },
 
     success: {
-        color: '#15803D',
+        color: colors.success,
     },
 
     backButton: {
@@ -224,4 +225,4 @@ const styles = StyleSheet.create({
         fontSize: 15,
         fontWeight: '600',
     },
-});
+}));

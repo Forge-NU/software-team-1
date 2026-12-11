@@ -18,7 +18,7 @@ import { Button, Text } from '@/components/ui';
 import { EXPLORE_PAGE_SIZE } from '@/hooks/useExploreSpots';
 import { useNow } from '@/hooks/useNow';
 import { formatTimeAgo } from '@/lib/spotFormat';
-import { colors } from '@/theme';
+import { useColors } from '@/theme';
 
 export interface ExploreSpotListProps {
   /** Already in display order; the card's rank is its position here */
@@ -66,6 +66,7 @@ export function ExploreSpotList({
   inArea = false,
   total,
 }: ExploreSpotListProps) {
+  const colors = useColors();
   const now = useNow();
 
   let body;
@@ -166,6 +167,7 @@ const PAUSE_MS = 120;
 // Turns in half turns with a short pause while `spinning`. The icon looks the same every 180°,
 // so each turn snaps back to 0 unseen
 function SpinningRefreshIcon({ spinning }: { spinning: boolean }) {
+  const colors = useColors();
   const rotation = useSharedValue(0);
 
   useEffect(() => {

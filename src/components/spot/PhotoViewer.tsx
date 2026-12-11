@@ -17,7 +17,7 @@ import { useVerticalSwipe } from '../../hooks/useVerticalSwipe';
 import { formatTimeAgo } from '../../lib/formatTime';
 import type { RecentPhoto } from '../../lib/posts';
 import { authorName } from '../../lib/spotFormat';
-import { colors, spacing, typography } from '../../theme';
+import { createStyles, spacing, typography, useColors } from '../../theme';
 import ZoomablePhoto from './ZoomablePhoto';
 import { Avatar } from '../ui';
 
@@ -47,6 +47,8 @@ export default function PhotoViewer({
   onClose,
   onIndexChange,
 }: PhotoViewerProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const { width, height } = useWindowDimensions();
   const { top, bottom } = useSafeAreaInsets();
   const [index, setIndex] = useState(startIndex ?? 0);
@@ -133,7 +135,7 @@ export default function PhotoViewer({
             accessibilityLabel="Close photo"
             style={styles.close}
           >
-            <Feather name="x" size={22} color={colors.textOnPrimary} />
+            <Feather name="x" size={22} color={colors.textOnMedia} />
           </Pressable>
         </Animated.View>
 
@@ -157,7 +159,7 @@ export default function PhotoViewer({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   fill: {
     flex: 1,
   },
@@ -175,7 +177,7 @@ const styles = StyleSheet.create({
   },
   count: {
     ...typography.label,
-    color: colors.textOnPrimary,
+    color: colors.textOnMedia,
   },
   close: {
     width: 40,
@@ -202,10 +204,10 @@ const styles = StyleSheet.create({
   },
   author: {
     ...typography.label,
-    color: colors.textOnPrimary,
+    color: colors.textOnMedia,
   },
   caption: {
     ...typography.bodySmall,
-    color: colors.textOnPrimary,
+    color: colors.textOnMedia,
   },
-});
+}));

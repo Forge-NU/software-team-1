@@ -2,7 +2,6 @@
 import { useEffect, useState } from 'react';
 import {
     ScrollView,
-    StyleSheet,
     Text,
     TouchableOpacity,
     View,
@@ -10,7 +9,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
-    colors,
+    createStyles,
     spacing,
     radius,
     typography,
@@ -83,6 +82,7 @@ export default function FiltersScreen({
     onFiltersChange,
     onApply,
 }: FiltersScreenProps) {
+    const styles = useStyles();
     // The footer clears the home indicator; the native header covers the top
     const { bottom } = useSafeAreaInsets();
 
@@ -327,7 +327,7 @@ export default function FiltersScreen({
     );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
     container: {
         flex: 1,
         backgroundColor: colors.background,
@@ -463,4 +463,4 @@ const styles = StyleSheet.create({
         ...typography.bodyStrong,
         color: colors.textPrimary,
     },
-});
+}));
