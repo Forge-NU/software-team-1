@@ -672,11 +672,11 @@ isOneToOne: false
             "backend_setting":
 { Args: { "p_key": string }; Returns: string
                            },
-"cast_vote":
-{ Args: { "p_post_id": number,"p_value": number }; Returns: undefined
-                           },
 "can_see_author":
 { Args: { "p_author_id": string,"p_is_anonymous": boolean }; Returns: boolean
+                           },
+"cast_vote":
+{ Args: { "p_post_id": number,"p_value": number }; Returns: undefined
                            },
 "check_school_email":
 { Args: { "event": Json }; Returns: Json
