@@ -14,7 +14,7 @@ import { Feather } from "@expo/vector-icons";
 import { useFocusEffect } from "expo-router";
 import { useProfile } from "../context/ProfileContext";
 import { createStyles, layout, radius, spacing, typography, useColors } from "../theme";
-import { summarizePreferences } from "../lib/profile";
+import { signOut, summarizePreferences } from "../lib/profile";
 import {
   getLocationPermission,
   LocationPermission,
@@ -191,6 +191,24 @@ export default function SettingsScreen(
     }
   };
 
+  // Ending the session is enough: the auth gate in app/_layout.tsx then shows sign in
+  const confirmSignOut = () => {
+    Alert.alert("Sign out of Spotted?", undefined, [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Sign out",
+        style: "destructive",
+        onPress: async () => {
+          try {
+            await signOut();
+          } catch {
+            Alert.alert("Couldn't sign out", "Check your connection and try again.");
+          }
+        },
+      },
+    ]);
+  };
+
   const alertsOn = preferences?.notifySavedUpdates ?? false;
 
   const preferencesSubtitle = preferences
@@ -274,6 +292,14 @@ export default function SettingsScreen(
             subtitle={profile?.email ?? "No email on file"}
           />
         </View>
+
+        <Pressable
+          style={[styles.card, styles.signOut]}
+          onPress={confirmSignOut}
+          accessibilityRole="button"
+        >
+          <Text style={styles.signOutText}>Sign out</Text>
+        </Pressable>
       </ScrollView>
     </View>
   );
@@ -314,6 +340,9 @@ const useStyles = createStyles((colors) => ({
     color: colors.textSecondary,
     marginTop: spacing.xxs,
   },
+
+  signOut: { marginTop: spacing.xl, paddingVertical: spacing.md, alignItems: "center" },
+  signOutText: { ...typography.bodyStrong, color: colors.danger },
 
   row: { flexDirection: "row", alignItems: "center", padding: spacing.md },
 }));

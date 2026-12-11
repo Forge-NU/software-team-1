@@ -21,14 +21,12 @@ import { BrandBand, bandContentTop } from '../components/BrandBand'
 import { SwipeToDelete } from '../components/SwipeToDelete'
 import AvatarViewer from '../components/profile/AvatarViewer'
 import CheckInCard, { CHECK_IN_CARD_RADIUS } from '../components/profile/CheckInCard'
-import { deletePost } from '../lib/posts'
-import { getMyCheckIns, MAX_BIO_LENGTH, MAX_NAME_LENGTH, signOut } from '../lib/profile'
+import { GalleryRow, ViewToggle, chunk, useGalleryTileSize, GALLERY_COLUMNS, type ViewMode } from '../components/profile/PostGallery'
+import { deletePost, type FeedCursor } from '../lib/posts'
+import { getMyCheckIns, MAX_BIO_LENGTH, MAX_NAME_LENGTH } from '../lib/profile'
 import type { CheckIn } from '../types/profile'
 import { useProfile } from '../context/ProfileContext'
 import { createStyles, layout, radius, spacing, typography, useColors } from '../theme'
-
-/** How many check-ins Recent Activity shows; "See all" has the rest. */
-const RECENT_COUNT = 3
 
 /**
  * Navigation is passed in as callbacks so this screen works with whatever
@@ -37,20 +35,16 @@ const RECENT_COUNT = 3
 export interface ProfileScreenProps {
   onOpenSpot: (locationId: number) => void
   onOpenSettings: () => void
-  onSeeAllCheckIns: () => void
   /** Your friends and requests. */
   onOpenFriends: () => void
   onFindSpot: () => void
-  onSignedOut: () => void
 }
 
 export default function ProfileScreen({
   onOpenSpot,
   onOpenSettings,
-  onSeeAllCheckIns,
   onOpenFriends,
   onFindSpot,
-  onSignedOut,
 }: ProfileScreenProps) {
   const colors = useColors()
   const styles = useStyles()
@@ -66,6 +60,10 @@ export default function ProfileScreen({
     removeAvatar,
   } = useProfile()
   const [checkIns, setCheckIns] = useState<CheckIn[]>([])
+  const [cursor, setCursor] = useState<FeedCursor | null>(null)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [viewMode, setViewMode] = useState<ViewMode>('gallery')
+  const tileSize = useGalleryTileSize()
   // `loaded` drives the first-load spinner; the ref lets `load` read it without changing identity
   const [loaded, setLoaded] = useState(false)
   const hasLoaded = useRef(false)
@@ -89,6 +87,7 @@ export default function ProfileScreen({
   // A different account must never see the previous one's updates
   useEffect(() => {
     setCheckIns([])
+    setCursor(null)
     hasLoaded.current = false
     setLoaded(false)
     setLoadError(null)
@@ -102,11 +101,12 @@ export default function ProfileScreen({
       if (showSpinner) setRefreshing(true)
       try {
         const [page] = await Promise.all([
-          getMyCheckIns({ limit: RECENT_COUNT }),
+          getMyCheckIns(),
           // The stats card counts every check-in, so refresh it with the list
           showSpinner ? refreshProfile() : undefined,
         ])
         setCheckIns(page.checkIns)
+        setCursor(page.nextCursor)
         setLoadError(null)
       } catch {
         // A quiet refresh keeps the old list; only say so if nothing is shown or the user asked
@@ -129,6 +129,23 @@ export default function ProfileScreen({
       refreshProfile()
     }, [load, refreshProfile]),
   )
+
+  const loadMore = async () => {
+    if (!cursor || loadingMore || refreshing) return
+    setLoadingMore(true)
+    try {
+      const page = await getMyCheckIns({ cursor })
+      setCheckIns((current) => {
+        const seen = new Set(current.map((item) => item.postId))
+        return [...current, ...page.checkIns.filter((item) => !seen.has(item.postId))]
+      })
+      setCursor(page.nextCursor)
+    } catch {
+      // Scrolling to the end again retries
+    } finally {
+      setLoadingMore(false)
+    }
+  }
 
   // Reload so the next check-in moves up and the stats drop by one
   const deleteCheckIn = async (postId: string) => {
@@ -218,20 +235,14 @@ export default function ProfileScreen({
     )
   }
 
-  const confirmSignOut = () => {
-    Alert.alert('Sign out of Spotted?', undefined, [
+  // No swipe in the gallery, so a long press asks before deleting
+  const confirmDelete = (postId: string) => {
+    Alert.alert('Delete this check-in?', 'This can’t be undone.', [
       { text: 'Cancel', style: 'cancel' },
       {
-        text: 'Sign out',
+        text: 'Delete',
         style: 'destructive',
-        onPress: async () => {
-          try {
-            await signOut()
-            onSignedOut()
-          } catch {
-            Alert.alert("Couldn't sign out", 'Check your connection and try again.')
-          }
-        },
+        onPress: () => deleteCheckIn(postId).catch(() => Alert.alert("Couldn't delete", 'Please try again.')),
       },
     ])
   }
@@ -254,6 +265,10 @@ export default function ProfileScreen({
   return (
     <ScrollView
       style={styles.screen}
+      scrollEventThrottle={200}
+      onScroll={({ nativeEvent: { layoutMeasurement, contentOffset, contentSize } }) => {
+        if (layoutMeasurement.height + contentOffset.y >= contentSize.height - 400) loadMore()
+      }}
       contentInset={ownHeaderInset}
       // Set here, since the loading view shows first and react-native-screens only sets it on the first scroll view.
       // Same as Feed and Saved, and clears the tab bar
@@ -452,29 +467,45 @@ export default function ProfileScreen({
         </View>
 
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Recent Activity</Text>
-          {checkIns.length > 0 && (
-            <Pressable onPress={onSeeAllCheckIns} hitSlop={10} accessibilityRole="button">
-              <Text style={styles.seeAll}>See all →</Text>
-            </Pressable>
-          )}
+          <Text style={styles.sectionTitle}>Activity</Text>
         </View>
+        {checkIns.length > 0 && <ViewToggle mode={viewMode} onChange={setViewMode} />}
         {loadError && <Text style={styles.errorText}>{loadError}</Text>}
 
         {!loaded ? (
           <ActivityIndicator style={styles.spinner} color={colors.primaryDark} />
         ) : checkIns.length > 0 ? (
-          <View style={styles.list}>
-            {checkIns.map((item) => (
-              <SwipeToDelete
-                key={item.postId}
-                onDelete={() => deleteCheckIn(item.postId)}
-                borderRadius={CHECK_IN_CARD_RADIUS}
-              >
-                <CheckInCard checkIn={item} onPress={() => onOpenSpot(item.locationId)} />
-              </SwipeToDelete>
-            ))}
-          </View>
+          viewMode === 'gallery' ? (
+            // Edge to edge, so the grid breaks out of the screen padding
+            <View style={[styles.gallery, { gap: 2 }]}>
+              {chunk(checkIns, GALLERY_COLUMNS).map((row) => (
+                <GalleryRow
+                  key={row[0].postId}
+                  row={row.map((item) => ({
+                    id: item.postId,
+                    locationId: item.locationId,
+                    locationName: item.locationName,
+                    photoUrl: item.photoUrl,
+                  }))}
+                  size={tileSize}
+                  onOpenSpot={onOpenSpot}
+                  onLongPress={(item) => confirmDelete(item.id)}
+                />
+              ))}
+            </View>
+          ) : (
+            <View style={[styles.list, styles.listTop]}>
+              {checkIns.map((item) => (
+                <SwipeToDelete
+                  key={item.postId}
+                  onDelete={() => deleteCheckIn(item.postId)}
+                  borderRadius={CHECK_IN_CARD_RADIUS}
+                >
+                  <CheckInCard checkIn={item} onPress={() => onOpenSpot(item.locationId)} />
+                </SwipeToDelete>
+              ))}
+            </View>
+          )
         ) : loadError ? null : (
           <View style={[styles.card, styles.empty]}>
             <Text style={styles.emptyTitle}>No check-ins yet</Text>
@@ -486,10 +517,7 @@ export default function ProfileScreen({
             </Pressable>
           </View>
         )}
-
-        <Pressable style={[styles.card, styles.signOut]} onPress={confirmSignOut} accessibilityRole="button">
-          <Text style={styles.signOutText}>Sign out</Text>
-        </Pressable>
+        {loadingMore ? <ActivityIndicator style={styles.spinner} color={colors.primaryDark} /> : null}
       </View>
       <AvatarViewer
         name={profile.displayName || 'You'}
@@ -663,11 +691,12 @@ const useStyles = createStyles((colors) => ({
     alignItems: 'center',
     justifyContent: 'space-between',
     marginTop: spacing.xl,
-    marginBottom: spacing.sm,
+    marginBottom: spacing.xs,
   },
   sectionTitle: { ...typography.heading, color: colors.textPrimary },
-  seeAll: { ...typography.label, color: colors.primaryDark },
   list: { gap: spacing.sm },
+  listTop: { marginTop: spacing.sm },
+  gallery: { marginHorizontal: -layout.screenPaddingHorizontal, marginTop: 2 },
 
   empty: { alignItems: 'center', paddingVertical: spacing.xl, paddingHorizontal: spacing.md },
   emptyTitle: { ...typography.bodyStrong, color: colors.textPrimary },
@@ -680,7 +709,4 @@ const useStyles = createStyles((colors) => ({
     borderRadius: radius.md,
   },
   buttonText: { ...typography.button, color: colors.textOnPrimary },
-
-  signOut: { marginTop: spacing.xl, paddingVertical: spacing.md, alignItems: 'center' },
-  signOutText: { ...typography.bodyStrong, color: colors.danger },
 }))
