@@ -91,56 +91,59 @@ export default function PhotoStep({ spotName, photos, onAdd, onRemove, onNext }:
         <Text style={styles.spotName}>{spotName}</Text>
         <Text style={styles.hint}>Show the room and open seats. Avoid people’s faces.</Text>
 
-        <View style={styles.viewfinder}>
-          {cameraReady ? (
-            <>
-              <CameraView ref={cameraRef} style={StyleSheet.absoluteFill} facing={facing} flash={flash} />
-              <Text style={[styles.overlayLabel, styles.overlayTop]}>Room view</Text>
-              <Pressable
-                onPress={() => setFlash((f) => (f === 'off' ? 'on' : 'off'))}
-                style={styles.overlayBottom}
-                hitSlop={10}
-                accessibilityRole="button"
-              >
-                <Text style={styles.overlayLabel}>Flash: {flash === 'off' ? 'Off' : 'On'}</Text>
-              </Pressable>
-            </>
-          ) : permission === null ? (
-            <ActivityIndicator color={colors.primaryDark} />
-          ) : (
-            <View style={styles.permission}>
-              <Feather name="camera" size={28} color={colors.primary} />
-              <Text style={styles.permissionText}>
-                Spotted needs your camera to take check-in photos. You can also choose one from your library.
-              </Text>
-              <Button label="Allow camera" onPress={requestPermission} />
-            </View>
-          )}
-          {preview && (
-            // Covers the camera (kept running, so going back to it is instant)
-            <View style={StyleSheet.absoluteFill}>
-              <Image source={{ uri: preview.uri }} style={StyleSheet.absoluteFill} accessibilityLabel="Selected photo" />
-              <View style={styles.previewBar}>
-                {/* Retake removes the shot and goes back to the live camera; a library pick can only be removed */}
-                {previewAction(preview.source === 'camera' ? 'Retake' : 'Remove', () => onRemove(preview.uri))}
-                {previewAction('Use Photo', () => setPreviewUri(null))}
+        {/* Fills the space between the header text and the controls, centering the camera in it */}
+        <View style={styles.cameraArea}>
+          <View style={styles.viewfinder}>
+            {cameraReady ? (
+              <>
+                <CameraView ref={cameraRef} style={StyleSheet.absoluteFill} facing={facing} flash={flash} />
+                <Text style={[styles.overlayLabel, styles.overlayTop]}>Room view</Text>
+                <Pressable
+                  onPress={() => setFlash((f) => (f === 'off' ? 'on' : 'off'))}
+                  style={styles.overlayBottom}
+                  hitSlop={10}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.overlayLabel}>Flash: {flash === 'off' ? 'Off' : 'On'}</Text>
+                </Pressable>
+              </>
+            ) : permission === null ? (
+              <ActivityIndicator color={colors.primaryDark} />
+            ) : (
+              <View style={styles.permission}>
+                <Feather name="camera" size={28} color={colors.primary} />
+                <Text style={styles.permissionText}>
+                  Spotted needs your camera to take check-in photos. You can also choose one from your library.
+                </Text>
+                <Button label="Allow camera" onPress={requestPermission} />
               </View>
+            )}
+            {preview && (
+              // Covers the camera (kept running, so going back to it is instant)
+              <View style={StyleSheet.absoluteFill}>
+                <Image source={{ uri: preview.uri }} style={StyleSheet.absoluteFill} accessibilityLabel="Selected photo" />
+                <View style={styles.previewBar}>
+                  {/* Retake removes the shot and goes back to the live camera; a library pick can only be removed */}
+                  {previewAction(preview.source === 'camera' ? 'Retake' : 'Remove', () => onRemove(preview.uri))}
+                  {previewAction('Use Photo', () => setPreviewUri(null))}
+                </View>
+              </View>
+            )}
+          </View>
+
+          {photos.length > 0 && (
+            <View style={styles.strip}>
+              <PhotoStrip
+                photos={photos}
+                onRemove={onRemove}
+                onPress={(uri) => setPreviewUri((current) => (current === uri ? null : uri))}
+                selectedUri={previewUri}
+                size={48}
+              />
             </View>
           )}
+          {error && <Text style={styles.error}>{error}</Text>}
         </View>
-
-        {photos.length > 0 && (
-          <View style={styles.strip}>
-            <PhotoStrip
-              photos={photos}
-              onRemove={onRemove}
-              onPress={(uri) => setPreviewUri((current) => (current === uri ? null : uri))}
-              selectedUri={previewUri}
-              size={48}
-            />
-          </View>
-        )}
-        {error && <Text style={styles.error}>{error}</Text>}
       </View>
 
       <View style={styles.controls}>
@@ -205,8 +208,8 @@ const useStyles = createStyles((colors) => ({
   spotName: { ...typography.display, color: colors.textPrimary, marginTop: spacing.xs },
   hint: { ...typography.bodySmall, color: colors.textSecondary, marginTop: spacing.xs },
 
+  cameraArea: { flex: 1, justifyContent: 'center' },
   viewfinder: {
-    marginTop: spacing.md,
     aspectRatio: 1.1,
     borderRadius: radius.xl,
     borderWidth: 1,
