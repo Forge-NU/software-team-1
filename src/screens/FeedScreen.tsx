@@ -99,17 +99,32 @@ function FeedModeToggle({ mode, onChange }: { mode: FeedMode; onChange: (mode: F
   );
 }
 
+/** One mode's list, kept while the other mode is shown so switching back is instant. */
+interface FeedState {
+  posts: FeedPost[];
+  cursor: FeedCursor | null;
+  loaded: boolean;
+  refreshing: boolean;
+  loadingMore: boolean;
+  error: string | null;
+}
+
+const EMPTY_FEED: FeedState = {
+  posts: [],
+  cursor: null,
+  loaded: false,
+  refreshing: false,
+  loadingMore: false,
+  error: null,
+};
+
 /** Feed tab: recent check-ins across campus (or just friends'), newest first, paged. */
 export default function FeedScreen({ onOpenSpot, onOpenUser, onFindFriends }: FeedScreenProps) {
   const colors = useColors();
   const [mode, setMode] = useState<FeedMode>('all');
   const friendsOnly = mode === 'friends';
-  const [posts, setPosts] = useState<FeedPost[]>([]);
-  const [cursor, setCursor] = useState<FeedCursor | null>(null);
-  const [loaded, setLoaded] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [feeds, setFeeds] = useState<Record<FeedMode, FeedState>>({ all: EMPTY_FEED, friends: EMPTY_FEED });
+  const { posts, cursor, loaded, refreshing, loadingMore, error } = feeds[mode];
   const { session } = useAuth();
   const currentUserId = session?.user.id ?? null;
   // Keeps each card's "Updated X min ago" counting while the feed stays open
@@ -117,57 +132,51 @@ export default function FeedScreen({ onOpenSpot, onOpenUser, onFindFriends }: Fe
   const { top: safeTop, bottom } = useSafeAreaInsets();
   const tabBarOverlap = Platform.OS === 'ios' ? bottom : 0;
 
-  // Each first-page load gets an id, so a slow older response can't overwrite a newer one
-  const requestId = useRef(0);
-  const hasLoaded = useRef(false);
+  const updateFeed = useCallback(
+    (target: FeedMode, patch: Partial<FeedState> | ((feed: FeedState) => Partial<FeedState>)) =>
+      setFeeds((current) => {
+        const feed = current[target];
+        return { ...current, [target]: { ...feed, ...(typeof patch === 'function' ? patch(feed) : patch) } };
+      }),
+    [],
+  );
+
+  // Each first-page load gets an id per mode, so a slow older response can't overwrite a newer one
+  const requestIds = useRef<Record<FeedMode, number>>({ all: 0, friends: 0 });
 
   const loadFirstPage = useCallback(
-    async ({ showSpinner = false }: { showSpinner?: boolean } = {}) => {
-      const id = ++requestId.current;
-      if (showSpinner) setRefreshing(true);
+    async (target: FeedMode, { showSpinner = false }: { showSpinner?: boolean } = {}) => {
+      const id = ++requestIds.current[target];
+      if (showSpinner) updateFeed(target, { refreshing: true });
       try {
-        const page = await getCampusFeed({ friendsOnly });
-        if (id !== requestId.current) return;
-        setPosts(page.posts);
-        setCursor(page.nextCursor);
-        setError(null);
+        const page = await getCampusFeed({ friendsOnly: target === 'friends' });
+        if (id !== requestIds.current[target]) return;
+        updateFeed(target, { posts: page.posts, cursor: page.nextCursor, error: null });
       } catch {
-        if (id !== requestId.current) return;
+        if (id !== requestIds.current[target]) return;
         // A quiet refresh keeps the last list; only say so if nothing is shown or the user asked
-        if (!hasLoaded.current || showSpinner) setError("Couldn't load the feed. Pull down to try again.");
+        updateFeed(target, (feed) =>
+          !feed.loaded || showSpinner ? { error: "Couldn't load the feed. Pull down to try again." } : {},
+        );
       } finally {
-        if (id === requestId.current) {
-          hasLoaded.current = true;
-          setLoaded(true);
-          setRefreshing(false);
-        }
+        if (id === requestIds.current[target]) updateFeed(target, { loaded: true, refreshing: false });
       }
     },
-    [friendsOnly],
+    [updateFeed],
   );
 
-  // Reload quietly whenever the tab regains focus, so new check-ins show up.
-  // Also runs when the toggle changes, since loadFirstPage changes with it.
+  // Reload quietly whenever the tab regains focus or the toggle changes, so new check-ins show up.
+  // The cached list stays on screen until the new one arrives.
   useFocusEffect(
     useCallback(() => {
-      loadFirstPage();
-    }, [loadFirstPage]),
+      loadFirstPage(mode);
+    }, [loadFirstPage, mode]),
   );
 
-  const refresh = () => loadFirstPage({ showSpinner: true });
+  const refresh = () => loadFirstPage(mode, { showSpinner: true });
 
-  /** Clears the other mode's posts and shows the spinner; the focus effect above loads the new list. */
   const changeMode = (next: FeedMode) => {
-    if (next === mode) return;
-    // Drops any page still loading for the old mode
-    requestId.current++;
-    hasLoaded.current = false;
-    setPosts([]);
-    setCursor(null);
-    setError(null);
-    setLoaded(false);
-    setRefreshing(false);
-    setMode(next);
+    if (next !== mode) setMode(next);
   };
 
   /** Shows the new counts right away, then saves. If saving fails, only this post goes back. */
@@ -177,38 +186,46 @@ export default function FeedScreen({ onOpenSpot, onOpenUser, onFindFriends }: Fe
 
     const previous = post.votes;
     const next = toggleVote(previous, selected);
-    setPosts((current) =>
-      current.map((item) => (item.post_id === postId ? { ...item, votes: next.votes } : item)),
-    );
+    // The same post can be in both lists, so update it in each
+    const setPostVotes = (votes: FeedPost['votes']) =>
+      setFeeds((current) => {
+        const update = (feed: FeedState) => ({
+          ...feed,
+          posts: feed.posts.map((item) => (item.post_id === postId ? { ...item, votes } : item)),
+        });
+        return { all: update(current.all), friends: update(current.friends) };
+      });
+    setPostVotes(next.votes);
 
     try {
       await setVote(postId, next.value);
     } catch (err) {
       console.error('Could not save vote:', err);
-      setPosts((current) =>
-        current.map((item) => (item.post_id === postId ? { ...item, votes: previous } : item)),
-      );
+      setPostVotes(previous);
       Alert.alert('Vote not saved', 'Please try voting again.');
     }
   };
 
   const loadMore = async () => {
     if (!cursor || loadingMore || refreshing) return;
-    const id = requestId.current;
-    setLoadingMore(true);
+    const target = mode;
+    const id = requestIds.current[target];
+    updateFeed(target, { loadingMore: true });
     try {
-      const page = await getCampusFeed({ cursor, friendsOnly });
-      if (id !== requestId.current) return;
-      setPosts((current) => {
+      const page = await getCampusFeed({ cursor, friendsOnly: target === 'friends' });
+      if (id !== requestIds.current[target]) return;
+      updateFeed(target, (feed) => {
         // The newest posts can shift between pages; skip any we already show
-        const seen = new Set(current.map((post) => post.post_id));
-        return [...current, ...page.posts.filter((post) => !seen.has(post.post_id))];
+        const seen = new Set(feed.posts.map((post) => post.post_id));
+        return {
+          posts: [...feed.posts, ...page.posts.filter((post) => !seen.has(post.post_id))],
+          cursor: page.nextCursor,
+        };
       });
-      setCursor(page.nextCursor);
     } catch {
       // Leave the cursor alone; scrolling to the end again retries
     } finally {
-      setLoadingMore(false);
+      updateFeed(target, { loadingMore: false });
     }
   };
 
@@ -221,8 +238,17 @@ export default function FeedScreen({ onOpenSpot, onOpenUser, onFindFriends }: Fe
           See what's happening around Boston!
         </Text>
       </BrandBand>
-      {/* Keyed by mode, so switching starts the carousel back at its first card */}
-      <FeedHighlights key={mode} posts={posts} loading={!loaded} onPress={onOpenSpot} now={now} />
+      {/* One carousel per mode, the other hidden, so switching back doesn't reload its photos or lose its place */}
+      {MODES.map(({ value }) => (
+        <View key={value} style={value === mode ? undefined : { display: 'none' }}>
+          <FeedHighlights
+            posts={feeds[value].posts}
+            loading={!feeds[value].loaded}
+            onPress={onOpenSpot}
+            now={now}
+          />
+        </View>
+      ))}
       <View className="px-gutter">
         <FeedModeToggle mode={mode} onChange={changeMode} />
       </View>
