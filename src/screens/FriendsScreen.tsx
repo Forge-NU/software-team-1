@@ -191,10 +191,12 @@ export default function FriendsScreen({ onOpenUser, autoFocusSearch = false }: F
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
+      // Always mounted: adding or removing it rebuilds the scroll view, which drops the search box's focus
       refreshControl={
-        searching ? undefined : (
-          <RefreshControl refreshing={refreshing} onRefresh={() => loadLists({ showSpinner: true })} />
-        )
+        <RefreshControl
+          refreshing={!searching && refreshing}
+          onRefresh={() => (searching ? search.retry() : loadLists({ showSpinner: true }))}
+        />
       }
     >
       <View style={styles.searchBox}>
