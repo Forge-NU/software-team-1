@@ -37,6 +37,10 @@ export default function SpotCover({
   onSeeAllPhotos,
   onGetDirections,
 }: SpotCoverProps) {
+  const colors = useColors();
+  const styles = useStyles();
+  const spotStyles = useSpotStyles();
+
   return (
     <View style={styles.cover}>
       <MapView
