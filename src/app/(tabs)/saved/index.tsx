@@ -10,7 +10,7 @@ export default function SavedRoute() {
   return (
     <>
       {/* Saved draws its own header band with the wordmark and stats */}
-      <Stack.Screen options={ownHeaderScreenOptions} />
+      <Stack.Screen options={ownHeaderScreenOptions('Saved')} />
       <SavedScreen
         onOpenSpot={(id) => router.push(spotHref('/saved', id))}
         onFindSpots={() => router.navigate('/')}

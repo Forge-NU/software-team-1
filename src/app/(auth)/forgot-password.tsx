@@ -9,13 +9,11 @@ import {
     TouchableOpacity,
     View,
 } from 'react-native';
-import { useRouter } from 'expo-router';
 
 import { requestPasswordReset } from '@/lib/auth';
 import { createStyles, useColors } from '@/theme';
 
 export default function ForgotPasswordScreen() {
-    const router = useRouter();
     const colors = useColors();
     const styles = useStyles();
 
@@ -126,15 +124,6 @@ export default function ForgotPasswordScreen() {
                         </Text>
                     )}
                 </TouchableOpacity>
-
-                <TouchableOpacity
-                    style={styles.backButton}
-                    onPress={() => router.replace('/sign-in')}
-                >
-                    <Text style={styles.backText}>
-                        Back to Sign In
-                    </Text>
-                </TouchableOpacity>
             </View>
         </KeyboardAvoidingView>
     );
@@ -213,16 +202,5 @@ const useStyles = createStyles((colors) => ({
 
     success: {
         color: colors.success,
-    },
-
-    backButton: {
-        marginTop: 24,
-        alignItems: 'center',
-    },
-
-    backText: {
-        color: colors.primary,
-        fontSize: 15,
-        fontWeight: '600',
     },
 }));

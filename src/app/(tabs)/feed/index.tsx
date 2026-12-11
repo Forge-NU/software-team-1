@@ -11,7 +11,7 @@ export default function FeedRoute() {
   return (
     <>
       {/* Feed draws its own header band with the wordmark, like Profile and Saved */}
-      <Stack.Screen options={ownHeaderScreenOptions} />
+      <Stack.Screen options={ownHeaderScreenOptions('Feed')} />
       <FeedScreen
         onOpenSpot={(locationId) => router.push(spotHref('/feed', locationId))}
         onOpenUser={openUser}

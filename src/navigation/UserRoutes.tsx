@@ -3,7 +3,10 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { spotHref, useOpenUser, type TabBase } from '@/navigation/SpotRoutes';
 import FriendsScreen from '@/screens/FriendsScreen';
 import UserProfileScreen from '@/screens/UserProfileScreen';
-import { ownHeaderScreenOptions } from '@/theme/navigation';
+import { ownHeaderWithBackScreenOptions } from '@/theme/navigation';
+
+// Until the profile loads; then UserProfileScreen titles it with their name
+const profileHeaderOptions = ownHeaderWithBackScreenOptions('Profile');
 
 /**
  * Someone's profile, shared by every tab that shows people (Profile's friends list, and
@@ -16,11 +19,10 @@ export function UserProfileRoute({ base }: { base: TabBase }) {
 
   return (
     <>
-      {/* The profile draws its own header band, with a back button on it */}
-      <Stack.Screen options={ownHeaderScreenOptions} />
+      {/* The profile draws its own header band, under the native back button */}
+      <Stack.Screen options={profileHeaderOptions} />
       <UserProfileScreen
         userId={id}
-        onBack={router.back}
         onOpenSpot={(locationId) => router.push(spotHref(base, locationId))}
       />
     </>

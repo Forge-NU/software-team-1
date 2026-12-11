@@ -1,4 +1,5 @@
-import { Platform } from 'react-native';
+import { createElement } from 'react';
+import { Platform, View } from 'react-native';
 import { DarkTheme, DefaultTheme, type NativeStackNavigationOptions } from 'expo-router';
 
 import { typography } from './typography';
@@ -45,11 +46,23 @@ export function useNavigationTheme() {
     };
 }
 
+/** An empty title view. Returning null instead would make iOS draw the native title */
+export const emptyHeaderTitle = () => createElement(View);
+
+/** Hides the title in the bar but keeps it for the back button's long-press menu, which lists earlier screens by title */
+const hiddenTitle = (title: string): NativeStackNavigationOptions => ({ title, headerTitle: emptyHeaderTitle });
+
 /**
  * For screens that draw their own header band. On iOS the native bar stays shown but empty, since
  * hiding it makes iOS 26 snap the back button to the screen edge while swiping back to this screen
  */
-export const ownHeaderScreenOptions: NativeStackNavigationOptions =
-    Platform.OS === 'ios'
-        ? { headerShown: true, headerTransparent: true, title: '', headerBackVisible: false }
-        : { headerShown: false };
+export function ownHeaderScreenOptions(title: string): NativeStackNavigationOptions {
+    return Platform.OS === 'ios'
+        ? { headerShown: true, headerTransparent: true, headerBackVisible: false, ...hiddenTitle(title) }
+        : { headerShown: false, title };
+}
+
+/** Like ownHeaderScreenOptions, but for a pushed screen: the native back button floats over its band */
+export function ownHeaderWithBackScreenOptions(title: string): NativeStackNavigationOptions {
+    return { headerShown: true, headerTransparent: true, ...hiddenTitle(title) };
+}
