@@ -276,17 +276,15 @@ export default function ProfileScreen({
         pawPlacement="title"
         style={[styles.band, { paddingBottom: BAND_PADDING_BOTTOM + top + spacing.sm - bandContentTop(top) }]}
         actions={
-          <>
-            <Pressable
-              onPress={onOpenSettings}
-              style={styles.gear}
-              hitSlop={4}
-              accessibilityRole="button"
-              accessibilityLabel="Settings"
-            >
-              <Feather name="settings" size={22} color={colors.primaryDark} />
-            </Pressable>
-          </>
+          <Pressable
+            onPress={onOpenSettings}
+            style={styles.gear}
+            hitSlop={4}
+            accessibilityRole="button"
+            accessibilityLabel="Settings"
+          >
+            <Feather name="settings" size={22} color={colors.primaryDark} />
+          </Pressable>
         }
       >
         {/* Same subtitle as Saved: regular weight, just larger than body text */}
