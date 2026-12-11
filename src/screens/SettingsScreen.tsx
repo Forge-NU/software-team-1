@@ -72,8 +72,9 @@ export default function SettingsScreen(
   const colors = useColors();
   const styles = useStyles();
   // Preferences live in ProfileContext so the last loaded values show right away on return
-  const { profile, preferences, refreshPreferences, savePreferences } =
+  const { profile, preferences, refreshPreferences, savePreferences, setPrivate } =
     useProfile();
+  const [savingPrivacy, setSavingPrivacy] = useState(false);
   const prefsLoaded = preferences !== null;
   const [prefsError, setPrefsError] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -177,6 +178,19 @@ export default function SettingsScreen(
     }
   };
 
+  // setPrivate flips the switch right away and flips it back if the save fails
+  const togglePrivate = async (value: boolean) => {
+    setSavingPrivacy(true);
+    try {
+      await setPrivate(value);
+    } catch (err) {
+      console.error("Failed to save privacy setting", err);
+      Alert.alert("Couldn't update your privacy", "Please try again.");
+    } finally {
+      setSavingPrivacy(false);
+    }
+  };
+
   const alertsOn = preferences?.notifySavedUpdates ?? false;
 
   const preferencesSubtitle = preferences
@@ -230,6 +244,24 @@ export default function SettingsScreen(
 
         <Text style={styles.section}>Privacy and account</Text>
         <View style={styles.stack}>
+          <View style={[styles.card, styles.notifCard]}>
+            <View style={styles.toggleRow}>
+              <View style={styles.toggleText}>
+                <Text style={styles.itemTitle}>Private profile</Text>
+                <Text style={styles.itemSub}>
+                  Only your name, picture and About Me are visible. People need to be your friend to see your posts.
+                </Text>
+              </View>
+              <Switch
+                value={profile?.isPrivate ?? false}
+                onValueChange={togglePrivate}
+                disabled={!profile || savingPrivacy}
+                trackColor={{ true: colors.primaryDark, false: colors.border }}
+                ios_backgroundColor={colors.border}
+                accessibilityLabel="Private profile"
+              />
+            </View>
+          </View>
           <Row
             title="Location permission"
             subtitle={locationPermission

@@ -46,7 +46,7 @@ export async function getMyProfile(): Promise<Profile | null> {
   if (!user) return null;
 
   const [userResult, savedResult, statsResult, friendResult, requestResult] = await Promise.all([
-    supabase.from('users').select('name, bio, avatar_path').eq('user_id', user.id).maybeSingle(),
+    supabase.from('users').select('name, bio, avatar_path, is_private').eq('user_id', user.id).maybeSingle(),
     // RLS limits saved_spot to the caller's own rows
     supabase.from('saved_spot').select('location_id', { count: 'exact', head: true }),
     supabase.rpc('get_my_profile_stats'),
@@ -69,6 +69,7 @@ export async function getMyProfile(): Promise<Profile | null> {
     memberSince: user.created_at ?? null,
     savedCount: savedResult.count ?? 0,
     bio: userResult.data?.bio ?? null,
+    isPrivate: userResult.data?.is_private ?? false,
     checkInCount: stats?.check_in_count ?? null,
     upvoteTotal: stats?.upvote_total ?? null,
     downvoteTotal: stats?.downvote_total ?? null,
@@ -100,6 +101,21 @@ export async function updateBio(bio: string): Promise<string | null> {
   );
   if (error) throw error;
   return saved;
+}
+
+/** Makes your profile private or public. Private profiles show only name, picture and About Me to non-friends. */
+export async function updatePrivacy(isPrivate: boolean): Promise<boolean> {
+  if (USE_MOCK_DATA) {
+    mockDb.profile = { ...mockDb.profile, isPrivate };
+    return isPrivate;
+  }
+
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("You are signed out. Sign in again to continue.");
+
+  const { error } = await supabase.from("users").update({ is_private: isPrivate }).eq("user_id", user.id);
+  if (error) throw error;
+  return isPrivate;
 }
 
 export async function updateDisplayName(name: string): Promise<string> {

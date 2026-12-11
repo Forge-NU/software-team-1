@@ -1,7 +1,7 @@
 import React, { createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { removeAvatar as deleteAvatar, uploadAvatar } from '../lib/avatar'
 import { supabase } from '../lib/supabase'
-import { getMyProfile, getPreferences, updateBio, updateDisplayName, updatePreferences } from '../lib/profile'
+import { getMyProfile, getPreferences, updateBio, updateDisplayName, updatePreferences, updatePrivacy } from '../lib/profile'
 import type { Preferences, Profile } from '../types/profile'
 
 interface ProfileContextValue {
@@ -11,6 +11,8 @@ interface ProfileContextValue {
   setDisplayName: (name: string) => Promise<void>
   /** Saves About Me and shows it everywhere. Throws on failure. */
   setBio: (bio: string) => Promise<void>
+  /** Shows the change right away and saves it. Puts the old value back and throws if saving fails. */
+  setPrivate: (isPrivate: boolean) => Promise<void>
   /** Uploads the picked image as your profile picture and shows it everywhere. Throws on failure. */
   setAvatar: (uri: string) => Promise<void>
   /** Goes back to the initial. Throws on failure. */
@@ -109,6 +111,20 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     setProfile((prev) => (prev ? { ...prev, bio: saved } : prev))
   }, [])
 
+  const setPrivate = useCallback(async (isPrivate: boolean) => {
+    let previous = false
+    setProfile((prev) => {
+      previous = prev?.isPrivate ?? false
+      return prev ? { ...prev, isPrivate } : prev
+    })
+    try {
+      await updatePrivacy(isPrivate)
+    } catch (e) {
+      setProfile((prev) => (prev ? { ...prev, isPrivate: previous } : prev))
+      throw e
+    }
+  }, [])
+
   const setAvatar = useCallback(async (uri: string) => {
     const url = await uploadAvatar(uri)
     setProfile((prev) => (prev ? { ...prev, avatarUrl: url } : prev))
@@ -127,6 +143,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
         refresh,
         setDisplayName,
         setBio,
+        setPrivate,
         setAvatar,
         removeAvatar,
         preferences,

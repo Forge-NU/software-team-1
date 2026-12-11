@@ -561,14 +561,14 @@ isOneToOne: true
                   ]
                 },"users": {
                   Row: {
-                    "avatar_path": string | null,"bio": string | null,"created_at": string,"email": string,"name": string,"user_id": string,"user_type": string
+                    "avatar_path": string | null,"bio": string | null,"created_at": string,"email": string,"is_private": boolean,"name": string,"user_id": string,"user_type": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "avatar_path"?: string | null,"bio"?: string | null,"created_at"?: string,"email": string,"name": string,"user_id": string,"user_type"?: string
+                    "avatar_path"?: string | null,"bio"?: string | null,"created_at"?: string,"email": string,"is_private"?: boolean,"name": string,"user_id": string,"user_type"?: string
                   }
                   Update: {
-                    "avatar_path"?: string | null,"bio"?: string | null,"created_at"?: string,"email"?: string,"name"?: string,"user_id"?: string,"user_type"?: string
+                    "avatar_path"?: string | null,"bio"?: string | null,"created_at"?: string,"email"?: string,"is_private"?: boolean,"name"?: string,"user_id"?: string,"user_type"?: string
                   }
                   Relationships: [
                     
@@ -675,6 +675,9 @@ isOneToOne: false
 "can_see_author":
 { Args: { "p_author_id": string,"p_is_anonymous": boolean }; Returns: boolean
                            },
+"can_view_profile":
+{ Args: { "p_user_id": string }; Returns: boolean
+                           },
 "cast_vote":
 { Args: { "p_post_id": number,"p_value": number }; Returns: undefined
                            },
@@ -740,7 +743,7 @@ isOneToOne: false
                            },
 "get_user_profile":
 { Args: { "p_user_id": string }; Returns: {
-              "avatar_path": string,"bio": string,"created_at": string,"friend_count": number,"name": string,"status": string,"update_count": number,"user_id": string
+              "avatar_path": string,"bio": string,"can_view_content": boolean,"created_at": string,"friend_count": number,"is_private": boolean,"name": string,"status": string,"update_count": number,"user_id": string
             }[]
                            },
 "is_admin":
