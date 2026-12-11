@@ -54,10 +54,8 @@ export default function ProfileScreen({
 }: ProfileScreenProps) {
   const colors = useColors()
   const styles = useStyles()
-  const { top, bottom } = useSafeAreaInsets()
+  const { top } = useSafeAreaInsets()
   const ownHeaderInset = useOwnHeaderInset()
-  // iOS screens run under the glass tab bar (included in the safe area); Android's end above it
-  const tabBarOverlap = Platform.OS === 'ios' ? bottom : 0
   const {
     profile,
     loading: profileLoading,
@@ -257,9 +255,10 @@ export default function ProfileScreen({
     <ScrollView
       style={styles.screen}
       contentInset={ownHeaderInset}
-      // The band draws under the status bar, so insets are added by hand instead of "automatic"
-      contentContainerStyle={[styles.content, { paddingBottom: styles.content.paddingBottom + tabBarOverlap }]}
-      scrollIndicatorInsets={{ bottom: tabBarOverlap }}
+      // Set here, since the loading view shows first and react-native-screens only sets it on the first scroll view.
+      // Same as Feed and Saved, and clears the tab bar
+      contentInsetAdjustmentBehavior="automatic"
+      contentContainerStyle={styles.content}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}

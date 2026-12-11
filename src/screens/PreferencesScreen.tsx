@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
-import { Stack, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 
 import { FormMessage } from '@/components/FormMessage';
@@ -84,19 +84,9 @@ export default function PreferencesScreen() {
     }
   };
 
-  // Plain text: on iOS 26 the native header draws the glass bubble around it
-  const skip = () => (
-    <Pressable onPress={done} hitSlop={12} accessibilityRole="button" accessibilityLabel="Skip">
-      <Text variant="bodyStrong" color="primaryDark">
-        Skip
-      </Text>
-    </Pressable>
-  );
-
   return (
     // The title comes from the native stack header, set by each route
     <Screen scroll padBottom contentClassName="gap-md pb-xl">
-      <Stack.Screen options={{ headerRight: skip }} />
       <View className="-mx-gutter gap-xs bg-primaryLight px-gutter py-xl">
         <Text variant="title" accessibilityRole="header">
           What’s your study style?
