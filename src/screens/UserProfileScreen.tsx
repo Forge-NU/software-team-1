@@ -87,8 +87,8 @@ export default function UserProfileScreen({ userId, onOpenSpot }: UserProfileScr
   const { session } = useAuth();
   const currentUserId = session?.user.id ?? null;
   const now = useNow();
-  const { top, bottom } = useSafeAreaInsets();
-  const tabBarOverlap = Platform.OS === 'ios' ? bottom : 0;
+  const { top } = useSafeAreaInsets();
+  const headerHeight = useHeaderHeight();
 
   const load = useCallback(
     async ({ showSpinner = false }: { showSpinner?: boolean } = {}) => {
@@ -283,6 +283,10 @@ export default function UserProfileScreen({ userId, onOpenSpot }: UserProfileScr
       />
       <FlatList
         className="flex-1"
+        // Set here, since the loading view shows first and react-native-screens only sets it on the first scroll view.
+        // That clears the tab bar; the top is taken back off so the band stays under the status bar, as while loading
+        contentInsetAdjustmentBehavior="automatic"
+        contentInset={{ top: -headerHeight }}
         data={posts}
         keyExtractor={(post) => String(post.post_id)}
         renderItem={({ item }) => (
@@ -309,8 +313,6 @@ export default function UserProfileScreen({ userId, onOpenSpot }: UserProfileScr
           <View className="px-gutter py-lg">{loadingMore ? <ActivityIndicator color={colors.primaryDark} /> : null}</View>
         }
         ItemSeparatorComponent={() => <View className="h-md" />}
-        contentContainerStyle={{ paddingBottom: tabBarOverlap }}
-        scrollIndicatorInsets={{ bottom: tabBarOverlap }}
         onEndReached={loadMore}
         onEndReachedThreshold={0.5}
         onScroll={onScroll}
