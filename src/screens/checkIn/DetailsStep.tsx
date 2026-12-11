@@ -37,11 +37,13 @@ interface DetailsStepProps {
   noise: Noise | null
   outlets: boolean
   note: string
+  anonymous: boolean
   /** Called with null when the picked option is tapped again. */
   onCrowding: (v: Crowding | null) => void
   onNoise: (v: Noise | null) => void
   onOutlets: (v: boolean) => void
   onNote: (v: string) => void
+  onAnonymous: (v: boolean) => void
   /** Goes back to the photo step to add or remove photos. */
   onEditPhotos: () => void
   onSubmit: () => void
@@ -147,8 +149,8 @@ export default function DetailsStep(props: DetailsStepProps) {
   const spotStyles = useSpotStyles()
   const crowdToneColors = useCrowdToneColors()
   const {
-    spotName, photos, crowding, noise, outlets, note,
-    onCrowding, onNoise, onOutlets, onNote, onEditPhotos, onSubmit,
+    spotName, photos, crowding, noise, outlets, note, anonymous,
+    onCrowding, onNoise, onOutlets, onNote, onAnonymous, onEditPhotos, onSubmit,
     submitting, progress, submitError,
   } = props
 
@@ -267,6 +269,30 @@ export default function DetailsStep(props: DetailsStepProps) {
             </View>
             <View style={[styles.checkbox, outlets && styles.checkboxOn]}>
               {outlets && <Feather name="check" size={16} color={colors.textOnPrimary} />}
+            </View>
+          </TouchableOpacity>
+
+          {/* Hides your name from everyone except your friends (enforced by the database) */}
+          <TouchableOpacity
+            style={[styles.card, styles.toggleRow, anonymous && styles.toggleRowOn]}
+            onPress={() => onAnonymous(!anonymous)}
+            disabled={submitting}
+            activeOpacity={0.7}
+            accessibilityRole="checkbox"
+            accessibilityLabel="Post anonymously. Only your friends can see your name."
+            accessibilityState={{ checked: anonymous, disabled: submitting }}
+          >
+            <View style={[spotStyles.iconTile, anonymous && styles.iconTileOn]}>
+              <Feather name="eye-off" size={16} color={anonymous ? colors.textOnPrimary : colors.primaryDark} />
+            </View>
+            <View style={styles.toggleText}>
+              <Text style={styles.toggleTitle}>Post anonymously</Text>
+              <Text style={styles.toggleSub}>
+                {anonymous ? 'Only your friends will see your name' : 'Everyone sees your name'}
+              </Text>
+            </View>
+            <View style={[styles.checkbox, anonymous && styles.checkboxOn]}>
+              {anonymous && <Feather name="check" size={16} color={colors.textOnPrimary} />}
             </View>
           </TouchableOpacity>
 
