@@ -1,10 +1,21 @@
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Platform, Pressable, RefreshControl, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  Platform,
+  Pressable,
+  RefreshControl,
+  View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { useFocusEffect } from 'expo-router';
+import { Stack, useFocusEffect } from 'expo-router';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BrandBand, bandContentTop } from '@/components/BrandBand';
+import { BrandBand } from '@/components/BrandBand';
 import { FEED_CARD_SHADOW, FeedCard } from '@/components/feed/FeedCard';
 import FriendButton from '@/components/friends/FriendButton';
 import AvatarViewer from '@/components/profile/AvatarViewer';
@@ -15,17 +26,19 @@ import { getUserProfile } from '@/lib/friends';
 import { getCampusFeed, type FeedCursor, type FeedPost } from '@/lib/posts';
 import { setVote, toggleVote } from '@/lib/votes';
 import { spacing, useColors } from '@/theme';
+import { emptyHeaderTitle } from '@/theme/navigation';
 import type { FriendStatus, PublicProfile } from '@/types/profile';
 
 export interface UserProfileScreenProps {
   userId: string;
-  onBack: () => void;
   onOpenSpot: (locationId: number) => void;
 }
 
 const AVATAR_SIZE = 96;
 /** How far the avatar and the Follow button reach up over the band. */
 const OVERLAP = AVATAR_SIZE / 2;
+/** The native header is see-through on iOS 26+, where Liquid Glass and the scroll edge effect stand in for a background. */
+const GLASS_HEADER = Platform.OS === 'ios' && parseInt(String(Platform.Version), 10) >= 26;
 
 const STATUS_NOTES: Partial<Record<FriendStatus, (name: string) => string>> = {
   requested: (name) => `Request sent. You’ll be friends once ${name} adds you back.`,
@@ -51,15 +64,19 @@ function Stat({ value, label }: { value: number; label: string }) {
 }
 
 /**
- * Someone else's profile: the Profile tab's header band with a back button, their picture and About Me,
+ * Someone else's profile: the Profile tab's header band under the native back button, their picture and About Me,
  * a Follow-style friend button, post and friend counts, then their posts as the same cards the Feed uses.
  */
-export default function UserProfileScreen({ userId, onBack, onOpenSpot }: UserProfileScreenProps) {
+export default function UserProfileScreen({ userId, onOpenSpot }: UserProfileScreenProps) {
   const colors = useColors();
   const [profile, setProfile] = useState<PublicProfile | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [viewingAvatar, setViewingAvatar] = useState(false);
+  // Once their name scrolls under the native header, the header shows it instead
+  const [nameUnderHeader, setNameUnderHeader] = useState(false);
+  const nameLayout = useRef({ section: 0, details: 0, nameBottom: 0 });
+  const headerHeight = useHeaderHeight();
 
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [cursor, setCursor] = useState<FeedCursor | null>(null);
@@ -141,24 +158,16 @@ export default function UserProfileScreen({ userId, onBack, onOpenSpot }: UserPr
   const changeStatus = (next: FriendStatus) =>
     setProfile((current) => (current ? { ...current, status: next, friendCount: friendCountAfter(current, next) } : current));
 
-  const backButton = (
-    <Pressable
-      onPress={onBack}
-      hitSlop={4}
-      accessibilityRole="button"
-      accessibilityLabel="Back"
-      className="absolute h-[44px] w-[44px] items-center justify-center rounded-pill bg-surface active:opacity-70"
-      style={{ left: spacing.md, top: bandContentTop(top) + spacing.xs, ...FEED_CARD_SHADOW }}
-    >
-      <Feather name="chevron-left" size={24} color={colors.primaryDark} />
-    </Pressable>
-  );
+  const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const { section, details, nameBottom } = nameLayout.current;
+    const under = event.nativeEvent.contentOffset.y > section + details + nameBottom - headerHeight;
+    if (under !== nameUnderHeader) setNameUnderHeader(under);
+  };
 
   if (!profile) {
     return (
       <View className="flex-1 bg-background">
         <BrandBand title="" style={{ paddingBottom: spacing.xl }} />
-        {backButton}
         <View className="flex-1 items-center justify-center gap-xs p-xl">
           {notFound ? (
             <>
@@ -187,9 +196,12 @@ export default function UserProfileScreen({ userId, onBack, onOpenSpot }: UserPr
   const header = (
     <View className="pb-md">
       <BrandBand title="" style={{ paddingBottom: OVERLAP + spacing.lg }} />
-      {backButton}
 
-      <View className="px-gutter" style={{ marginTop: -OVERLAP }}>
+      <View
+        className="px-gutter"
+        style={{ marginTop: -OVERLAP }}
+        onLayout={(e) => (nameLayout.current.section = e.nativeEvent.layout.y)}
+      >
         {/* Picture on the left, friend button on the right, both straddling the band's bottom edge */}
         <View className="flex-row items-end justify-between">
           {/* Tap to see the picture full size. Just their initial has nothing to open. */}
@@ -216,8 +228,12 @@ export default function UserProfileScreen({ userId, onBack, onOpenSpot }: UserPr
           )}
         </View>
 
-        <View className="gap-xs pt-sm">
-          <Text variant="title" numberOfLines={2}>
+        <View className="gap-xs pt-sm" onLayout={(e) => (nameLayout.current.details = e.nativeEvent.layout.y)}>
+          <Text
+            variant="title"
+            numberOfLines={2}
+            onLayout={(e) => (nameLayout.current.nameBottom = e.nativeEvent.layout.y + e.nativeEvent.layout.height)}
+          >
             {profile.name}
           </Text>
           {profile.bio ? <Text variant="body">{profile.bio}</Text> : null}
@@ -252,6 +268,19 @@ export default function UserProfileScreen({ userId, onBack, onOpenSpot }: UserPr
 
   return (
     <View className="flex-1 bg-background">
+      <Stack.Screen
+        options={{
+          // Always titled for the back button's long-press menu, but only shown once their name scrolls under the bar
+          title: profile.name,
+          headerTitle: nameUnderHeader ? undefined : emptyHeaderTitle,
+          // Before iOS 26 and on Android the header needs its own background once there's a title on it
+          headerBlurEffect: nameUnderHeader && !GLASS_HEADER ? 'systemChromeMaterial' : undefined,
+          headerStyle: {
+            backgroundColor: nameUnderHeader && Platform.OS === 'android' ? colors.surface : 'transparent',
+          },
+          headerShadowVisible: nameUnderHeader && !GLASS_HEADER,
+        }}
+      />
       <FlatList
         className="flex-1"
         data={posts}
@@ -284,6 +313,8 @@ export default function UserProfileScreen({ userId, onBack, onOpenSpot }: UserPr
         scrollIndicatorInsets={{ bottom: tabBarOverlap }}
         onEndReached={loadMore}
         onEndReachedThreshold={0.5}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}

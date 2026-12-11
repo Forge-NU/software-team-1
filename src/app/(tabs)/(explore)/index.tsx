@@ -7,7 +7,7 @@ import { ownHeaderScreenOptions } from '@/theme/navigation';
 export default function ExploreRoute() {
   return (
     <>
-      <Stack.Screen options={ownHeaderScreenOptions} />
+      <Stack.Screen options={ownHeaderScreenOptions('Explore')} />
       <ExploreScreen
         onOpenFilters={() => router.push('/filters')}
         onOpenSpot={(id) => router.push(spotHref('', id))}

@@ -10,7 +10,7 @@ export default function ProfileRoute() {
   return (
     <>
       {/* Profile draws its own header band with the wordmark and Settings */}
-      <Stack.Screen options={ownHeaderScreenOptions} />
+      <Stack.Screen options={ownHeaderScreenOptions('Profile')} />
       <ProfileScreen
         onOpenSpot={(locationId) => router.push(spotHref('/profile', locationId))}
         onOpenSettings={() => router.push('/profile/settings')}
