@@ -138,6 +138,7 @@ export default function SpotDetailScreen({
           location={location}
           photos={photos}
           onSeeAllPhotos={() => onSeeAllPhotos(locationId)}
+          onGetDirections={() => onGetDirections({ ...location, address })}
         />
 
         {/* White rounded sheet that slides up over the cover: name, details, address */}
