@@ -22,17 +22,21 @@ interface SpotCoverProps {
   location: MapSpot;
   photos: RecentPhoto[];
   onSeeAllPhotos: () => void;
+  onGetDirections: () => void;
 }
 
 /**
  * A fixed map centered on the spot. When the spot has photos, the newest one sits in the
  * corner as a thumbnail with the photo count, and tapping either opens the gallery.
+ * Tapping the map itself opens directions, like the address card below it.
  * The map doesn't pan or zoom, so it never fights the screen's scrolling.
  */
-export default function SpotCover({ location, photos, onSeeAllPhotos }: SpotCoverProps) {
-  const colors = useColors();
-  const styles = useStyles();
-  const spotStyles = useSpotStyles();
+export default function SpotCover({
+  location,
+  photos,
+  onSeeAllPhotos,
+  onGetDirections,
+}: SpotCoverProps) {
   return (
     <View style={styles.cover}>
       <MapView
@@ -51,12 +55,18 @@ export default function SpotCover({ location, photos, onSeeAllPhotos }: SpotCove
         pitchEnabled={false}
         toolbarEnabled={false}
         showsPointsOfInterests
+        // Taps on the pin or a place label don't reach onPress, so they open directions too
+        onPress={onGetDirections}
+        onPoiClick={onGetDirections}
+        accessibilityRole="button"
         accessibilityLabel={`Map showing ${location.name}`}
+        accessibilityHint="Opens directions"
       >
         <Marker
           coordinate={{ latitude: location.latitude, longitude: location.longitude }}
           // The pin's tip sits on the spot, not its middle
           anchor={{ x: 0.5, y: 1 }}
+          onPress={onGetDirections}
           accessibilityLabel={location.name}
         >
           <Ionicons name="location" size={PIN_SIZE} color={colors.primaryDark} style={styles.pin} />
