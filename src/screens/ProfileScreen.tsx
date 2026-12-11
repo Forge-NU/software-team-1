@@ -255,7 +255,9 @@ export default function ProfileScreen({
     <ScrollView
       style={styles.screen}
       contentInset={ownHeaderInset}
-      // react-native-screens makes this "automatic", which already clears the tab bar
+      // Set here, since the loading view shows first and react-native-screens only sets it on the first scroll view.
+      // Same as Feed and Saved, and clears the tab bar
+      contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={styles.content}
       refreshControl={
         <RefreshControl
