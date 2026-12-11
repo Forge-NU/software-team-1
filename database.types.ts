@@ -321,14 +321,14 @@ isOneToOne: false
                   ]
                 },"post": {
                   Row: {
-                    "caption": string | null,"created_at": string,"crowd_level_id": number,"location_id": number,"noise_level_id": number | null,"post_id": number,"seating_id": number | null,"user_id": string,"wifi_mbps": number | null
+                    "caption": string | null,"created_at": string,"crowd_level_id": number,"is_anonymous": boolean,"location_id": number,"noise_level_id": number | null,"post_id": number,"seating_id": number | null,"user_id": string,"wifi_mbps": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "caption"?: string | null,"created_at"?: string,"crowd_level_id": number,"location_id": number,"noise_level_id"?: number | null,"post_id"?: never,"seating_id"?: number | null,"user_id"?: string,"wifi_mbps"?: number | null
+                    "caption"?: string | null,"created_at"?: string,"crowd_level_id": number,"is_anonymous"?: boolean,"location_id": number,"noise_level_id"?: number | null,"post_id"?: never,"seating_id"?: number | null,"user_id"?: string,"wifi_mbps"?: number | null
                   }
                   Update: {
-                    "caption"?: string | null,"created_at"?: string,"crowd_level_id"?: number,"location_id"?: number,"noise_level_id"?: number | null,"post_id"?: never,"seating_id"?: number | null,"user_id"?: string,"wifi_mbps"?: number | null
+                    "caption"?: string | null,"created_at"?: string,"crowd_level_id"?: number,"is_anonymous"?: boolean,"location_id"?: number,"noise_level_id"?: number | null,"post_id"?: never,"seating_id"?: number | null,"user_id"?: string,"wifi_mbps"?: number | null
                   }
                   Relationships: [
                     {
@@ -675,6 +675,9 @@ isOneToOne: false
 "cast_vote":
 { Args: { "p_post_id": number,"p_value": number }; Returns: undefined
                            },
+"can_see_author":
+{ Args: { "p_author_id": string,"p_is_anonymous": boolean }; Returns: boolean
+                           },
 "check_school_email":
 { Args: { "event": Json }; Returns: Json
                            },
@@ -687,7 +690,7 @@ isOneToOne: false
 { Args: { "p_caption": string,"p_crowd_level_id": number,"p_location_id": number,"p_noise_level_id": number,"p_photo_paths": (string)[],"p_seating_id": number,"p_wifi_mbps": number }; Returns: number
                            },
 "create_post_with_thumbnails":
-{ Args: { "p_caption": string,"p_crowd_level_id": number,"p_location_id": number,"p_noise_level_id": number,"p_photo_paths": (string)[],"p_seating_id": number,"p_thumbnail_paths": (string)[],"p_wifi_mbps": number }; Returns: number
+{ Args: { "p_anonymous"?: boolean,"p_caption": string,"p_crowd_level_id": number,"p_location_id": number,"p_noise_level_id": number,"p_photo_paths": (string)[],"p_seating_id": number,"p_thumbnail_paths": (string)[],"p_wifi_mbps": number }; Returns: number
                            },
 "friend_count":
 { Args: { "p_user_id": string }; Returns: number
@@ -697,7 +700,7 @@ isOneToOne: false
                            },
 "get_campus_feed":
 { Args: { "p_author_id"?: string,"p_before_created_at"?: string,"p_before_post_id"?: number,"p_friends_only"?: boolean,"p_limit"?: number,"p_saved_only"?: boolean }; Returns: {
-              "author_avatar_path": string,"author_name": string,"caption": string,"created_at": string,"crowd_level": string,"crowd_level_id": number,"downvotes": number,"location_id": number,"location_name": string,"my_vote": number,"noise_level": string,"noise_level_id": number,"photo_path": string,"post_id": number,"upvotes": number,"user_id": string,"vote_score": number
+              "author_avatar_path": string,"author_name": string,"caption": string,"created_at": string,"crowd_level": string,"crowd_level_id": number,"downvotes": number,"is_anonymous": boolean,"location_id": number,"location_name": string,"my_vote": number,"noise_level": string,"noise_level_id": number,"photo_path": string,"post_id": number,"upvotes": number,"user_id": string,"vote_score": number
             }[]
                            },
 "get_friend_requests":
@@ -712,7 +715,7 @@ isOneToOne: false
                            },
 "get_location_posts":
 { Args: { "p_crowd_level_ids"?: (number)[],"p_cursor_created_at"?: string,"p_cursor_post_id"?: number,"p_limit"?: number,"p_location_id": number,"p_oldest_first"?: boolean }; Returns: {
-              "author_avatar_path": string,"author_name": string,"caption": string,"created_at": string,"crowd_level_id": number,"downvotes": number,"location_id": number,"my_vote": number,"noise_level_id": number,"photo_created_at": string,"photo_id": number,"photo_path": string,"post_id": number,"seating_id": number,"upvotes": number,"user_id": string,"vote_score": number,"wifi_mbps": number
+              "author_avatar_path": string,"author_name": string,"caption": string,"created_at": string,"crowd_level_id": number,"downvotes": number,"is_anonymous": boolean,"location_id": number,"my_vote": number,"noise_level_id": number,"photo_created_at": string,"photo_id": number,"photo_path": string,"post_id": number,"seating_id": number,"upvotes": number,"user_id": string,"vote_score": number,"wifi_mbps": number
             }[]
                            },
 "get_my_check_ins":
@@ -723,6 +726,11 @@ isOneToOne: false
 "get_my_profile_stats":
 { Args: Record<PropertyKey, never>; Returns: {
               "check_in_count": number,"downvote_total": number,"upvote_total": number
+            }[]
+                           },
+"get_recent_photos":
+{ Args: { "p_limit"?: number,"p_location_id": number }; Returns: {
+              "author_avatar_path": string,"author_name": string,"caption": string,"created_at": string,"photo_id": number,"post_id": number,"storage_path": string
             }[]
                            },
 "get_user_check_ins":

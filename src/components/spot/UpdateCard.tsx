@@ -77,6 +77,8 @@ export default function UpdateCard({
   const styles = useStyles();
   const spotStyles = useSpotStyles();
   const author = authorName(post.author_name);
+  // Anonymous to you: no profile link. A friend (or you) still sees the name.
+  const canOpenAuthor = !!onOpenAuthor && !!post.user_id;
   const { myVote, upvotes, downvotes } = post.votes;
   const [cover, ...morePhotos] = post.photos;
 
@@ -84,10 +86,10 @@ export default function UpdateCard({
     <View style={styles.card}>
       <Pressable
         style={styles.header}
-        onPress={onOpenAuthor ? () => onOpenAuthor(post.user_id) : undefined}
-        disabled={!onOpenAuthor}
-        accessibilityRole={onOpenAuthor ? 'button' : undefined}
-        accessibilityLabel={onOpenAuthor ? `Open ${author}'s profile` : undefined}
+        onPress={canOpenAuthor ? () => onOpenAuthor(post.user_id!) : undefined}
+        disabled={!canOpenAuthor}
+        accessibilityRole={canOpenAuthor ? 'button' : undefined}
+        accessibilityLabel={canOpenAuthor ? `Open ${author}'s profile` : undefined}
       >
         <Avatar name={author} uri={post.author_avatar_url} />
 
@@ -97,6 +99,7 @@ export default function UpdateCard({
           </Text>
           <Text style={styles.time}>
             {formatTimeAgo(post.created_at)}
+            {post.is_anonymous && post.user_id && ' · Anonymous to others'}
             {isStale(post.created_at) && (
               <Text style={spotStyles.staleText}>{' · Outdated'}</Text>
             )}

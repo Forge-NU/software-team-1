@@ -111,6 +111,8 @@ export const FEED_CARD_SHADOW = {
 export function FeedCard({ post, onPress, onPressAuthor, onVote, isOwnPost = false, now }: FeedCardProps) {
   const colors = useColors();
   const author = authorName(post.author_name);
+  // Anonymous to you: no name, no profile link. A friend (or you) sees the name plus a note.
+  const canOpenAuthor = !!onPressAuthor && !!post.user_id;
   const { upvotes, downvotes, myVote } = post.votes;
   const canVote = !!onVote && !isOwnPost;
   const label = [
@@ -128,11 +130,11 @@ export function FeedCard({ post, onPress, onPressAuthor, onVote, isOwnPost = fal
       {/* Author and freshness on the left, crowd pill on the right */}
       <View className="flex-row items-center gap-sm">
         <Pressable
-          onPress={onPressAuthor ? () => onPressAuthor(post.user_id) : undefined}
-          disabled={!onPressAuthor}
+          onPress={canOpenAuthor ? () => onPressAuthor(post.user_id!) : undefined}
+          disabled={!canOpenAuthor}
           hitSlop={4}
-          accessibilityRole={onPressAuthor ? 'button' : undefined}
-          accessibilityLabel={onPressAuthor ? `Open ${author}'s profile` : undefined}
+          accessibilityRole={canOpenAuthor ? 'button' : undefined}
+          accessibilityLabel={canOpenAuthor ? `Open ${author}'s profile` : undefined}
           className="min-h-[44px] flex-1 flex-row items-center gap-sm active:opacity-70"
         >
           <Avatar name={author} uri={post.author_avatar_url} size={44} />
@@ -140,6 +142,11 @@ export function FeedCard({ post, onPress, onPressAuthor, onVote, isOwnPost = fal
             <Text variant="bodyStrong" numberOfLines={1}>
               {author}
             </Text>
+            {post.is_anonymous && post.user_id && (
+              <Text variant="caption" color="textSecondary">
+                Anonymous to others
+              </Text>
+            )}
             <FeedFreshness createdAt={post.created_at} now={now} />
           </View>
         </Pressable>
