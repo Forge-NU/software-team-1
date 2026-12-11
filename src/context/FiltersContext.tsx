@@ -1,5 +1,6 @@
 import React, { createContext, ReactNode, useCallback, useContext, useMemo, useState } from 'react'
 import { emptyFilters, Filters } from '../screens/FiltersScreen'
+import { formatMiles } from '../lib/distance'
 import { PRICE_RANGES, type PriceRangeId } from '../constants/lookups'
 
 export interface ActiveChip {
@@ -35,11 +36,13 @@ export function getActiveChips(filters: Filters): ActiveChip[] {
     chips.push({ key: `price-${id}`, label: PRICE_RANGES[id as PriceRangeId] ?? String(id) })
   }
   if (filters.accessible) chips.push({ key: 'accessible', label: 'Accessible' })
+  if (filters.maxDistanceMiles !== null) chips.push({ key: 'distance', label: `Within ${formatMiles(filters.maxDistanceMiles)}` })
   return chips
 }
 
 function withoutChip(filters: Filters, key: string): Filters {
   if (key === 'noise') return { ...filters, atmosphere: null }
+  if (key === 'distance') return { ...filters, maxDistanceMiles: null }
   if (key === 'accessible') return { ...filters, accessible: false }
   if (key.startsWith('location-')) {
     const value = key.slice('location-'.length)
@@ -62,8 +65,7 @@ function withoutChip(filters: Filters, key: string): Filters {
  */
 export function getUnsupportedLabels(filters: Filters): string[] {
   const labels: string[] = []
-  if (filters.atmosphere === 'Social / conversation OK') labels.push(filters.atmosphere)
-  labels.push(...filters.amenities.filter((a) => a !== 'Outlets'))
+  labels.push(...filters.amenities.filter((a) => a !== 'Outlets' && a !== 'Study Rooms'))
   if (filters.accessible) labels.push('Accessible')
   return labels
 }

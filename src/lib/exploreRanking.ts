@@ -36,6 +36,9 @@ export const AMENITY_PREFERENCE_BOOST = 0.05
 
 export interface ExploreFilters {
   quiet?: boolean;
+  /** Only spots whose current noise report matches; spots with no current report are left out. */
+  noise?: 'Quiet' | 'Moderate' | 'Loud';
+  studyRooms?: boolean;
   groupStudy?: boolean;
   locationTypes?: string[];
   chargers?: boolean;
@@ -224,11 +227,20 @@ export function rankSpots(
     if (f.locationTypes?.length && !f.locationTypes.includes(row.location_type)) continue
     if (f.priceRangeIds?.length && (row.price_range_id == null || !f.priceRangeIds.includes(row.price_range_id))) continue
     if (f.groupStudy && !row.seating_area.some((s) => s.capacity_id >= GROUP_CAPACITY_ID || s.seat_type === 'study_room')) continue
+    if (f.studyRooms && !row.seating_area.some((s) => s.seat_type === 'study_room')) continue
     if (f.chargers && !row.seating_area.some((s) => s.outlet_level_id >= CHARGERS_OUTLET_LEVEL_ID)) continue
 
     const [isCurrent, rankings] = getRankings(row.post, now)
     const post = latest(row.post.filter((p) => Date.parse(p.created_at) <= now))
     const age = post ? now - Date.parse(post.created_at) : Infinity
+
+    if (f.noise) {
+      const level = isCurrent ? rankings?.noise_level_id ?? null : null
+      const matches =
+        level != null &&
+        (f.noise === 'Quiet' ? level <= QUIET_NOISE_LEVEL_ID : f.noise === 'Moderate' ? level === 3 : level >= 4)
+      if (!matches) continue
+    }
 
     if (f.quiet) {
       const quietPolicy = row.area.some((a) =>

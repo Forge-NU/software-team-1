@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
     ScrollView,
     Text,
@@ -7,9 +7,15 @@ import {
     View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Slider from '@react-native-community/slider';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+
+import { EXPLORE_RADIUS_METERS } from '../constants/explore';
+import { formatMiles } from '../lib/distance';
 
 import {
     createStyles,
+    useColors,
     spacing,
     radius,
     typography,
@@ -27,7 +33,12 @@ export type Filters = {
     maxPrice: number | null;
 
     accessible: boolean;
+
+    // Search radius in miles; null uses the default Explore radius
+    maxDistanceMiles: number | null;
 };
+
+type IconName = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
 
 // Nothing selected by default
 export const emptyFilters: Filters = {
@@ -38,7 +49,13 @@ export const emptyFilters: Filters = {
     minPrice: null,
     maxPrice: null,
     accessible: false,
+    maxDistanceMiles: null,
 };
+
+const MIN_MILES = 0.25;
+const MAX_MILES = 5;
+const MILES_STEP = 0.25;
+const DEFAULT_MILES = EXPLORE_RADIUS_METERS / 1609.344;
 
 type FiltersScreenProps = {
     initialFilters?: Filters;
@@ -50,23 +67,26 @@ type FiltersScreenProps = {
     onApply?: (filters: Filters) => void;
 };
 
-const noiseOptions = [
-    'Quiet',
-    'Social / conversation OK',
+type IconOption = { label: string; icon: IconName };
+
+const noiseOptions: IconOption[] = [
+    { label: 'Quiet', icon: 'volume-low' },
+    { label: 'Moderate', icon: 'volume-medium' },
+    { label: 'Loud', icon: 'volume-high' },
 ];
 
-const locationOptions = [
-    'Campus',
-    'Library',
-    'Café',
-    'Public Space',
+const locationOptions: IconOption[] = [
+    { label: 'Campus', icon: 'school-outline' },
+    { label: 'Library', icon: 'book-open-page-variant-outline' },
+    { label: 'Café', icon: 'coffee-outline' },
+    { label: 'Public Space', icon: 'tree-outline' },
 ];
 
-const amenityOptions = [
-    'Outlets',
-    'Wi-Fi',
-    'Food & Drinks',
-    'Restrooms',
+const amenityOptions: IconOption[] = [
+    { label: 'Outlets', icon: 'power-plug-outline' },
+    { label: 'Wi-Fi', icon: 'wifi' },
+    { label: 'Food & Drinks', icon: 'food-fork-drink' },
+    { label: 'Study Rooms', icon: 'door-closed' },
 ];
 
 const priceOptions = [
@@ -83,6 +103,7 @@ export default function FiltersScreen({
     onApply,
 }: FiltersScreenProps) {
     const styles = useStyles();
+    const colors = useColors();
     // The footer clears the home indicator; the native header covers the top
     const { bottom } = useSafeAreaInsets();
 
@@ -155,7 +176,12 @@ export default function FiltersScreen({
             amenities: [],
             priceRangeIds: [],
         });
+        setDraggingMiles(null);
     };
+
+    // The slider moves freely while dragging; filters (and the refetch) update on release
+    const [draggingMiles, setDraggingMiles] = useState<number | null>(null);
+    const shownMiles = draggingMiles ?? filters.maxDistanceMiles ?? DEFAULT_MILES;
 
     // Counts every selected option, including Any noise level
     const activeCount =
@@ -163,7 +189,8 @@ export default function FiltersScreen({
         filters.locationTypes.length +
         filters.amenities.length +
         filters.priceRangeIds.length +
-        (filters.accessible ? 1 : 0);
+        (filters.accessible ? 1 : 0) +
+        (filters.maxDistanceMiles !== null ? 1 : 0);
 
     // Render a selectable filter card
     const renderOption = (
@@ -171,7 +198,8 @@ export default function FiltersScreen({
         selected: boolean,
         onPress: () => void,
         isRadio = false,
-        fullWidth = false
+        fullWidth = false,
+        icon?: IconName
     ) => (
         <TouchableOpacity
             key={label}
@@ -186,18 +214,26 @@ export default function FiltersScreen({
             }
             accessibilityState={{ checked: selected }}
         >
-            <View
-                style={[
-                    isRadio ? styles.radio : styles.checkbox,
-                    selected && styles.selectedIndicator,
-                ]}
-            >
-                {selected && (
-                    <Text style={styles.checkMark}>
-                        {isRadio ? '●' : '✓'}
-                    </Text>
-                )}
-            </View>
+            {icon ? (
+                <MaterialCommunityIcons
+                    name={icon}
+                    size={22}
+                    color={selected ? colors.primaryDark : colors.textSecondary}
+                />
+            ) : (
+                <View
+                    style={[
+                        isRadio ? styles.radio : styles.checkbox,
+                        selected && styles.selectedIndicator,
+                    ]}
+                >
+                    {selected && (
+                        <Text style={styles.checkMark}>
+                            {isRadio ? '●' : '✓'}
+                        </Text>
+                    )}
+                </View>
+            )}
 
             <Text
                 style={[
@@ -228,12 +264,12 @@ export default function FiltersScreen({
                 <View style={styles.optionContainer}>
                     {noiseOptions.map((option) =>
                         renderOption(
-                            option,
-                            filters.atmosphere === option,
-                            () => selectNoise(option),
+                            option.label,
+                            filters.atmosphere === option.label,
+                            () => selectNoise(option.label),
                             true,
-                            // TODO: Change based on size of screen
-                            false
+                            false,
+                            option.icon
                         )
                     )}
                 </View>
@@ -246,9 +282,12 @@ export default function FiltersScreen({
                 <View style={styles.optionContainer}>
                     {locationOptions.map((option) =>
                         renderOption(
-                            option,
-                            filters.locationTypes.includes(option),
-                            () => toggleMulti('locationTypes', option)
+                            option.label,
+                            filters.locationTypes.includes(option.label),
+                            () => toggleMulti('locationTypes', option.label),
+                            false,
+                            false,
+                            option.icon
                         )
                     )}
                 </View>
@@ -261,11 +300,57 @@ export default function FiltersScreen({
                 <View style={styles.optionContainer}>
                     {amenityOptions.map((option) =>
                         renderOption(
-                            option,
-                            filters.amenities.includes(option),
-                            () => toggleMulti('amenities', option)
+                            option.label,
+                            filters.amenities.includes(option.label),
+                            () => toggleMulti('amenities', option.label),
+                            false,
+                            false,
+                            option.icon
                         )
                     )}
+                </View>
+
+                {/* Distance */}
+                <View style={styles.sectionHeader}>
+                    <Text style={[styles.sectionTitle, styles.sectionTitleInline]}>
+                        Distance
+                    </Text>
+                    <View style={styles.distanceValue}>
+                        <MaterialCommunityIcons
+                            name="map-marker-distance"
+                            size={18}
+                            color={colors.primaryDark}
+                        />
+                        <Text style={styles.distanceText}>
+                            {formatMiles(shownMiles)}
+                        </Text>
+                    </View>
+                </View>
+
+                <View style={styles.sliderCard}>
+                    <Slider
+                        minimumValue={MIN_MILES}
+                        maximumValue={MAX_MILES}
+                        step={MILES_STEP}
+                        value={shownMiles}
+                        onValueChange={setDraggingMiles}
+                        onSlidingComplete={(value) => {
+                            setDraggingMiles(null);
+                            setFilters((previous) => ({
+                                ...previous,
+                                maxDistanceMiles: value,
+                            }));
+                        }}
+                        minimumTrackTintColor={colors.primary}
+                        maximumTrackTintColor={colors.border}
+                        thumbTintColor={colors.primary}
+                        accessibilityLabel="Maximum distance in miles"
+                        accessibilityValue={{ text: formatMiles(shownMiles) }}
+                    />
+                    <View style={styles.sliderLabels}>
+                        <Text style={styles.sliderLabel}>{formatMiles(MIN_MILES)}</Text>
+                        <Text style={styles.sliderLabel}>{formatMiles(MAX_MILES)}</Text>
+                    </View>
                 </View>
 
                 {/* Price range */}
@@ -345,6 +430,48 @@ const useStyles = createStyles((colors) => ({
         ...typography.heading,
         color: colors.textPrimary,
         marginBottom: spacing.sm,
+    },
+
+    sectionHeader: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        marginBottom: spacing.sm,
+    },
+
+    sectionTitleInline: {
+        marginBottom: 0,
+    },
+
+    distanceValue: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: spacing.xs,
+    },
+
+    distanceText: {
+        ...typography.bodyStrong,
+        color: colors.primaryDark,
+    },
+
+    sliderCard: {
+        backgroundColor: colors.surface,
+        borderWidth: 1,
+        borderColor: colors.border,
+        borderRadius: radius.lg,
+        paddingHorizontal: spacing.md,
+        paddingVertical: spacing.sm,
+        marginBottom: spacing.xl,
+    },
+
+    sliderLabels: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+    },
+
+    sliderLabel: {
+        ...typography.body,
+        color: colors.textSecondary,
     },
 
     optionContainer: {
