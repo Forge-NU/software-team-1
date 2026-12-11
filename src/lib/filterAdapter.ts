@@ -24,7 +24,14 @@ export function toExploreFilters(
 ): ExploreFilters {
   return {
     // "Any noise level" means no restriction
-    quiet: filters.atmosphere === 'Quiet',
+    noise:
+      filters.atmosphere === 'Quiet' ||
+      filters.atmosphere === 'Moderate' ||
+      filters.atmosphere === 'Loud'
+        ? filters.atmosphere
+        : undefined,
+
+    studyRooms: filters.amenities.includes('Study Rooms'),
 
     // Outlets are supported by B-5
     chargers: filters.amenities.includes('Outlets'),

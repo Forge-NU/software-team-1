@@ -34,6 +34,7 @@ import { DEFAULT_EXPLORE_ORIGIN, EXPLORE_RADIUS_METERS, EXPLORE_SORT } from '../
 import { getUnsupportedLabels, useFilters } from '../context/FiltersContext';
 import { hasActiveFilters, useExploreSpots, type ExploreArea } from '../hooks/useExploreSpots';
 import { useProfile } from '../context/ProfileContext';
+import { milesToMeters } from '../lib/distance';
 import { toExploreFilters } from '../lib/filterAdapter';
 import { useUserLocation } from '../hooks/useUserLocation';
 
@@ -73,6 +74,9 @@ export default function ExploreScreen({
     const { filters, activeChips, removeChip, clearAll } = useFilters();
     const exploreFilters = toExploreFilters(filters);
     const unsupported = getUnsupportedLabels(filters);
+    // The Distance slider sets how far from the user to search
+    const radiusMeters =
+        filters.maxDistanceMiles !== null ? milesToMeters(filters.maxDistanceMiles) : EXPLORE_RADIUS_METERS;
     const location = useUserLocation();
     // Set by "Search this area"; null lists spots around the user
     const [searchArea, setSearchArea] = useState<ExploreArea | null>(null);
@@ -89,11 +93,12 @@ export default function ExploreScreen({
         longitude: location?.longitude,
         preferences,
         area: searchArea,
+        radiusMeters,
     });
     const loadedArea: ExploreArea = searchArea ?? {
         latitude: location?.latitude ?? DEFAULT_EXPLORE_ORIGIN.latitude,
         longitude: location?.longitude ?? DEFAULT_EXPLORE_ORIGIN.longitude,
-        radiusMeters: EXPLORE_RADIUS_METERS,
+        radiusMeters,
     };
 
     const insets = useSafeAreaInsets();

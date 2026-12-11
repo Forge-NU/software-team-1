@@ -27,6 +27,8 @@ export interface UseExploreSpotsOptions {
   preferences?: RankPreferences | null;
   /** Search here instead of around latitude/longitude, which stay the origin for card distances */
   area?: ExploreArea | null;
+  /** Search radius around the user, from the Distance filter. Defaults to EXPLORE_RADIUS_METERS */
+  radiusMeters?: number;
 }
 
 /**
@@ -43,6 +45,7 @@ export function useExploreSpots({
   longitude = DEFAULT_EXPLORE_ORIGIN.longitude,
   preferences = null,
   area = null,
+  radiusMeters = EXPLORE_RADIUS_METERS,
 }: UseExploreSpotsOptions = {}) {
   const [allSpots, setAllSpots] = useState<ExploreSpot[]>([]);
   const [shownCount, setShownCount] = useState(EXPLORE_PAGE_SIZE);
@@ -80,7 +83,7 @@ export function useExploreSpots({
       const params = {
         latitude: inArea ? areaLatitude : latitude,
         longitude: inArea ? areaLongitude : longitude,
-        radiusMeters: inArea ? areaRadius : EXPLORE_RADIUS_METERS,
+        radiusMeters: inArea ? areaRadius : radiusMeters,
         origin: inArea ? { latitude, longitude } : null,
         filters: JSON.parse(filtersKey) as ExploreFilters,
         sort,
@@ -103,7 +106,7 @@ export function useExploreSpots({
         loadingRef.current = false;
       }
     }
-  }, [filtersKey, preferencesKey, sort, latitude, longitude, areaLatitude, areaLongitude, areaRadius]);
+  }, [filtersKey, preferencesKey, sort, latitude, longitude, areaLatitude, areaLongitude, areaRadius, radiusMeters]);
 
   const resetPages = useCallback(() => {
     setShownCount(EXPLORE_PAGE_SIZE);
@@ -179,6 +182,8 @@ export function hasActiveFilters(filters?: ExploreFilters): boolean {
   if (!filters) return false;
   return Boolean(
     filters.quiet ||
+      filters.noise ||
+      filters.studyRooms ||
       filters.groupStudy ||
       filters.chargers ||
       filters.locationTypes?.length ||
