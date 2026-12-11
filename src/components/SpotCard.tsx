@@ -159,25 +159,24 @@ export function SpotCard({
         onPress={onPress ? () => onPress(spot.location_id) : undefined}
         className={`flex-1 flex-row items-center active:opacity-80 ${size === 'large' ? 'gap-md' : 'gap-sm'}`}
       >
-        {photoUrl !== undefined &&
-          (photoUrl ? (
+        {displayPhotoUrl ? (
+          <Image
+            source={{ uri: displayPhotoUrl }}
+            style={{ width: thumb, height: thumb, borderRadius: size === 'large' ? radius.lg : radius.md }}
+            accessibilityIgnoresInvertColors
+          />
+        ) : (
+          <View
+            className={`items-center justify-center bg-primaryLight ${size === 'large' ? 'rounded-lg' : 'rounded-md'}`}
+            style={{ width: thumb, height: thumb }}
+          >
             <Image
-              source={{ uri: photoUrl }}
-              style={{ width: thumb, height: thumb, borderRadius: size === 'large' ? radius.lg : radius.md }}
-              accessibilityIgnoresInvertColors
+              source={require('../../assets/Glossy Blue Paw Map Pin.png')}
+              style={{ width: thumb * 0.6, height: thumb * 0.6 }}
+              resizeMode="contain"
             />
-          ) : (
-            <View
-              className={`items-center justify-center bg-primaryLight ${size === 'large' ? 'rounded-lg' : 'rounded-md'}`}
-              style={{ width: thumb, height: thumb }}
-            >
-              <Image
-                source={require('../../assets/logo.png')}
-                style={{ width: thumb / 2, height: (thumb / 2) * (24 / 22) }}
-                resizeMode="contain"
-              />
-            </View>
-          ))}
+          </View>
+        )}
 
         <View className={`flex-1 ${size === 'compact' ? 'gap-xxs' : 'gap-xs'}`}>
           {/* Name top left, crowd top right (compact and large: crowd and noise in a row under the name). */}
