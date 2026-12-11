@@ -16,6 +16,7 @@ import { Feather } from '@expo/vector-icons'
 import { useFocusEffect } from 'expo-router'
 import * as ImagePicker from 'expo-image-picker'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useOwnHeaderInset } from '@/hooks/useOwnHeaderInset'
 import { BrandBand, bandContentTop } from '../components/BrandBand'
 import { SwipeToDelete } from '../components/SwipeToDelete'
 import AvatarViewer from '../components/profile/AvatarViewer'
@@ -55,6 +56,7 @@ export default function ProfileScreen({
   onSignedOut,
 }: ProfileScreenProps) {
   const { top, bottom } = useSafeAreaInsets()
+  const ownHeaderInset = useOwnHeaderInset()
   // iOS screens run under the glass tab bar (included in the safe area); Android's end above it
   const tabBarOverlap = Platform.OS === 'ios' ? bottom : 0
   const {
@@ -255,6 +257,7 @@ export default function ProfileScreen({
   return (
     <ScrollView
       style={styles.screen}
+      contentInset={ownHeaderInset}
       // The band draws under the status bar, so insets are added by hand instead of "automatic"
       contentContainerStyle={[styles.content, { paddingBottom: styles.content.paddingBottom + tabBarOverlap }]}
       scrollIndicatorInsets={{ bottom: tabBarOverlap }}
