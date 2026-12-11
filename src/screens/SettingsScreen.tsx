@@ -32,8 +32,6 @@ export interface SettingsScreenProps {
   onOpenPreferences: () => void;
 }
 
-type SaveState = "idle" | "saving" | "error";
-
 // Device state, not account data, so it can outlive the screen (and a sign out) to avoid a flash on return
 let lastLocationPermission: LocationPermission | null = null;
 
@@ -78,7 +76,7 @@ export default function SettingsScreen(
     useProfile();
   const prefsLoaded = preferences !== null;
   const [prefsError, setPrefsError] = useState(false);
-  const [saveState, setSaveState] = useState<SaveState>("idle");
+  const [saving, setSaving] = useState(false);
   const [locationPermission, setLocationPermission] = useState<
     LocationPermission | null
   >(lastLocationPermission);
@@ -159,7 +157,7 @@ export default function SettingsScreen(
 
   // savePreferences flips the switch right away and flips it back if the save fails
   const toggleSavedSpotAlerts = async (value: boolean) => {
-    setSaveState("saving");
+    setSaving(true);
 
     try {
       // Only enable notifications if registration succeeds.
@@ -168,32 +166,18 @@ export default function SettingsScreen(
       }
 
       await savePreferences({ notifySavedUpdates: value });
-      setSaveState("idle");
     } catch (err) {
       console.error("Failed to save notification setting", err);
-      setSaveState("error");
-
       Alert.alert(
         "Couldn't update notifications",
         err instanceof Error ? err.message : "Please try again.",
       );
+    } finally {
+      setSaving(false);
     }
   };
 
   const alertsOn = preferences?.notifySavedUpdates ?? false;
-  const onOff = alertsOn ? "On" : "Off";
-  const statusTitle = !prefsLoaded
-    ? prefsError ? "Couldn't load this setting" : "Loading…"
-    : saveState === "saving"
-    ? `${onOff} · Saving…`
-    : saveState === "error"
-    ? `${onOff} · Couldn't save. Try again.`
-    : `${onOff} · Changes saved`;
-  const statusBody = !prefsLoaded
-    ? prefsError ? "Check your connection and come back to this screen." : ""
-    : alertsOn
-    ? "You'll get an alert when a saved spot gets a new report."
-    : "Saved-spot alerts are off. You can still check current reports in Saved.";
 
   const preferencesSubtitle = preferences
     ? summarizePreferences(preferences) ?? "Not set"
@@ -220,23 +204,11 @@ export default function SettingsScreen(
             <Switch
               value={alertsOn}
               onValueChange={toggleSavedSpotAlerts}
-              disabled={!prefsLoaded || saveState === "saving"}
+              disabled={!prefsLoaded || saving}
               trackColor={{ true: colors.primaryDark, false: colors.border }}
               ios_backgroundColor={colors.border}
               accessibilityLabel="Saved spot updates"
             />
-          </View>
-          <View style={styles.statusCard}>
-            <Text
-              style={[
-                styles.statusTitle,
-                saveState === "error" && styles.errorText,
-              ]}
-            >
-              {statusTitle}
-            </Text>
-            {!!statusBody && <Text style={styles.statusBody}>{statusBody}
-            </Text>}
           </View>
         </View>
 
@@ -310,22 +282,6 @@ const useStyles = createStyles((colors) => ({
     color: colors.textSecondary,
     marginTop: spacing.xxs,
   },
-
-  statusCard: {
-    backgroundColor: colors.background,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    padding: spacing.sm,
-    marginTop: spacing.md,
-  },
-  statusTitle: { ...typography.label, color: colors.textPrimary },
-  statusBody: {
-    ...typography.bodySmall,
-    color: colors.textSecondary,
-    marginTop: spacing.xxs,
-  },
-  errorText: { color: colors.danger },
 
   row: { flexDirection: "row", alignItems: "center", padding: spacing.md },
 }));
