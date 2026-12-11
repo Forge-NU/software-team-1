@@ -61,7 +61,7 @@ function Row(
         <Text style={styles.itemTitle}>{title}</Text>
         <Text style={styles.itemSub}>{subtitle}</Text>
       </View>
-      <Feather name="chevron-down" size={20} color={colors.primary} />
+      <Feather name="chevron-right" size={20} color={colors.primary} />
     </Pressable>
   );
 }
