@@ -88,7 +88,6 @@ export default function UserProfileScreen({ userId, onOpenSpot }: UserProfileScr
   const currentUserId = session?.user.id ?? null;
   const now = useNow();
   const { top } = useSafeAreaInsets();
-  const headerHeight = useHeaderHeight();
 
   const load = useCallback(
     async ({ showSpinner = false }: { showSpinner?: boolean } = {}) => {
