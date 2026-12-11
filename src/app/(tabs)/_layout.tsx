@@ -6,13 +6,14 @@ import { Feather } from '@expo/vector-icons';
 import { shouldShowLocationPrompt } from '@/lib/locationPermisson';
 import { takePreferencesPending } from '@/lib/onboarding';
 import { TABS } from '@/lib/tabs';
-import { colors, typography } from '@/theme';
+import { typography, useColors } from '@/theme';
 
 // Native tab labels accept only font family/size/style/weight/color (no lineHeight).
 const { fontFamily, fontSize } = typography.tab;
 
 export default function TabLayout() {
   const router = useRouter();
+  const colors = useColors();
 
   // After sign up, Figma's order is the location prompt, then Study preferences (F-8).
   // Preferences is pushed first so it sits underneath: closing the location screen reveals it.

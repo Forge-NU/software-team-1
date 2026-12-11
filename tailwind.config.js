@@ -1,7 +1,10 @@
 // NativeWind classes are generated from src/theme, the same tokens StyleSheet code uses,
 // so there is one source of truth. jiti lets this CommonJS file load the TypeScript theme.
+// These files are loaded one by one because src/theme/index.ts pulls in React Native.
 const jiti = require('jiti')(__filename);
-const { colors, fontFamily, typography, spacing, radius, layout } = jiti('./src/theme');
+const { lightColors } = jiti('./src/theme/colors');
+const { fontFamily, typography } = jiti('./src/theme/typography');
+const { spacing, radius, layout } = jiti('./src/theme/spacing');
 
 const px = (value) => `${value}px`;
 const mapValues = (object, fn) =>
@@ -16,7 +19,8 @@ module.exports = {
     // `extend` keeps Tailwind's defaults (flex-1, p-4, ...) and adds our tokens on top
     extend: {
       // bg-primaryDark, text-textSecondary, border-border, ...
-      colors,
+      // Each reads a CSS variable that the root layout sets for light or dark mode (useThemeVars)
+      colors: Object.fromEntries(Object.keys(lightColors).map((name) => [name, `var(--color-${name})`])),
       // font-sans, font-sans-medium, ... (prefer <Text variant>; it sets the font for you)
       fontFamily: {
         sans: [fontFamily.regular],

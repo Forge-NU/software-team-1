@@ -3,7 +3,7 @@ import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'rea
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { ReportResult } from '../../hooks/useSpotDetails';
-import { colors, radius, spacing, typography } from '../../theme';
+import { createStyles, radius, spacing, typography, useColors } from '../../theme';
 
 // Not in Figma yet; wording to confirm with design (F-13)
 export const REPORT_REASONS = [
@@ -30,6 +30,8 @@ interface ReportPostSheetProps {
  * A sheet rather than an Alert, since Android alerts only fit three buttons.
  */
 export default function ReportPostSheet({ postId, onSubmit, onClose }: ReportPostSheetProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const { bottom } = useSafeAreaInsets();
   const [step, setStep] = useState<Step>({ kind: 'choose' });
 
@@ -113,6 +115,7 @@ export default function ReportPostSheet({ postId, onSubmit, onClose }: ReportPos
 }
 
 function SheetButton({ label, onPress, primary = false }: { label: string; onPress: () => void; primary?: boolean }) {
+  const styles = useStyles();
   return (
     <Pressable
       onPress={onPress}
@@ -124,7 +127,7 @@ function SheetButton({ label, onPress, primary = false }: { label: string; onPre
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   backdrop: {
     ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(0, 0, 0, 0.35)',
@@ -186,4 +189,4 @@ const styles = StyleSheet.create({
   pressed: {
     opacity: 0.7,
   },
-});
+}));

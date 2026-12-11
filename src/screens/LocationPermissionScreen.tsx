@@ -3,7 +3,7 @@ import { Feather } from '@expo/vector-icons';
 
 import TopBar from '@/components/TopBar';
 import { Button, Screen, Text } from '@/components/ui';
-import { colors } from '@/theme';
+import { useColors } from '@/theme';
 
 interface LocationPermissionScreenProps {
   onNext: () => void;
@@ -12,6 +12,7 @@ interface LocationPermissionScreenProps {
 }
 
 export default function LocationPermissionScreen({ onNext, onSkip, requesting = false }: LocationPermissionScreenProps) {
+  const colors = useColors();
   return (
     <Screen header={<TopBar title="Nearby study spots" />} padBottom contentClassName="pb-md">
       <View className="items-center gap-md pt-[48px]">

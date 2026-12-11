@@ -12,7 +12,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useNow } from '@/hooks/useNow';
 import { getCampusFeed, type FeedCursor, type FeedPost } from '@/lib/posts';
 import { setVote, toggleVote } from '@/lib/votes';
-import { colors, spacing } from '@/theme';
+import { spacing, useColors } from '@/theme';
 
 export interface FeedScreenProps {
   onOpenSpot: (locationId: number) => void;
@@ -34,6 +34,7 @@ const MODES: { value: FeedMode; label: string; icon: keyof typeof Feather.glyphM
  * The chosen option fills with the brand color and shows its icon.
  */
 function FeedModeToggle({ mode, onChange }: { mode: FeedMode; onChange: (mode: FeedMode) => void }) {
+  const colors = useColors();
   return (
     <View
       className="flex-row rounded-pill bg-surface p-xxs"
@@ -67,6 +68,7 @@ function FeedModeToggle({ mode, onChange }: { mode: FeedMode; onChange: (mode: F
 
 /** Feed tab: recent check-ins across campus (or just friends'), newest first, paged. */
 export default function FeedScreen({ onOpenSpot, onOpenUser, onFindFriends }: FeedScreenProps) {
+  const colors = useColors();
   const [mode, setMode] = useState<FeedMode>('all');
   const friendsOnly = mode === 'friends';
   const [posts, setPosts] = useState<FeedPost[]>([]);

@@ -2,7 +2,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
     ActivityIndicator,
-    StyleSheet,
     Text,
     TouchableOpacity,
     View,
@@ -16,9 +15,12 @@ import {
     allowPasswordRecovery,
     clearPasswordRecovery,
 } from '@/lib/passwordRecovery';
+import { createStyles, useColors } from '@/theme';
 
 export default function AuthCallbackScreen() {
     const router = useRouter();
+    const colors = useColors();
+    const styles = useStyles();
     // useLinkingURL has the link right away, including one tapped while the app was already open
     const url = Linking.useLinkingURL();
 
@@ -114,7 +116,7 @@ export default function AuthCallbackScreen() {
                 <>
                     <ActivityIndicator
                         size="large"
-                        color="#3B82F6"
+                        color={colors.primaryDark}
                     />
 
                     <Text style={styles.message}>
@@ -149,31 +151,31 @@ export default function AuthCallbackScreen() {
     );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
     container: {
         flex: 1,
         justifyContent: 'center',
         alignItems: 'center',
         padding: 24,
-        backgroundColor: '#F8FAFC',
+        backgroundColor: colors.background,
     },
 
     title: {
         fontSize: 24,
         fontWeight: '700',
         marginBottom: 12,
-        color: '#111827',
+        color: colors.textPrimary,
     },
 
     message: {
         fontSize: 16,
         textAlign: 'center',
-        color: '#475569',
+        color: colors.textSecondary,
         marginTop: 16,
     },
 
     button: {
-        backgroundColor: '#3B82F6',
+        backgroundColor: colors.primaryDark,
         paddingVertical: 14,
         paddingHorizontal: 24,
         borderRadius: 12,
@@ -181,8 +183,8 @@ const styles = StyleSheet.create({
     },
 
     buttonText: {
-        color: '#FFFFFF',
+        color: colors.textOnPrimary,
         fontSize: 16,
         fontWeight: '600',
     },
-});
+}));

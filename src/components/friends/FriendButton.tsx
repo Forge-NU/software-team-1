@@ -1,10 +1,10 @@
 import React, { useState } from 'react'
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Alert, Pressable, Text, View } from 'react-native'
 import { Feather } from '@expo/vector-icons'
 
 import { addFriend, removeFriend } from '../../lib/friends'
 import type { FriendStatus } from '../../types/profile'
-import { colors, radius, spacing, typography } from '../../theme'
+import { createStyles, radius, spacing, typography, useColors } from '../../theme'
 
 interface FriendButtonProps {
   userId: string
@@ -37,6 +37,8 @@ function ActionButton({
   onPress: () => void
   accessibilityLabel: string
 }) {
+  const colors = useColors()
+  const styles = useStyles()
   const textColor = tone === 'primary' ? colors.textOnPrimary : colors.textOnPrimaryLight
   return (
     <Pressable
@@ -64,6 +66,7 @@ function ActionButton({
  * itself, showing it right away and putting the old status back if the save fails.
  */
 export default function FriendButton({ userId, name, status, onChange, onSaved, size = 'compact' }: FriendButtonProps) {
+  const styles = useStyles()
   const [busy, setBusy] = useState(false)
   const full = size === 'full'
 
@@ -154,7 +157,7 @@ export default function FriendButton({ userId, name, status, onChange, onSaved, 
   }
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   button: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -171,4 +174,4 @@ const styles = StyleSheet.create({
   label: { ...typography.button },
   pair: { flexDirection: 'row', gap: spacing.xs },
   pairFull: { flex: 1 },
-})
+}))

@@ -10,7 +10,7 @@ import Button from '../../components/Button'
 import { Button as BlockButton } from '../../components/ui'
 import PhotoStrip from '../../components/PhotoStrip'
 import { useHeaderOverlap } from '../../hooks/useHeaderOverlap'
-import { colors, layout, radius, spacing, typography } from '../../theme'
+import { createStyles, layout, radius, spacing, typography, useColors } from '../../theme'
 
 interface PhotoStepProps {
   spotName: string
@@ -26,6 +26,8 @@ const toPhoto = (
 ): CheckInPhoto => ({ uri, width, height, assetId, source })
 
 export default function PhotoStep({ spotName, photos, onAdd, onRemove, onNext }: PhotoStepProps) {
+  const colors = useColors()
+  const styles = useStyles()
   const headerOverlap = useHeaderOverlap()
   const cameraRef = useRef<CameraView>(null)
   const [permission, requestPermission] = useCameraPermissions()
@@ -193,7 +195,7 @@ export default function PhotoStep({ spotName, photos, onAdd, onRemove, onNext }:
   )
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   body: { flex: 1, paddingHorizontal: layout.screenPaddingHorizontal },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: spacing.xs, marginTop: spacing.sm },
@@ -214,7 +216,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  overlayLabel: { ...typography.caption, color: colors.surface, textShadowColor: colors.shadow, textShadowRadius: 4 },
+  overlayLabel: { ...typography.caption, color: colors.textOnMedia, textShadowColor: colors.shadow, textShadowRadius: 4 },
   overlayTop: { position: 'absolute', top: spacing.sm },
   overlayBottom: { position: 'absolute', bottom: spacing.sm },
   previewBar: {
@@ -224,7 +226,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     backgroundColor: 'rgba(0, 0, 0, 0.45)',
   },
-  previewAction: { ...typography.bodyStrong, color: colors.surface },
+  previewAction: { ...typography.bodyStrong, color: colors.textOnMedia },
   permission: { alignItems: 'center', gap: spacing.sm, padding: spacing.lg },
   permissionText: { ...typography.bodySmall, color: colors.textSecondary, textAlign: 'center' },
   strip: { marginTop: spacing.xs },
@@ -265,4 +267,4 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.4 },
   footer: { paddingHorizontal: layout.screenPaddingHorizontal, paddingVertical: spacing.md },
   caption: { ...typography.caption, color: colors.textSecondary, textAlign: 'center' },
-})
+}))

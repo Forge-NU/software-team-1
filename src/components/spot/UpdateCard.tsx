@@ -1,5 +1,5 @@
 import React from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 
 import { formatTimeAgo } from '../../lib/formatTime';
@@ -10,10 +10,10 @@ import {
   outletLabels,
 } from '../../lib/spot';
 import type { PostWithVotes } from '../../lib/votes';
-import { colors, radius, spacing, typography } from '../../theme';
+import { createStyles, radius, spacing, typography, useColors } from '../../theme';
 import { authorName } from '../../lib/spotFormat';
 import { Avatar } from '../ui';
-import { spotStyles } from './styles';
+import { useSpotStyles } from './styles';
 
 interface UpdateCardProps {
   post: PostWithVotes;
@@ -28,8 +28,8 @@ interface UpdateCardProps {
 }
 
 const VOTE_STYLES = {
-  up: { icon: 'arrow-up', label: 'Upvote', color: colors.primaryDark, fill: colors.primaryLight },
-  down: { icon: 'arrow-down', label: 'Downvote', color: colors.danger, fill: '#FEE2E2' },
+  up: { icon: 'arrow-up', label: 'Upvote', color: 'primaryDark', fill: 'primaryLight' },
+  down: { icon: 'arrow-down', label: 'Downvote', color: 'danger', fill: 'dangerSurface' },
 } as const;
 
 interface VoteButtonProps {
@@ -41,7 +41,11 @@ interface VoteButtonProps {
 }
 
 function VoteButton({ direction, count, active, onPress }: VoteButtonProps) {
-  const { icon, label, color, fill } = VOTE_STYLES[direction];
+  const colors = useColors();
+  const styles = useStyles();
+  const { icon, label, color: colorName, fill: fillName } = VOTE_STYLES[direction];
+  const color = colors[colorName];
+  const fill = colors[fillName];
   const tint = active ? color : colors.textSecondary;
 
   return (
@@ -70,6 +74,8 @@ export default function UpdateCard({
   onReport,
   onOpenAuthor,
 }: UpdateCardProps) {
+  const styles = useStyles();
+  const spotStyles = useSpotStyles();
   const author = authorName(post.author_name);
   const { myVote, upvotes, downvotes } = post.votes;
   const [cover, ...morePhotos] = post.photos;
@@ -159,7 +165,7 @@ export default function UpdateCard({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   card: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
@@ -227,4 +233,4 @@ const styles = StyleSheet.create({
     ...typography.caption,
     color: colors.textSecondary,
   },
-});
+}));

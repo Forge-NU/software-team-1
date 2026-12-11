@@ -1,6 +1,6 @@
 import { ActivityIndicator, Pressable } from 'react-native';
 
-import { colors } from '@/theme';
+import { useColors } from '@/theme';
 
 import { Text } from './Text';
 
@@ -36,6 +36,7 @@ export function Button({
   className = '',
   accessibilityHint,
 }: ButtonProps) {
+  const colors = useColors();
   const inactive = disabled || loading;
   const style = variants[variant];
 

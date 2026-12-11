@@ -3,7 +3,6 @@ import {
   ActivityIndicator,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   TouchableOpacity,
   View,
@@ -24,7 +23,7 @@ import { useSpotBookmark } from '../hooks/useSpotBookmark';
 import { useSpotDetails } from '../hooks/useSpotDetails';
 import { formatFloor, getAmenities, outletLevelForPost, priceLabels } from '../lib/spot';
 import type { Location } from '../types/location';
-import { colors, layout, radius, spacing, typography } from '../theme';
+import { createStyles, layout, radius, spacing, typography, useColors } from '../theme';
 
 interface SpotDetailScreenProps {
   locationId: number;
@@ -48,6 +47,8 @@ export default function SpotDetailScreen({
   onOpenUser,
   walkMinutes,
 }: SpotDetailScreenProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const { location, posts, photos, seating, loading, vote, removePost, report } =
     useSpotDetails(locationId);
   const { session } = useAuth();
@@ -213,7 +214,7 @@ export default function SpotDetailScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   container: {
     flex: 1,
     backgroundColor: colors.background,
@@ -293,4 +294,4 @@ const styles = StyleSheet.create({
     ...typography.bodyStrong,
     color: colors.textOnPrimary,
   },
-});
+}));

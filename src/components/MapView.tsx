@@ -12,7 +12,7 @@ import Animated, { isSharedValue, useAnimatedProps, useAnimatedStyle, useSharedV
 import SpotMarker from '@/components/SpotMarker';
 import { Text } from '@/components/ui/Text';
 import { isLocationGranted, useLocationPermission } from '@/hooks/useLocationPermission';
-import { colors } from '@/theme/colors';
+import { createStyles, useColors } from '@/theme';
 import type { Location } from '@/types/location';
 import { NU_CAMPUS } from '@/lib/exploreSource';
 import { distanceMeters } from '@/lib/exploreRanking';
@@ -114,6 +114,8 @@ interface MapViewComponentProps<T extends MapSpot> {
 }
 
 export default function MapViewComponent<T extends MapSpot>(props: MapViewComponentProps<T>) {
+    const styles = useStyles();
+    const colors = useColors();
     const rounded = props.rounded ?? true;
     const top = props.insets?.top ?? 0;
 
@@ -309,6 +311,7 @@ export function OsmAttribution({
     /** Extra positioning, e.g. an animated `bottom` that follows a sheet */
     style?: ComponentProps<typeof Animated.View>['style'];
 }) {
+    const styles = useStyles();
     return (
         <Animated.View
             style={[styles.attribution, corner === 'topRight' ? styles.attributionTop : styles.attributionBottom, style]}
@@ -319,7 +322,7 @@ export function OsmAttribution({
     );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
     container: {
         borderRadius: BORDER_RADIUS,
         // Android only draws elevation shadows on views with a background
@@ -384,4 +387,4 @@ const styles = StyleSheet.create({
         shadowRadius: 4,
         elevation: 3,
     },
-});
+}));

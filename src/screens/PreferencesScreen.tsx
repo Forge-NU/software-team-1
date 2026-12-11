@@ -8,7 +8,7 @@ import { Button, Screen, Text } from '@/components/ui';
 import { ATMOSPHERE_NOISE_LEVEL, type AmenityId as Amenity } from '@/constants/lookups';
 import { useProfile } from '@/context/ProfileContext';
 import { getPreferences } from '@/lib/profile';
-import { colors } from '@/theme';
+import { useColors } from '@/theme';
 
 type Atmosphere = keyof typeof ATMOSPHERE_NOISE_LEVEL;
 
@@ -163,6 +163,7 @@ function Option({
   selected: boolean;
   onPress: () => void;
 }) {
+  const colors = useColors();
   return (
     <Pressable
       accessibilityRole={kind}

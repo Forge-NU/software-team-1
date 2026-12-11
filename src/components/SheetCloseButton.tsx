@@ -1,9 +1,10 @@
 import React from 'react'
 import { Platform, Pressable, StyleSheet } from 'react-native'
 import { Ionicons, MaterialIcons } from '@expo/vector-icons'
-import { colors } from '../theme'
+import { useColors } from '../theme'
 
 export default function SheetCloseButton({ onPress }: { onPress: () => void }) {
+  const colors = useColors()
   return (
     <Pressable
       onPress={onPress}

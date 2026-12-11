@@ -1,7 +1,7 @@
 import React, { type ReactNode } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { colors, layout, spacing, typography } from '../theme'
+import { createStyles, layout, typography } from '../theme'
 
 interface TopBarProps {
   title: string
@@ -16,6 +16,7 @@ interface TopBarProps {
  * Pads the top safe area itself, so put it first on the screen, outside any SafeAreaView.
  */
 export default function TopBar({ title, size = 'regular', right }: TopBarProps) {
+  const styles = useStyles()
   const { top } = useSafeAreaInsets()
   return (
     <View style={[styles.bar, { height: layout.headerHeight + top, paddingTop: top }]}>
@@ -29,7 +30,7 @@ export default function TopBar({ title, size = 'regular', right }: TopBarProps) 
   )
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -42,4 +43,4 @@ const styles = StyleSheet.create({
   sideRight: { alignItems: 'flex-end' },
   title: { ...typography.heading, flex: 1, textAlign: 'center', color: colors.textPrimary },
   titleLarge: { ...typography.display },
-})
+}))

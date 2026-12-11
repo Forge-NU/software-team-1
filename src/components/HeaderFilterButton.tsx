@@ -1,7 +1,7 @@
 import React from 'react'
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Platform, Pressable, Text, View } from 'react-native'
 import { Ionicons, MaterialIcons } from '@expo/vector-icons'
-import { colors, typography } from '../theme'
+import { createStyles, typography, useColors } from '../theme'
 
 // Platform.Version is a string like "26.1" on iOS
 const isLiquidGlass = Platform.OS === 'ios' && parseInt(String(Platform.Version), 10) >= 26
@@ -14,6 +14,8 @@ export default function HeaderFilterButton({
   activeCount: number
   onPress: () => void
 }) {
+  const styles = useStyles()
+  const colors = useColors()
   const active = activeCount > 0
   const label = active ? `Filters, ${activeCount} active` : 'Filters'
 
@@ -52,7 +54,7 @@ export default function HeaderFilterButton({
   )
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   button: { alignItems: 'center', justifyContent: 'center' },
   badge: {
     position: 'absolute',
@@ -67,4 +69,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   badgeText: { ...typography.caption, fontSize: 10, lineHeight: 12, color: colors.textOnPrimary },
-})
+}))

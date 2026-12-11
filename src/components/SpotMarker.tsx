@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { Marker, type MapMarker } from 'react-native-maps';
 import { Text, type TextProps } from '@/components/ui/Text';
-import { colors } from '@/theme/colors';
-import { typography } from '@/theme/typography';
+import { createStyles, typography } from '@/theme';
 import type { MapSpot } from '@/components/MapView';
 
 const SIZE = 20;
@@ -63,6 +62,7 @@ function useMarkerPress<T extends MapSpot>({ location, onPress }: SpotMarkerProp
  * It's low priority, so the full marker on top hides it whenever that one is shown
  */
 function CollapsedSpotMarker<T extends MapSpot>(props: SpotMarkerProps<T>) {
+    const styles = useStyles();
     const { location } = props;
     const { ref, handlePress } = useMarkerPress(props);
     // NOTE: Setting MapKit's collisionMode to none on this marker would let it always show without hiding names, but
@@ -82,6 +82,7 @@ function CollapsedSpotMarker<T extends MapSpot>(props: SpotMarkerProps<T>) {
 }
 
 function FullSpotMarker<T extends MapSpot>(props: SpotMarkerProps<T>) {
+    const styles = useStyles();
     const { location } = props;
     const { ref, handlePress } = useMarkerPress(props);
     // Custom marker labels only paint while tracksViewChanges is true; turn it off after
@@ -126,6 +127,7 @@ function FullSpotMarker<T extends MapSpot>(props: SpotMarkerProps<T>) {
 
 /** The name with a halo, since React Native can't stroke text: copies of it offset in each direction */
 function SpotLabel({ name }: { name: string }) {
+    const styles = useStyles();
     return (
         <View>
             <LabelText style={[styles.labelCopy, styles.labelShadow]}>{name}</LabelText>
@@ -145,6 +147,7 @@ function SpotLabel({ name }: { name: string }) {
 }
 
 function LabelText({ style, children }: { style: TextProps['style']; children: string }) {
+    const styles = useStyles();
     return (
         <Text
             variant="caption"
@@ -158,7 +161,7 @@ function LabelText({ style, children }: { style: TextProps['style']; children: s
     );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
     wrapper: {
         alignItems: 'center',
         maxWidth: LABEL_MAX_WIDTH + LABEL_PADDING * 1.25,
@@ -209,4 +212,4 @@ const styles = StyleSheet.create({
         textShadowOffset: { width: 0, height: 1 },
         textShadowRadius: SHADOW_RADIUS,
     },
-});
+}));

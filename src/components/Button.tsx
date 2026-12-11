@@ -1,6 +1,6 @@
 import React from 'react'
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native'
-import { colors, radius, spacing, typography } from '../theme'
+import { ActivityIndicator, Pressable, Text, View } from 'react-native'
+import { createStyles, radius, spacing, typography, useColors } from '../theme'
 
 interface ButtonProps {
   label: string
@@ -11,6 +11,8 @@ interface ButtonProps {
 }
 
 export default function Button({ label, onPress, variant = 'primary', disabled, loading }: ButtonProps) {
+  const styles = useStyles()
+  const colors = useColors()
   const isPrimary = variant === 'primary'
   return (
     <Pressable
@@ -33,7 +35,7 @@ export default function Button({ label, onPress, variant = 'primary', disabled, 
   )
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   base: {
     minHeight: 52,
     borderRadius: radius.md,
@@ -48,4 +50,4 @@ const styles = StyleSheet.create({
   content: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   label: { ...typography.bodyStrong, color: colors.textPrimary },
   outlineLabel: { ...typography.body, color: colors.textSecondary },
-})
+}))
