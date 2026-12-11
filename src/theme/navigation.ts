@@ -1,11 +1,11 @@
 import { Platform } from 'react-native';
 import type { NativeStackNavigationOptions } from 'expo-router';
 
-import { colors } from './colors';
 import { typography } from './typography';
+import { useColors, useIsDarkMode } from './useTheme';
 
 /**
- * Native stack header styling, shared by the root stack and each tab's stack.
+ * Native stack header styling for the current light/dark mode, shared by the root stack and each tab's stack.
  *
  * On iOS 26+ the header is transparent Liquid Glass and screens start underneath it.
  * Give each screen's main ScrollView / FlatList `contentInsetAdjustmentBehavior="automatic"`

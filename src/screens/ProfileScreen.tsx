@@ -25,7 +25,7 @@ import { deletePost } from '../lib/posts'
 import { getMyCheckIns, MAX_BIO_LENGTH, MAX_NAME_LENGTH, signOut } from '../lib/profile'
 import type { CheckIn } from '../types/profile'
 import { useProfile } from '../context/ProfileContext'
-import { colors, layout, radius, spacing, typography } from '../theme'
+import { createStyles, layout, radius, spacing, typography, useColors } from '../theme'
 
 /** How many check-ins Recent Activity shows; "See all" has the rest. */
 const RECENT_COUNT = 3
@@ -55,6 +55,8 @@ export default function ProfileScreen({
   onFindSpot,
   onSignedOut,
 }: ProfileScreenProps) {
+  const colors = useColors()
+  const styles = useStyles()
   const { top, bottom } = useSafeAreaInsets()
   const ownHeaderInset = useOwnHeaderInset()
   // iOS screens run under the glass tab bar (included in the safe area); Android's end above it
@@ -321,7 +323,7 @@ export default function ProfileScreen({
           )}
           {savingAvatar ? (
             <View style={styles.avatarBusy}>
-              <ActivityIndicator color={colors.surface} />
+              <ActivityIndicator color={colors.textOnMedia} />
             </View>
           ) : null}
           <View style={styles.avatarBadge} pointerEvents="none">
@@ -518,7 +520,7 @@ const AVATAR_BORDER = 5
 const BUTTON_SIZE = 44
 const BAND_PADDING_BOTTOM = AVATAR_SIZE / 2 + spacing.lg
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { paddingBottom: spacing.xl * 2 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
@@ -558,7 +560,7 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   // The logo is pale grey-blue, so it's tinted white to stand out on the blue circle
-  avatarImage: { width: AVATAR_SIZE * 0.55, height: AVATAR_SIZE * 0.58, tintColor: colors.surface },
+  avatarImage: { width: AVATAR_SIZE * 0.55, height: AVATAR_SIZE * 0.58, tintColor: colors.textOnMedia },
   // Fills the circle inside the white border
   avatarPhoto: {
     width: AVATAR_SIZE - AVATAR_BORDER * 2,
@@ -692,8 +694,8 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     borderRadius: radius.md,
   },
-  buttonText: { ...typography.button, color: colors.surface },
+  buttonText: { ...typography.button, color: colors.textOnPrimary },
 
   signOut: { marginTop: spacing.xl, paddingVertical: spacing.md, alignItems: 'center' },
   signOutText: { ...typography.bodyStrong, color: colors.danger },
-})
+}))

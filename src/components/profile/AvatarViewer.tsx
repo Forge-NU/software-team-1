@@ -6,7 +6,7 @@ import Animated, { interpolate, useAnimatedStyle } from 'react-native-reanimated
 import { Feather } from '@expo/vector-icons'
 
 import { useVerticalSwipe } from '../../hooks/useVerticalSwipe'
-import { colors, spacing, typography } from '../../theme'
+import { createStyles, spacing, typography, useColors } from '../../theme'
 import ZoomablePhoto from '../spot/ZoomablePhoto'
 
 interface AvatarViewerProps {
@@ -22,6 +22,8 @@ interface AvatarViewerProps {
  * Pinch or double-tap to zoom. Swipe up or down to close, or tap the X.
  */
 export default function AvatarViewer({ name, uri, onClose }: AvatarViewerProps) {
+  const colors = useColors()
+  const styles = useStyles()
   const { width, height } = useWindowDimensions()
   const { top } = useSafeAreaInsets()
   const [zoomed, setZoomed] = useState(false)
@@ -77,7 +79,7 @@ export default function AvatarViewer({ name, uri, onClose }: AvatarViewerProps) 
             accessibilityLabel="Close profile picture"
             style={styles.close}
           >
-            <Feather name="x" size={22} color={colors.textOnPrimary} />
+            <Feather name="x" size={22} color={colors.textOnMedia} />
           </Pressable>
         </Animated.View>
       </GestureHandlerRootView>
@@ -85,7 +87,7 @@ export default function AvatarViewer({ name, uri, onClose }: AvatarViewerProps) 
   )
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   fill: {
     flex: 1,
   },
@@ -104,7 +106,7 @@ const styles = StyleSheet.create({
   },
   name: {
     ...typography.label,
-    color: colors.textOnPrimary,
+    color: colors.textOnMedia,
     flexShrink: 1,
   },
   close: {
@@ -115,4 +117,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-})
+}))

@@ -1,7 +1,7 @@
 import { useState, type ComponentRef, type Ref } from 'react';
 import { TextInput, View, type TextInputProps } from 'react-native';
 
-import { colors, typography } from '@/theme';
+import { typography, useColors } from '@/theme';
 
 import { Text } from './Text';
 
@@ -16,6 +16,7 @@ export interface TextFieldProps extends TextInputProps {
 
 /** Labeled input from the Figma "Input field" component. */
 export function TextField({ label, error, helper, ref, onFocus, onBlur, style, ...inputProps }: TextFieldProps) {
+  const colors = useColors();
   const [focused, setFocused] = useState(false);
   const borderClass = error ? 'border-danger' : focused ? 'border-primaryDark' : 'border-border';
 

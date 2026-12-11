@@ -3,7 +3,6 @@ import React, { useCallback, useEffect, useRef, useState } from 'react'
 import {
     ActivityIndicator,
     Pressable,
-    StyleSheet,
     Text,
     View,
 } from 'react-native'
@@ -21,10 +20,11 @@ import {
 import { SEARCH_PAGE_SIZE, searchLocations } from '../lib/spotSearch'
 import { NU_CAMPUS } from '../lib/exploreSource'
 import {
-    colors,
+    createStyles,
     radius,
     spacing,
     typography,
+    useColors,
 } from '../theme'
 
 // Turn the latest report time into readable text.
@@ -208,6 +208,8 @@ export function SpotSearchResult({
     spot: SpotSummary
     onPress: (spot: SpotSummary) => void
 }) {
+    const styles = useStyles()
+    const colors = useColors()
     return (
         <Pressable
             style={({ pressed }) => [
@@ -309,6 +311,9 @@ export function SpotSearchStatus({
     onRetry: () => void
     hasResults?: boolean
 }) {
+    const styles = useStyles()
+    const colors = useColors()
+
     if (loading) {
         return (
             <View style={styles.emptyState}>
@@ -387,6 +392,9 @@ export function SpotSearchFooter({
     error: string | null
     onRetry: () => void
 }) {
+    const styles = useStyles()
+    const colors = useColors()
+
     if (loadingMore) {
         return (
             <View style={styles.footer}>
@@ -413,7 +421,7 @@ export function SpotSearchFooter({
 }
 
 // F-11 UI styles based on the Search Figma.
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
     // Spot cards
     card: {
         backgroundColor: colors.surface,
@@ -525,4 +533,4 @@ const styles = StyleSheet.create({
         paddingVertical: spacing.lg,
         gap: spacing.xs,
     },
-})
+}))

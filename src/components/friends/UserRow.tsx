@@ -1,10 +1,10 @@
 import React from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
 
 import FriendButton from './FriendButton'
 import { Avatar } from '../ui'
 import type { FriendStatus, UserSummary } from '../../types/profile'
-import { colors, radius, spacing, typography } from '../../theme'
+import { createStyles, radius, spacing, typography } from '../../theme'
 
 const STATUS_HINTS: Partial<Record<FriendStatus, string>> = {
   friends: 'Friend',
@@ -21,6 +21,7 @@ interface UserRowProps {
 
 /** A person in search results or a friends list: tap to open their profile, or use the button. */
 export default function UserRow({ user, onPress, onStatusChange, onSaved }: UserRowProps) {
+  const styles = useStyles()
   const hint = STATUS_HINTS[user.status]
   return (
     <Pressable
@@ -48,7 +49,7 @@ export default function UserRow({ user, onPress, onStatusChange, onSaved }: User
   )
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -63,4 +64,4 @@ const styles = StyleSheet.create({
   text: { flex: 1, minWidth: 0 },
   name: { ...typography.bodyStrong, color: colors.textPrimary },
   hint: { ...typography.caption, color: colors.textSecondary },
-})
+}))

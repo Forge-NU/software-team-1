@@ -1,12 +1,12 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 
 import { formatTimeLimit, groupHours } from '../../lib/formatTime';
 import type { SpotAmenities } from '../../lib/spot';
 import type { Location } from '../../types/location';
-import { colors, radius, spacing, typography } from '../../theme';
-import { spotStyles, type FeatherName } from './styles';
+import { createStyles, radius, spacing, typography, useColors } from '../../theme';
+import { useSpotStyles, type FeatherName } from './styles';
 
 interface AmenitiesCardProps {
   location: Location;
@@ -31,6 +31,9 @@ const PHONE_CHIPS: Record<number, string> = {
  * section with nothing in it.
  */
 export default function AmenitiesCard({ location, amenities }: AmenitiesCardProps) {
+  const colors = useColors();
+  const styles = useStyles();
+  const spotStyles = useSpotStyles();
   const { noisePolicy, phonePolicyId, timeLimitMinutes, wheelchairAccessible } = amenities;
 
   const chips: ChipData[] = [];
@@ -83,7 +86,7 @@ export default function AmenitiesCard({ location, amenities }: AmenitiesCardProp
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   chips: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -131,4 +134,4 @@ const styles = StyleSheet.create({
     flex: 1,
     textAlign: 'right',
   },
-});
+}));

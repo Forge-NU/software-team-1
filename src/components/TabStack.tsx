@@ -3,7 +3,7 @@ import { Stack } from 'expo-router';
 
 import { CheckInProvider } from '@/context/CheckInContext';
 
-import { stackScreenOptions } from '@/theme/navigation';
+import { useStackScreenOptions } from '@/theme';
 
 /**
  * A tab's own stack, so its root screen gets the native header (Liquid Glass on iOS 26).
@@ -11,6 +11,8 @@ import { stackScreenOptions } from '@/theme/navigation';
  * Each tab keeps its own check-in answers, since the check-in is pushed in the tab it started from.
  */
 export function TabStack({ title, children }: { title: string; children?: ReactNode }) {
+  const stackScreenOptions = useStackScreenOptions();
+
   return (
     <CheckInProvider>
       <Stack screenOptions={{ ...stackScreenOptions, headerShown: true }}>

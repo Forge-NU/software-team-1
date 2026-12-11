@@ -3,7 +3,7 @@ import { type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-na
 import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { colors, layout, spacing, typography } from '../theme'
+import { createStyles, layout, spacing, typography, useColors } from '../theme'
 
 /**
  * A simple skyline drawn from blocks, standing in until design sends the illustration.
@@ -57,6 +57,7 @@ interface BrandBandProps {
  * with a skyline or a fade. It draws under the status bar, so use it at the top of a ScrollView without automatic insets.
  */
 function Skyline() {
+  const styles = useStyles()
   return (
     <View style={styles.skyline}>
       {SKYLINE.map((b, i) => (
@@ -78,6 +79,8 @@ export function BrandBand({
   title = 'Spotted',
   pawPlacement = 'end',
 }: BrandBandProps) {
+  const styles = useStyles()
+  const colors = useColors()
   const { top } = useSafeAreaInsets()
   const fade = variant === 'fade'
   const bandStyle = StyleSheet.flatten([
@@ -126,7 +129,7 @@ export function BrandBand({
   )
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   band: {
     backgroundColor: colors.primaryLight,
     paddingHorizontal: layout.screenPaddingHorizontal,
@@ -157,4 +160,4 @@ const styles = StyleSheet.create({
   titleGroup: { flexDirection: 'row', alignItems: 'center', gap: spacing.xxs, flexShrink: 1 },
   // Shrinks before the actions do, so a long title can't push the buttons off screen
   wordmarkLarge: { ...typography.display, fontSize: 44, lineHeight: 52, color: colors.textPrimary, flexShrink: 1 },
-})
+}))

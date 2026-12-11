@@ -1,14 +1,13 @@
 import type { ComponentProps } from 'react';
-import { StyleSheet } from 'react-native';
 import type { Feather } from '@expo/vector-icons';
 
-import { colors, radius, spacing, typography } from '../../theme';
+import { createStyles, radius, spacing, typography } from '../../theme';
 
 export type FeatherName = ComponentProps<typeof Feather>['name'];
 
 // Styles shared by the sections of the spot detail screen.
 // Space between sections comes from the screen's `gap`, so sections have no margins.
-export const spotStyles = StyleSheet.create({
+export const useSpotStyles = createStyles((colors) => ({
   section: {
     gap: spacing.sm,
   },
@@ -45,9 +44,9 @@ export const spotStyles = StyleSheet.create({
   },
   photoBadgeText: {
     ...typography.captionStrong,
-    color: colors.textOnPrimary,
+    color: colors.textOnMedia,
   },
   staleText: {
-    color: '#92400E',
+    color: colors.freshnessAging,
   },
-});
+}));

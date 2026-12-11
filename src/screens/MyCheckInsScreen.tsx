@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native'
 import { SwipeToDelete } from '../components/SwipeToDelete'
 import CheckInCard, { CHECK_IN_CARD_RADIUS } from '../components/profile/CheckInCard'
 import { useProfile } from '../context/ProfileContext'
 import { deletePost, type FeedCursor } from '../lib/posts'
 import { getMyCheckIns } from '../lib/profile'
 import type { CheckIn } from '../types/profile'
-import { colors, layout, radius, spacing, typography } from '../theme'
+import { createStyles, layout, radius, spacing, typography, useColors } from '../theme'
 
 export interface MyCheckInsScreenProps {
   onOpenSpot: (locationId: number) => void
@@ -15,6 +15,8 @@ export interface MyCheckInsScreenProps {
 
 /** Every check-in the user has posted, newest first, loading more as they scroll. */
 export default function MyCheckInsScreen({ onOpenSpot, onFindSpot }: MyCheckInsScreenProps) {
+  const colors = useColors()
+  const styles = useStyles()
   const { profile, refresh: refreshProfile } = useProfile()
   const [checkIns, setCheckIns] = useState<CheckIn[]>([])
   const [cursor, setCursor] = useState<FeedCursor | null>(null)
@@ -117,7 +119,7 @@ export default function MyCheckInsScreen({ onOpenSpot, onFindSpot }: MyCheckInsS
   )
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: {
     paddingHorizontal: layout.screenPaddingHorizontal,
@@ -145,5 +147,5 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     borderRadius: radius.md,
   },
-  buttonText: { ...typography.button, color: colors.surface },
-})
+  buttonText: { ...typography.button, color: colors.textOnPrimary },
+}))

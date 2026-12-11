@@ -4,7 +4,6 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   View,
@@ -15,7 +14,7 @@ import { useFocusEffect } from 'expo-router'
 import UserRow from '../components/friends/UserRow'
 import { getFriendRequests, getFriends, MIN_SEARCH_LENGTH, searchUsers } from '../lib/friends'
 import type { FriendStatus, UserSummary } from '../types/profile'
-import { colors, layout, radius, spacing, typography } from '../theme'
+import { createStyles, layout, radius, spacing, typography, useColors } from '../theme'
 
 export interface FriendsScreenProps {
   onOpenUser: (userId: string) => void
@@ -71,6 +70,8 @@ function useUserSearch(query: string, refreshKey: number) {
 }
 
 export default function FriendsScreen({ onOpenUser, autoFocusSearch = false }: FriendsScreenProps) {
+  const colors = useColors()
+  const styles = useStyles()
   const [query, setQuery] = useState('')
   const [focusCount, setFocusCount] = useState(0)
   const search = useUserSearch(query, focusCount)
@@ -219,7 +220,7 @@ export default function FriendsScreen({ onOpenUser, autoFocusSearch = false }: F
   )
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: {
     paddingHorizontal: layout.screenPaddingHorizontal,
@@ -261,4 +262,4 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
   },
   retryText: { ...typography.bodyStrong, color: colors.primaryDark },
-})
+}))

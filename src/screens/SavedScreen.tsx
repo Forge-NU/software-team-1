@@ -16,7 +16,7 @@ import { useNow } from '@/hooks/useNow';
 import { useSavedSpots, type SavedSpotWithDistance } from '@/hooks/useSavedSpots';
 import { useSpotBookmark } from '@/hooks/useSpotBookmark';
 import { freshnessStatus } from '@/lib/spotFormat';
-import { colors, spacing } from '@/theme';
+import { spacing, useColors } from '@/theme';
 
 interface SavedScreenProps {
   onOpenSpot: (locationId: number) => void;
@@ -48,6 +48,7 @@ function SavedSpotCard({ spot, now, onPress }: {
 }
 
 export default function SavedScreen({ onOpenSpot, onFindSpots }: SavedScreenProps) {
+  const colors = useColors();
   const { spots, loading, error, refresh } = useSavedSpots();
   const now = useNow();
   const { top: safeTop, bottom } = useSafeAreaInsets();
