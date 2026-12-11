@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useOwnHeaderInset } from '@/hooks/useOwnHeaderInset';
@@ -51,9 +51,8 @@ export default function SavedScreen({ onOpenSpot, onFindSpots }: SavedScreenProp
   const colors = useColors();
   const { spots, loading, error, refresh } = useSavedSpots();
   const now = useNow();
-  const { top: safeTop, bottom } = useSafeAreaInsets();
+  const { top: safeTop } = useSafeAreaInsets();
   const ownHeaderInset = useOwnHeaderInset();
-  const tabBarOverlap = Platform.OS === 'ios' ? bottom : 0;
   const [refreshing, setRefreshing] = useState(false);
   const [byDistance, setByDistance] = useState(false);
 
@@ -127,8 +126,7 @@ export default function SavedScreen({ onOpenSpot, onFindSpots }: SavedScreenProp
     <ScrollView
       className="flex-1 bg-background"
       contentInset={ownHeaderInset}
-      contentContainerStyle={{ paddingBottom: spacing.xl + tabBarOverlap }}
-      scrollIndicatorInsets={{ bottom: tabBarOverlap }}
+      contentContainerStyle={{ paddingBottom: spacing.xl }}
       // Same as Feed, so the bands line up on every tab
       contentInsetAdjustmentBehavior="automatic"
       refreshControl={

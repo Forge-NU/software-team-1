@@ -1,5 +1,5 @@
 import type { PropsWithChildren, ReactElement, ReactNode } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 interface ScreenProps extends PropsWithChildren {
@@ -7,7 +7,7 @@ interface ScreenProps extends PropsWithChildren {
   header?: ReactNode;
   /** Wrap the content in a ScrollView (long pages, forms) */
   scroll?: boolean;
-  /** Pad the bottom safe area. Leave off inside tabs; the tab bar already does it. */
+  /** Pad the bottom safe area. Leave off inside tabs; the tab bar already does it. Skipped for a scroll view on iOS, whose automatic insets do it */
   padBottom?: boolean;
   /** Classes for the content area, e.g. "gap-md pt-xl" */
   contentClassName?: string;
@@ -25,7 +25,8 @@ export function Screen({
   children,
 }: ScreenProps) {
   const insets = useSafeAreaInsets();
-  const bottom = { paddingBottom: padBottom ? insets.bottom : 0 };
+  // Only set when padding, so it doesn't override a bottom padding class
+  const bottom = padBottom && !(scroll && Platform.OS === 'ios') ? { paddingBottom: insets.bottom } : undefined;
   const contentClass = `px-gutter ${contentClassName}`;
 
   return (
