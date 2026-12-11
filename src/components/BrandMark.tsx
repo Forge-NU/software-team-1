@@ -1,6 +1,6 @@
 import { Image, View } from 'react-native';
 
-/** The Spotted logo on its tile, from the Figma "Sign Up/In" frame. Exported from Figma: assets/logo.png */
+/** The Spotted mascot (peeking blue puppy) on its tile. Asset: assets/Peeking Blue Puppy Sticker.png */
 export function BrandMark() {
   return (
     <View
@@ -9,7 +9,7 @@ export function BrandMark() {
       accessibilityRole="image"
       accessibilityLabel="Spotted logo"
     >
-      <Image source={require('../../assets/logo.png')} style={{ width: 51, height: 54 }} resizeMode="contain" />
+      <Image source={require('../../assets/Peeking Blue Puppy Sticker.png')} style={{ width: 56, height: 40 }} resizeMode="contain" />
     </View>
   );
 }

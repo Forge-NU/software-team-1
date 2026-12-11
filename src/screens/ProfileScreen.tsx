@@ -307,7 +307,7 @@ export default function ProfileScreen({
       </BrandBand>
 
       <View style={styles.body}>
-        {/* Your picture, or the Spotted logo until you choose one. Tap to view or change it. */}
+        {/* Your picture, or the Spotted puppy until you choose one. Tap to view or change it. */}
         <Pressable
           onPress={changeAvatar}
           disabled={savingAvatar || !profile}
@@ -319,7 +319,7 @@ export default function ProfileScreen({
           {profile?.avatarUrl ? (
             <Image source={{ uri: profile.avatarUrl }} style={styles.avatarPhoto} resizeMode="cover" />
           ) : (
-            <Image source={require('../../assets/logo.png')} style={styles.avatarImage} resizeMode="contain" />
+            <Image source={require('../../assets/Peeking Blue Puppy Sticker.png')} style={styles.avatarImage} resizeMode="contain" />
           )}
           {savingAvatar ? (
             <View style={styles.avatarBusy}>
@@ -573,7 +573,7 @@ const useStyles = createStyles((colors) => ({
     elevation: 3,
   },
   // The logo is pale grey-blue, so it's tinted white to stand out on the blue circle
-  avatarImage: { width: AVATAR_SIZE * 0.55, height: AVATAR_SIZE * 0.58, tintColor: colors.textOnMedia },
+  avatarImage: { width: AVATAR_SIZE * 0.78, height: AVATAR_SIZE * 0.52 },
   // Fills the circle inside the white border
   avatarPhoto: {
     width: AVATAR_SIZE - AVATAR_BORDER * 2,
