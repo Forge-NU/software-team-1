@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Platform, Pressable, RefreshControl, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -70,8 +70,7 @@ export default function UserProfileScreen({ userId, onBack, onOpenSpot }: UserPr
   const { session } = useAuth();
   const currentUserId = session?.user.id ?? null;
   const now = useNow();
-  const { top, bottom } = useSafeAreaInsets();
-  const tabBarOverlap = Platform.OS === 'ios' ? bottom : 0;
+  const { top } = useSafeAreaInsets();
 
   const load = useCallback(
     async ({ showSpinner = false }: { showSpinner?: boolean } = {}) => {
@@ -280,8 +279,6 @@ export default function UserProfileScreen({ userId, onBack, onOpenSpot }: UserPr
           <View className="px-gutter py-lg">{loadingMore ? <ActivityIndicator color={colors.primaryDark} /> : null}</View>
         }
         ItemSeparatorComponent={() => <View className="h-md" />}
-        contentContainerStyle={{ paddingBottom: tabBarOverlap }}
-        scrollIndicatorInsets={{ bottom: tabBarOverlap }}
         onEndReached={loadMore}
         onEndReachedThreshold={0.5}
         refreshControl={

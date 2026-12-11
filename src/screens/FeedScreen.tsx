@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Platform, Pressable, RefreshControl, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -82,9 +82,8 @@ export default function FeedScreen({ onOpenSpot, onOpenUser, onFindFriends }: Fe
   const currentUserId = session?.user.id ?? null;
   // Keeps each card's "Updated X min ago" counting while the feed stays open
   const now = useNow();
-  const { top: safeTop, bottom } = useSafeAreaInsets();
+  const { top: safeTop } = useSafeAreaInsets();
   const ownHeaderInset = useOwnHeaderInset();
-  const tabBarOverlap = Platform.OS === 'ios' ? bottom : 0;
 
   // Each first-page load gets an id, so a slow older response can't overwrite a newer one
   const requestId = useRef(0);
@@ -252,8 +251,6 @@ export default function FeedScreen({ onOpenSpot, onOpenUser, onFindFriends }: Fe
       // Profile and Saved get "automatic" from react-native-screens (it sets it on a tab's first scroll view),
       // which starts their band one status bar lower. Set here too, so the bands line up on every tab.
       contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={{ paddingBottom: tabBarOverlap }}
-      scrollIndicatorInsets={{ bottom: tabBarOverlap }}
       onEndReached={loadMore}
       onEndReachedThreshold={0.5}
       refreshControl={
